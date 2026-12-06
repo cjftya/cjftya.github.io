@@ -19,6 +19,7 @@ describe('public/data/projects.json', () => {
       'jelly-tracer',
       'jelly-sim-v1',
       'jelly-markdown',
+      'veyra-view',
       'callisto',
       'storage-tracking',
       'storage-tracking-android',
@@ -27,7 +28,7 @@ describe('public/data/projects.json', () => {
       'virus-sim',
       'jelly-oasis',
     ]);
-    expect(collection.projects).toHaveLength(12);
+    expect(collection.projects).toHaveLength(13);
     expect(
       collection.galaxies.every(
         (galaxy) =>
@@ -47,7 +48,7 @@ describe('public/data/projects.json', () => {
     );
     expect(
       collection.projects.filter((project) => project.galaxyId === 'jelly-garden'),
-    ).toHaveLength(8);
+    ).toHaveLength(9);
     expect(
       collection.projects.filter((project) => project.galaxyId === 'pages-archive'),
     ).toHaveLength(4);
@@ -60,6 +61,12 @@ describe('public/data/projects.json', () => {
             project.links.github?.startsWith('https://github.com/cjftya/'),
         ),
     ).toBe(true);
+    expect(
+      collection.projects.find((project) => project.id === 'veyra-view'),
+    ).toMatchObject({
+      galaxyId: 'jelly-garden',
+      links: { github: 'https://github.com/cjftya/veyra_view' },
+    });
     expect(
       collection.projects.find((project) => project.id === 'callisto'),
     ).toMatchObject({

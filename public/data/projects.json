@@ -318,6 +318,52 @@
       }
     },
     {
+      "id": "veyra-view",
+      "galaxyId": "jelly-garden",
+      "name": "Veyra View",
+      "summary": "폴더별로 사진과 영상을 탐색하고 원본을 그대로 두면서 화면을 보정하는 Android 갤러리예요.",
+      "status": "active",
+      "featured": false,
+      "order": 70,
+      "tags": ["Android", "사진·영상", "화면 보정"],
+      "links": {
+        "github": "https://github.com/cjftya/veyra_view"
+      },
+      "details": {
+        "category": "Android 갤러리",
+        "description": "이 행성은 사진과 영상에 담긴 빛을 다시 살펴보는 작은 관측실이에요. 폴더에 모인 장면을 하나씩 펼쳐 밝기와 색감을 조절하고, Smart Lens로 선택한 영역의 디테일을 살펴봐요. 원본 파일은 그대로 남아요.",
+        "techStack": ["Kotlin", "Jetpack Compose", "Media3", "ONNX Runtime"]
+      },
+      "planet": {
+        "seed": 2707,
+        "orbit": {
+          "radius": 13.9,
+          "speed": 0.03,
+          "startAngle": 42,
+          "inclination": 4
+        },
+        "rotation": {
+          "speed": 0.12,
+          "direction": "clockwise",
+          "axisTilt": 19
+        },
+        "shape": {
+          "radius": 0.72,
+          "roughness": 0.05,
+          "frequency": 3.2
+        },
+        "surface": {
+          "baseColor": "#a38cf6"
+        },
+        "ring": {
+          "enabled": true,
+          "color": "#dcd2ff",
+          "width": 0.15,
+          "tilt": 20
+        }
+      }
+    },
+    {
       "id": "callisto",
       "galaxyId": "jelly-garden",
       "name": "Callisto",
