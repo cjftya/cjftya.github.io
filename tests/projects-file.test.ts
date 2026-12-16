@@ -23,12 +23,13 @@ describe('public/data/projects.json', () => {
       'callisto',
       'storage-tracking',
       'storage-tracking-android',
+      'jelly-keyboard',
       'viola',
       'uriel',
       'virus-sim',
       'jelly-oasis',
     ]);
-    expect(collection.projects).toHaveLength(13);
+    expect(collection.projects).toHaveLength(14);
     expect(
       collection.galaxies.every(
         (galaxy) =>
@@ -48,7 +49,7 @@ describe('public/data/projects.json', () => {
     );
     expect(
       collection.projects.filter((project) => project.galaxyId === 'jelly-garden'),
-    ).toHaveLength(9);
+    ).toHaveLength(10);
     expect(
       collection.projects.filter((project) => project.galaxyId === 'pages-archive'),
     ).toHaveLength(4);
@@ -66,6 +67,12 @@ describe('public/data/projects.json', () => {
     ).toMatchObject({
       galaxyId: 'jelly-garden',
       links: { github: 'https://github.com/cjftya/veyra_view' },
+    });
+    expect(
+      collection.projects.find((project) => project.id === 'jelly-keyboard'),
+    ).toMatchObject({
+      galaxyId: 'jelly-garden',
+      links: { github: 'https://github.com/cjftya/jelly_keybd' },
     });
     expect(
       collection.projects.find((project) => project.id === 'callisto'),
