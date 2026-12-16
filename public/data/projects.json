@@ -503,6 +503,52 @@
       "parentProjectId": "storage-tracking"
     },
     {
+      "id": "jelly-keyboard",
+      "galaxyId": "jelly-garden",
+      "name": "Jelly Keyboard",
+      "summary": "폴더블과 태블릿에서 크기와 위치를 조절할 수 있는 천지인 기반 Android 시스템 키보드예요.",
+      "status": "active",
+      "featured": false,
+      "order": 100,
+      "tags": ["Android", "천지인", "키보드"],
+      "links": {
+        "github": "https://github.com/cjftya/jelly_keybd"
+      },
+      "details": {
+        "category": "Android 시스템 키보드",
+        "description": "이 행성은 화면을 접고 펼칠 때마다 손에 맞는 자리를 찾아가는 작은 입력 공간이에요. 키보드의 크기와 위치를 조절하고, 천지인 한글과 영문 QWERTY를 오가며 글을 써요. 자주 쓰는 이모지와 최근 복사한 텍스트·이미지도 키보드에서 꺼낼 수 있어요.",
+        "techStack": ["Kotlin", "Jetpack Compose", "Android IME"]
+      },
+      "planet": {
+        "seed": 3011,
+        "orbit": {
+          "radius": 19.2,
+          "speed": 0.021,
+          "startAngle": 300,
+          "inclination": -6
+        },
+        "rotation": {
+          "speed": 0.13,
+          "direction": "clockwise",
+          "axisTilt": 13
+        },
+        "shape": {
+          "radius": 0.69,
+          "roughness": 0.05,
+          "frequency": 3.5
+        },
+        "surface": {
+          "baseColor": "#e7ad62"
+        },
+        "ring": {
+          "enabled": false,
+          "color": "#ffe0ad",
+          "width": 0.14,
+          "tilt": 0
+        }
+      }
+    },
+    {
       "id": "viola",
       "galaxyId": "pages-archive",
       "name": "Viola",
