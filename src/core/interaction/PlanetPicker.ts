@@ -11,7 +11,6 @@ export class PlanetPicker {
   private readonly pointerStart = new Vector2();
   private readonly activePointers = new Set<number>();
   private pointerId: number | undefined;
-  private multiPointerGesture = false;
   private hoveredProjectId: string | null = null;
 
   constructor(
@@ -38,8 +37,8 @@ export class PlanetPicker {
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
     this.activePointers.add(event.pointerId);
-    if (this.activePointers.size > 1) {
-      this.multiPointerGesture = true;
+    if (this.activePointers.size > 1 || event.button !== 0) {
+      this.pointerId = undefined;
       return;
     }
 
@@ -49,28 +48,14 @@ export class PlanetPicker {
 
   private readonly handlePointerUp = (event: PointerEvent): void => {
     this.activePointers.delete(event.pointerId);
-    const multiPointerGesture = this.multiPointerGesture;
-    if (this.activePointers.size === 0) {
-      this.multiPointerGesture = false;
-    }
-
     if (this.pointerId !== event.pointerId) {
       return;
     }
 
     this.pointerId = undefined;
-    if (multiPointerGesture) {
-      return;
+    if (event.button === 0 && !this.exceedsTapDistance(event)) {
+      this.onSelection(this.pickProject(event.clientX, event.clientY));
     }
-    const movedDistance = this.pointerStart.distanceTo(
-      this.pointer.set(event.clientX, event.clientY),
-    );
-
-    if (movedDistance > 8) {
-      return;
-    }
-
-    this.onSelection(this.pickProject(event.clientX, event.clientY));
   };
 
   private readonly handlePointerCancel = (event: PointerEvent): void => {
@@ -78,12 +63,19 @@ export class PlanetPicker {
     if (this.pointerId === event.pointerId) {
       this.pointerId = undefined;
     }
-    if (this.activePointers.size === 0) {
-      this.multiPointerGesture = false;
-    }
   };
 
+  private exceedsTapDistance(event: PointerEvent): boolean {
+    return (
+      this.pointerStart.distanceTo(this.pointer.set(event.clientX, event.clientY)) > 8
+    );
+  }
+
   private readonly handlePointerMove = (event: PointerEvent): void => {
+    if (this.pointerId === event.pointerId && this.exceedsTapDistance(event)) {
+      this.pointerId = undefined;
+    }
+
     if (event.pointerType === 'touch') {
       return;
     }

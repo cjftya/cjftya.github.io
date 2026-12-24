@@ -97,6 +97,7 @@ export class App {
       this.ui.showReady();
     } catch (error) {
       this.ui.showError(error);
+      this.dispose();
     }
   }
 
@@ -222,21 +223,27 @@ export class App {
   };
 
   private readonly handlePopState = (event: PopStateEvent): void => {
-    const galaxyId = this.readStringFromHistory(event.state, HISTORY_GALAXY_KEY);
+    this.restoreHistoryState(event.state, true);
+  };
+
+  private restoreHistoryState(state: unknown, animate: boolean): void {
+    const galaxyId = this.readStringFromHistory(state, HISTORY_GALAXY_KEY);
     const galaxy =
       (galaxyId === null ? undefined : this.galaxyById.get(galaxyId)) ??
       this.galaxyById.values().next().value;
 
     if (galaxy !== undefined && galaxy.id !== this.activeGalaxyId) {
-      this.applyGalaxy(galaxy, true);
+      this.applyGalaxy(galaxy, animate);
     }
 
-    const projectId = this.readStringFromHistory(event.state, HISTORY_PROJECT_KEY);
+    const projectId = this.readStringFromHistory(state, HISTORY_PROJECT_KEY);
     const candidate =
       projectId === null ? null : (this.projectById.get(projectId) ?? null);
     const project = candidate?.galaxyId === this.activeGalaxyId ? candidate : null;
-    this.applySelection(project);
-  };
+    if (project !== null || this.selectedProjectId !== null) {
+      this.applySelection(project);
+    }
+  }
 
   private syncRenderLoopWithVisibility(): void {
     if (document.hidden) {
@@ -260,11 +267,13 @@ export class App {
   };
 
   private initializeHistoryState(): void {
+    const state = this.getCurrentHistoryState();
+    this.restoreHistoryState(state, false);
     window.history.replaceState(
       {
-        ...this.getCurrentHistoryState(),
+        ...state,
         [HISTORY_GALAXY_KEY]: this.activeGalaxyId,
-        [HISTORY_PROJECT_KEY]: null,
+        [HISTORY_PROJECT_KEY]: this.selectedProjectId,
       },
       '',
     );
