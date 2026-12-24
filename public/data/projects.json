@@ -87,6 +87,7 @@
         "techStack": ["Python", "Flask", "CCXT", "APScheduler", "Telegram Bot API"]
       },
       "planet": {
+        "theme": "blossom",
         "seed": 2202,
         "orbit": {
           "radius": 5.8,
@@ -185,6 +186,7 @@
         "techStack": ["Python", "Perfetto Trace Processor", "Pandas", "Gemma"]
       },
       "planet": {
+        "theme": "lava",
         "seed": 2404,
         "orbit": {
           "radius": 8.9,
@@ -237,6 +239,7 @@
         ]
       },
       "planet": {
+        "theme": "mushroom",
         "seed": 2505,
         "orbit": {
           "radius": 10.5,
@@ -383,6 +386,7 @@
         "techStack": ["Python", "ADB", "UIAutomator2", "AI CLI"]
       },
       "planet": {
+        "theme": "moon",
         "seed": 2808,
         "orbit": {
           "radius": 15.6,
@@ -522,6 +526,7 @@
         "techStack": ["Kotlin", "Jetpack Compose", "Android IME"]
       },
       "planet": {
+        "theme": "machine",
         "seed": 3011,
         "orbit": {
           "radius": 19.2,
@@ -569,6 +574,7 @@
         "techStack": ["TypeScript", "PixiJS", "WebGL", "Vite"]
       },
       "planet": {
+        "theme": "islands",
         "seed": 3107,
         "orbit": {
           "radius": 5.4,
@@ -616,6 +622,7 @@
         "techStack": ["React", "TypeScript", "SVG"]
       },
       "planet": {
+        "theme": "desert",
         "seed": 3309,
         "orbit": {
           "radius": 10.9,

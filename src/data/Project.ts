@@ -1,4 +1,15 @@
-export const planetThemes = ['crystal', 'forest', 'ice'] as const;
+export const planetThemes = [
+  'crystal',
+  'forest',
+  'ice',
+  'blossom',
+  'lava',
+  'mushroom',
+  'moon',
+  'machine',
+  'islands',
+  'desert',
+] as const;
 export type ThemeId = (typeof planetThemes)[number];
 
 export type ProjectStatus = 'active' | 'legacy' | 'archived';

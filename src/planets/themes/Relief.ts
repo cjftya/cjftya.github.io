@@ -8,6 +8,18 @@ import {
 } from 'three';
 import { sampleSeededNoise } from '../generators/seededNoise';
 
+// Reuse the same twenty faces for crowns, rocks and small details.
+function unitFaces() {
+  const shape = new IcosahedronGeometry(1, 0);
+  const position = shape.getAttribute('position');
+  const vertices = Array.from({ length: position.count }, (_, i) =>
+    new Vector3().fromBufferAttribute(position, i),
+  );
+  shape.dispose();
+  return vertices;
+}
+const vertices = unitFaces();
+
 export type PlanetTheme = (relief: Relief) => void;
 type Point = Vector3;
 type Paint = string | Color;
@@ -48,6 +60,24 @@ export class Relief {
       this.maxRadiusSquared = Math.max(this.maxRadiusSquared, p.lengthSq());
       this.positions.push(p.x, p.y, p.z);
       this.colors.push(color.r, color.g, color.b);
+    }
+  }
+
+  stone(center: Point, radius: number, paint: Paint, stretch = 1): void {
+    const axis = center.clone().normalize();
+    const transform = (v: Vector3) =>
+      v
+        .clone()
+        .addScaledVector(axis, v.dot(axis) * (stretch - 1))
+        .multiplyScalar(radius)
+        .add(center);
+    for (let i = 0; i < vertices.length; i += 3) {
+      this.triangle(
+        transform(vertices[i]!),
+        transform(vertices[i + 1]!),
+        transform(vertices[i + 2]!),
+        paint,
+      );
     }
   }
 
