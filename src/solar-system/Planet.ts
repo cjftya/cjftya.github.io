@@ -1,6 +1,5 @@
 import {
   AdditiveBlending,
-  BackSide,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -18,6 +17,7 @@ import {
   type RingGeometry,
 } from 'three';
 import type { Project } from '../data/Project';
+import { AtmosphereMaterial } from './AtmosphereMaterial';
 import type { PlanetDefinition } from '../planets/PlanetDefinition';
 
 interface RingParts {
@@ -34,10 +34,10 @@ export class Planet {
   readonly bodyAnchor = new Group();
   private readonly axisGroup = new Group();
   private readonly spinGroup = new Group();
-  private readonly aura: Mesh<IcosahedronGeometry, MeshBasicMaterial>;
+  private readonly aura: Mesh<IcosahedronGeometry, AtmosphereMaterial>;
   private readonly spores: Points<BufferGeometry, PointsMaterial>;
   private readonly satelliteOrbit: Group | null;
-  private readonly baseAuraOpacity: number;
+  private readonly baseAuraStrength: number;
   private readonly fullBodyColor = new Color('#ffffff');
   private readonly mutedBodyColor = new Color('#e3e5ec');
   private elapsedSeconds = 0;
@@ -59,7 +59,7 @@ export class Planet {
       : definition.planet.shape.radius;
     this.selectableMesh = new Mesh(geometry, material);
     this.selectableMesh.userData.projectId = definition.id;
-    this.baseAuraOpacity = definition.status === 'active' ? 0.075 : 0.045;
+    this.baseAuraStrength = definition.status === 'active' ? 0.31 : 0.23;
     this.aura = this.createAura(definition);
     this.spores = this.createSpores(definition);
     this.satelliteOrbit =
@@ -116,18 +116,15 @@ export class Planet {
     const targetEmissiveIntensity = this.selected ? 0.48 : this.hovered ? 0.22 : 0.055;
     const pulse =
       1 + Math.sin(this.elapsedSeconds * 1.35 + this.project.planet.seed) * 0.025;
-    const targetAuraOpacity = this.selected
-      ? 0.28
-      : this.hovered
-        ? 0.15
-        : this.baseAuraOpacity;
+    const targetAuraStrength =
+      this.baseAuraStrength * (this.selected ? 1.38 : this.hovered ? 1.18 : 1);
     const targetSporeOpacity = this.selected ? 0.7 : this.hovered ? 0.36 : 0.13;
     const scale = MathUtils.damp(this.axisGroup.scale.x, targetScale, 10, deltaSeconds);
     this.axisGroup.scale.setScalar(scale);
     this.aura.scale.setScalar(pulse);
-    this.aura.material.opacity = MathUtils.damp(
-      this.aura.material.opacity,
-      targetAuraOpacity,
+    this.aura.material.strength.value = MathUtils.damp(
+      this.aura.material.strength.value,
+      targetAuraStrength,
       7,
       deltaSeconds,
     );
@@ -182,17 +179,10 @@ export class Planet {
 
   private createAura(
     definition: PlanetDefinition,
-  ): Mesh<IcosahedronGeometry, MeshBasicMaterial> {
-    const geometry = new IcosahedronGeometry(definition.planet.shape.radius * 1.16, 2);
-    const material = new MeshBasicMaterial({
-      color: definition.planet.surface.baseColor,
-      transparent: true,
-      opacity: this.baseAuraOpacity,
-      depthWrite: false,
-      side: BackSide,
-      blending: AdditiveBlending,
-    });
-
+  ): Mesh<IcosahedronGeometry, AtmosphereMaterial> {
+    const geometry = new IcosahedronGeometry(definition.planet.shape.radius * 1.46, 2);
+    const material = new AtmosphereMaterial(definition.planet);
+    material.strength.value = this.baseAuraStrength;
     return new Mesh(geometry, material);
   }
 

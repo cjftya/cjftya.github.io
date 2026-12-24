@@ -73,7 +73,12 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프�
 
 테마는 자체 색상과 고도 분포를 사용해요. 같은 `seed`는 같은 지형을 만들고
 `shape.radius`가 전체 크기를 정해요. `shape.roughness`와 `shape.frequency`는 기본 행성에만 적용돼요.
-`surface.baseColor`는 테마를 쓸 때도 광륜과 라벨에 쓰여요.
+`surface.baseColor`는 라벨과 빛 입자에 사용해요.
+
+행성 대기는 테마별 색으로 가장자리를 밝히고 외곽에서 투명해져요. 테마가 없으면
+`surface.baseColor`를 사용해요. 항성을 향한 쪽이 더 밝고, 위성도 부모의 공전을 포함한
+실제 위치를 기준으로 계산해요. 선택하거나 포인터를 올리면 강도가 부드럽게 올라가요.
+기존 대기 메시 하나를 재사용하며 새 테마의 색은 `src/solar-system/AtmosphereMaterial.ts`에서 지정해요.
 
 새 테마를 추가하려면 다음 순서로 작업해요.
 
