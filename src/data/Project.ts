@@ -38,7 +38,11 @@ export interface StarCoronaProfile {
   opacity: number;
 }
 
+export const starThemes = ['solar', 'prism'] as const;
+export type StarTheme = (typeof starThemes)[number];
+
 export interface StarProfile {
+  theme?: StarTheme;
   seed: number;
   colors: StarColors;
   patternScale: number;

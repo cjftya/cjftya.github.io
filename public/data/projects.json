@@ -16,6 +16,7 @@
         "motionScale": 1
       },
       "starProfile": {
+        "theme": "solar",
         "seed": 4101,
         "colors": {
           "base": "#f6a85f",
@@ -49,6 +50,7 @@
         "motionScale": 0.48
       },
       "starProfile": {
+        "theme": "prism",
         "seed": 4202,
         "colors": {
           "base": "#776ce0",

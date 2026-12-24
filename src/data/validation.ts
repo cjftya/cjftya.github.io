@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { planetThemes, type ProjectCollection } from './Project';
+import { planetThemes, starThemes, type ProjectCollection } from './Project';
 
 const githubLinkSchema = z
   .string()
@@ -42,6 +42,7 @@ const galaxySchema = z.object({
     motionScale: z.number().min(0).max(2),
   }),
   starProfile: z.object({
+    theme: z.enum(starThemes).optional(),
     seed: z.number().int(),
     colors: z.object({
       base: colorSchema,

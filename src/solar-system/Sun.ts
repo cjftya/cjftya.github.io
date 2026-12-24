@@ -12,6 +12,8 @@ import {
   SphereGeometry,
 } from 'three';
 import type { StarProfile } from '../data/Project';
+import { createStarLayers } from './stars';
+import type { StarLayers } from './stars/FacetLayer';
 import { createCoronaGeometry } from './starSurface';
 
 const vertexShader = /* glsl */ `
@@ -102,6 +104,7 @@ const fragmentShader = /* glsl */ `
 export class Sun {
   readonly object = new Group();
 
+  private layers?: StarLayers;
   private readonly geometry = new SphereGeometry(1.15, 32, 24);
   private readonly timeUniform = { value: 0 };
   private readonly seedUniform = { value: 0 };
@@ -109,6 +112,7 @@ export class Sun {
   private readonly flowSpeedUniform = { value: 0 };
   private readonly baseColorUniform = { value: new Color('#f6a85f') };
   private readonly middleColorUniform = { value: new Color('#ffd27d') };
+  private readonly windColorUniform = { value: new Color('#ffd27d') };
   private readonly hotColorUniform = { value: new Color('#fff4c7') };
   private readonly coreMaterial = new ShaderMaterial({
     uniforms: {
@@ -166,12 +170,24 @@ export class Sun {
   }
 
   setProfile(profile: StarProfile): void {
+    this.layers?.dispose();
+    this.layers = createStarLayers(profile);
+    if (this.layers) {
+      this.object.add(this.layers.object);
+      this.layers.update(this.elapsedSeconds);
+    }
     this.seedUniform.value = profile.seed;
     this.patternScaleUniform.value = profile.patternScale;
     this.flowSpeedUniform.value = profile.flowSpeed;
     this.baseColorUniform.value.set(profile.colors.base);
     this.middleColorUniform.value.set(profile.colors.middle);
+    this.windColorUniform.value.set(profile.colors.middle);
     this.hotColorUniform.value.set(profile.colors.hot);
+    if (this.layers) {
+      // The original convection shader remains visible through the openings.
+      this.baseColorUniform.value.lerp(this.hotColorUniform.value, 0.74);
+      this.middleColorUniform.value.lerp(this.hotColorUniform.value, 0.78);
+    }
     this.pulseAmount = profile.pulseAmount;
     this.innerGlowScale = profile.corona.innerScale;
     this.outerGlowScale = profile.corona.outerScale;
@@ -206,6 +222,7 @@ export class Sun {
 
     this.elapsedSeconds += deltaSeconds;
     this.timeUniform.value = this.elapsedSeconds;
+    this.layers?.update(this.elapsedSeconds);
     const pulse = Math.sin(this.elapsedSeconds * 1.15 + this.seedUniform.value * 0.01);
     this.applyPulse(pulse);
     this.innerGlow.rotation.y += deltaSeconds * (0.018 + this.flowSpeedUniform.value);
@@ -215,6 +232,7 @@ export class Sun {
   }
 
   dispose(): void {
+    this.layers?.dispose();
     this.geometry.dispose();
     this.innerGlow.geometry.dispose();
     this.outerGlow.geometry.dispose();
@@ -252,7 +270,7 @@ export class Sun {
       uniforms: {
         uTime: this.timeUniform,
         uSeed: this.seedUniform,
-        uColor: this.middleColorUniform,
+        uColor: this.windColorUniform,
       },
       vertexShader: `
         attribute vec2 particle;
@@ -301,7 +319,9 @@ export class Sun {
   }
 
   private applyPulse(pulse: number): void {
-    this.core.scale.setScalar(1 + pulse * this.pulseAmount);
+    const scale = 1 + pulse * this.pulseAmount;
+    this.core.scale.setScalar(scale * (this.layers?.coreScale ?? 1));
+    this.layers?.object.scale.setScalar(scale);
     this.innerGlow.scale.setScalar(
       this.innerGlowScale + pulse * this.pulseAmount * 1.5,
     );

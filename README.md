@@ -34,6 +34,22 @@ Jelly Plants는 프로젝트 목록을 작은 은하계로 보여 주는 `cjftya
 은하계별 `starProfile`을 사용해 서로 다른 3단계 대류 무늬, 흐름 속도, 젤리 맥동과
 seed 기반 광륜 실루엣을 가집니다.
 
+## 중심 항성 테마
+
+`public/data/projects.json`에서 은하계별로 `starProfile.theme`을 지정해요.
+
+| 은하계 | 테마 | 형태와 움직임 |
+| --- | --- | --- |
+| Jelly Garden | `solar` | 황금빛 표면의 삼각형 틈으로 핵이 보이고 홍염과 플라스마 조각이 솟았다가 가라앉아요. |
+| Pages Archive | `prism` | 은백색 핵을 감싼 보랏빛 결정과 기울기가 다른 두 파편층이 회전해요. |
+
+테마를 생략하면 기존 구형 항성을 표시해요. 행성을 비추는 조명과 항성풍은 기존 설정을 공유해요.
+시작할 때 움직임 줄이기가 켜져 있으면 회전과 맥동을 멈추고 항성풍을 숨겨요.
+
+새 테마는 `src/data/Project.ts`의 `starThemes`에 이름을 추가하고
+`src/solar-system/stars/`에 생성 함수를 작성한 뒤 같은 폴더의 `index.ts`에 등록해요.
+독립적으로 회전하는 면들을 `FacetLayer` 단위로 묶으면 은하계를 바꿀 때 `StarLayers`가 이전 메시와 재질을 정리해요.
+
 ## 행성 지형 테마
 
 Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프로젝트에 모두 테마를 지정했어요. 같은 은하계에서는 테마가 겹치지 않아요.
