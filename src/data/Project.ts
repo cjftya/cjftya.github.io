@@ -1,3 +1,6 @@
+export const planetThemes = ['crystal', 'forest', 'ice'] as const;
+export type ThemeId = (typeof planetThemes)[number];
+
 export type ProjectStatus = 'active' | 'legacy' | 'archived';
 export type RotationDirection = 'clockwise' | 'counterclockwise';
 
@@ -85,6 +88,7 @@ export interface RingSettings {
 }
 
 export interface PlanetSettings {
+  theme?: ThemeId;
   seed: number;
   orbit: OrbitSettings;
   rotation: RotationSettings;

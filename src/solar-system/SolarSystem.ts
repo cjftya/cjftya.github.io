@@ -152,6 +152,12 @@ export class SolarSystem {
     return this.activeLabelAnchors;
   }
 
+  getFocusRadius(project: Project): number {
+    return (
+      this.planetByProjectId.get(project.id)?.focusRadius ?? project.planet.shape.radius
+    );
+  }
+
   copyProjectWorldPosition(projectId: string, target: Vector3): boolean {
     const planet = this.planetByProjectId.get(projectId);
 

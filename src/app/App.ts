@@ -292,6 +292,7 @@ export class App {
     this.cameraController.focusOn(
       (target) => this.solarSystem.copyProjectWorldPosition(project.id, target),
       project.planet.shape.radius,
+      project.planet.theme ? this.solarSystem.getFocusRadius(project) : undefined,
     );
   }
 

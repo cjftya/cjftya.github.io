@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { ProjectCollection } from './Project';
+import { planetThemes, type ProjectCollection } from './Project';
 
 const githubLinkSchema = z
   .string()
@@ -86,6 +86,7 @@ const projectSchema = z.object({
     techStack: z.array(z.string().trim().min(1)).min(1),
   }),
   planet: z.object({
+    theme: z.enum(planetThemes).optional(),
     seed: z.number().int(),
     orbit: z.object({
       radius: z.number().positive(),

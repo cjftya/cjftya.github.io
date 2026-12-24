@@ -29,6 +29,7 @@ export class Planet {
   readonly orbitPlane = new Group();
   readonly selectableMesh: Mesh<BufferGeometry, MeshStandardMaterial>;
   readonly project: Project;
+  readonly focusRadius: number;
 
   readonly bodyAnchor = new Group();
   private readonly axisGroup = new Group();
@@ -51,6 +52,11 @@ export class Planet {
     ring?: RingParts,
   ) {
     this.project = definition;
+    this.focusRadius = definition.planet.theme
+      ? (ring?.geometry.parameters.outerRadius ??
+        geometry.boundingSphere?.radius ??
+        definition.planet.shape.radius)
+      : definition.planet.shape.radius;
     this.selectableMesh = new Mesh(geometry, material);
     this.selectableMesh.userData.projectId = definition.id;
     this.baseAuraOpacity = definition.status === 'active' ? 0.075 : 0.045;

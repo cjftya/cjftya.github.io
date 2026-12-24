@@ -60,13 +60,29 @@ export class CameraController {
     this.targetVerticalFraming = offset;
   }
 
-  focusOn(resolveTarget: FocusTargetResolver, planetRadius: number): void {
+  focusOn(
+    resolveTarget: FocusTargetResolver,
+    planetRadius: number,
+    reliefRadius?: number,
+  ): void {
     if (!resolveTarget(this.resolvedFocusTarget)) {
       return;
     }
 
     const target = this.resolvedFocusTarget;
-    const distance = Math.max(planetRadius * 4.5, 3.2);
+    // Include protruding terrain and rings at the selected scale on portrait screens.
+    const halfFov = (this.camera.fov * Math.PI) / 360;
+    const fitAngle = Math.atan(
+      Math.tan(halfFov) * Math.min(1, this.camera.aspect) * 0.87,
+    );
+    const fitDistance =
+      reliefRadius === undefined ? 0 : (reliefRadius * 1.12) / Math.sin(fitAngle);
+    const distance = Math.max(
+      planetRadius * 4.5,
+      3.2,
+      fitDistance,
+      (reliefRadius ?? 0) * 3.5,
+    );
     const endPosition = target
       .clone()
       .add(this.focusDirection.clone().multiplyScalar(distance));

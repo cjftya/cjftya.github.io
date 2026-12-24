@@ -1,3 +1,4 @@
+import { buildRelief } from './themes';
 import {
   BufferAttribute,
   Color,
@@ -12,10 +13,8 @@ import { sampleSurfacePattern } from './generators/surfacePattern';
 
 export class PlanetBuilder {
   async build(definition: PlanetDefinition): Promise<Planet> {
-    const geometry = new IcosahedronGeometry(definition.planet.shape.radius, 3);
-    this.deformGeometry(geometry, definition);
-    this.applyProceduralColors(geometry, definition);
-
+    const geometry =
+      buildRelief(definition.planet) ?? this.buildDefaultGeometry(definition);
     const material = new MeshStandardMaterial({
       color: '#ffffff',
       vertexColors: true,
@@ -25,12 +24,33 @@ export class PlanetBuilder {
       metalness: 0.06,
     });
 
+    const { radius } = definition.planet.shape;
+    let ringRadius = radius * 1.22;
+    if (definition.planet.theme) {
+      ringRadius = Math.max(
+        ringRadius,
+        (geometry.boundingSphere?.radius ?? radius) + radius * 0.045,
+      );
+      // The default solid selection glow hides relief on the night side.
+      // Use the existing intensity as a soft, camera-relative fill on each facet.
+      material.emissive.set(0xffffff);
+      material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           float key = max(dot(normal, normalize(vec3(-0.55,0.8,0.45))),0.0);
+           totalEmissiveRadiance = diffuseColor.rgb *
+             (0.13 + totalEmissiveRadiance.r * 0.57 + key * 0.48);`,
+        );
+      };
+    }
+
     const ring =
       definition.planet.ring.enabled && definition.planet.ring.width > 0
         ? {
             geometry: new RingGeometry(
-              definition.planet.shape.radius * 1.22,
-              definition.planet.shape.radius * 1.22 + definition.planet.ring.width,
+              ringRadius,
+              ringRadius + definition.planet.ring.width,
               64,
             ),
             material: new MeshStandardMaterial({
@@ -47,6 +67,14 @@ export class PlanetBuilder {
         : undefined;
 
     return new Planet(definition, geometry, material, ring);
+  }
+
+  private buildDefaultGeometry(definition: PlanetDefinition) {
+    const geometry = new IcosahedronGeometry(definition.planet.shape.radius, 3);
+    this.deformGeometry(geometry, definition);
+    this.applyProceduralColors(geometry, definition);
+
+    return geometry;
   }
 
   private deformGeometry(

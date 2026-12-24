@@ -289,6 +289,7 @@
         ]
       },
       "planet": {
+        "theme": "ice",
         "seed": 2606,
         "orbit": {
           "radius": 12.2,
@@ -335,6 +336,7 @@
         "techStack": ["Kotlin", "Jetpack Compose", "Media3", "ONNX Runtime"]
       },
       "planet": {
+        "theme": "crystal",
         "seed": 2707,
         "orbit": {
           "radius": 13.9,
@@ -708,6 +710,7 @@
         "techStack": ["TypeScript", "Three.js", "WebGL", "Vite"]
       },
       "planet": {
+        "theme": "forest",
         "seed": 3514,
         "orbit": {
           "radius": 16.3,
