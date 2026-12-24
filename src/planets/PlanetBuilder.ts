@@ -1,10 +1,10 @@
+import { PlanetRing } from './PlanetRing';
 import { buildRelief } from './themes';
 import {
   BufferAttribute,
   Color,
   IcosahedronGeometry,
   MeshStandardMaterial,
-  RingGeometry,
 } from 'three';
 import { Planet } from '../solar-system/Planet';
 import type { PlanetDefinition } from './PlanetDefinition';
@@ -47,23 +47,7 @@ export class PlanetBuilder {
 
     const ring =
       definition.planet.ring.enabled && definition.planet.ring.width > 0
-        ? {
-            geometry: new RingGeometry(
-              ringRadius,
-              ringRadius + definition.planet.ring.width,
-              64,
-            ),
-            material: new MeshStandardMaterial({
-              color: definition.planet.ring.color,
-              emissive: definition.planet.ring.color,
-              emissiveIntensity: 0.06,
-              roughness: 0.7,
-              side: 2,
-              transparent: true,
-              opacity: 0.68,
-              depthWrite: false,
-            }),
-          }
+        ? new PlanetRing(definition.planet, ringRadius)
         : undefined;
 
     return new Planet(definition, geometry, material, ring);

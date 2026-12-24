@@ -80,6 +80,8 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프�
 실제 위치를 기준으로 계산해요. 선택하거나 포인터를 올리면 강도가 부드럽게 올라가요.
 기존 대기 메시 하나를 재사용하며 새 테마의 색은 `src/solar-system/AtmosphereMaterial.ts`에서 지정해요.
 
+기존 고리가 있는 여섯 행성에는 네 겹의 띠와 조각 160개를 그려요. 고리마다 띠와 조각을 각각 한 번씩 그리며, 항성 방향과 행성 반지름으로 그림자를 계산해요. `src/planets/PlanetRing.ts`의 `styles`에서 색과 형태, 속도를 정해요. 별도 설정이 없으면 프로젝트 고리색을 따르고, `ring.enabled`가 꺼져 있거나 폭이 0이면 생략해요.
+
 새 테마를 추가하려면 다음 순서로 작업해요.
 
 1. `src/data/Project.ts`의 `planetThemes`에 이름을 추가해요. 타입과 JSON 검증에 함께 반영돼요.

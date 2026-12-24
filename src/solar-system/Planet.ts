@@ -5,6 +5,7 @@ import {
   Color,
   Group,
   IcosahedronGeometry,
+  InstancedMesh,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
@@ -14,17 +15,12 @@ import {
   Texture,
   type Material,
   type MeshStandardMaterial,
-  type RingGeometry,
 } from 'three';
 import type { Project } from '../data/Project';
 import { AtmosphereMaterial } from './AtmosphereMaterial';
 import type { PlanetDefinition } from '../planets/PlanetDefinition';
 
-interface RingParts {
-  geometry: RingGeometry;
-  material: MeshStandardMaterial;
-}
-
+import type { PlanetRing } from '../planets/PlanetRing';
 export class Planet {
   readonly orbitPlane = new Group();
   readonly selectableMesh: Mesh<BufferGeometry, MeshStandardMaterial>;
@@ -49,11 +45,11 @@ export class Planet {
     definition: PlanetDefinition,
     geometry: BufferGeometry,
     material: MeshStandardMaterial,
-    ring?: RingParts,
+    private readonly ring?: PlanetRing,
   ) {
     this.project = definition;
     this.focusRadius = definition.planet.theme
-      ? (ring?.geometry.parameters.outerRadius ??
+      ? (ring?.outerRadius ??
         geometry.boundingSphere?.radius ??
         definition.planet.shape.radius)
       : definition.planet.shape.radius;
@@ -87,10 +83,7 @@ export class Planet {
     this.orbitPlane.add(this.bodyAnchor);
 
     if (ring !== undefined) {
-      const ringMesh = new Mesh(ring.geometry, ring.material);
-      ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.rotation.z = MathUtils.degToRad(definition.planet.ring.tilt);
-      this.axisGroup.add(ringMesh);
+      this.axisGroup.add(ring);
     }
 
     if (this.satelliteOrbit !== null) {
@@ -102,6 +95,7 @@ export class Planet {
     const { orbit, rotation } = this.project.planet;
     const direction = rotation.direction === 'clockwise' ? -1 : 1;
     this.elapsedSeconds += deltaSeconds;
+    this.ring?.update(this.elapsedSeconds);
 
     this.orbitPlane.rotation.y += orbit.speed * deltaSeconds;
 
@@ -163,6 +157,7 @@ export class Planet {
         return;
       }
 
+      if (object instanceof InstancedMesh) object.dispose();
       object.geometry.dispose();
       const materials: Material[] = Array.isArray(object.material)
         ? object.material
