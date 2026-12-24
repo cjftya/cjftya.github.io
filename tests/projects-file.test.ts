@@ -30,6 +30,9 @@ describe('public/data/projects.json', () => {
       'jelly-oasis',
     ]);
     expect(collection.projects).toHaveLength(14);
+    for (const project of collection.projects) {
+      expect(project.planet.theme, project.id).toBeDefined();
+    }
     expect(
       collection.galaxies.every(
         (galaxy) =>

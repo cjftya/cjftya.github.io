@@ -36,21 +36,23 @@ seed 기반 광륜 실루엣을 가집니다.
 
 ## 행성 지형 테마
 
+Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프로젝트에 모두 테마를 지정했어요. 같은 은하계에서는 테마가 겹치지 않아요.
+
 `public/data/projects.json`에서 프로젝트의 `planet` 안에 `"theme": "crystal"`처럼 지정해요.
 테마를 생략하면 기존 다섯 가지 표면 패턴을 사용해요. 등록하지 않은 이름은 데이터 검증 단계에서 잡아요.
 
 | 테마 | 적용 프로젝트 | 지형 |
 | --- | --- | --- |
-| `crystal` | Veyra View | 자수정 군집과 청록색 결정 |
-| `forest` | Jelly Oasis | 얕은 물과 모래 해안, 설산과 침엽수 |
+| `crystal` | Veyra View, Virus Sim | 자수정 군집과 청록색 결정 |
+| `forest` | Jelly Oasis, Storage Tracking Android | 얕은 물과 모래 해안, 설산과 침엽수 |
 | `ice` | Jelly Markdown | 바다 위에 갈라진 얼음판 |
 | `blossom` | Rainbow | 벚꽃나무와 흩어진 꽃잎 |
 | `lava` | Jelly Tracer | 용암 수로와 화산 분화구 |
 | `mushroom` | Jelly Sim V1 | 물방울무늬 버섯 군락 |
 | `moon` | Callisto | 운석 충돌구와 솟은 테두리 |
 | `machine` | Jelly Keyboard | 금속 패널과 구리색 타워 |
-| `islands` | Viola | 푸른 핵 주변에 떠 있는 섬 |
-| `desert` | Uriel | 모래 능선과 피라미드 |
+| `islands` | Viola, LLM Android Leak Checker | 푸른 핵 주변에 떠 있는 섬 |
+| `desert` | Uriel, Storage Tracking | 모래 능선과 피라미드 |
 
 테마는 자체 색상과 고도 분포를 사용해요. 같은 `seed`는 같은 지형을 만들고
 `shape.radius`가 전체 크기를 정해요. `shape.roughness`와 `shape.frequency`는 기본 행성에만 적용돼요.
