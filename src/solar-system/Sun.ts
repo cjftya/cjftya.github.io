@@ -1,17 +1,16 @@
 import {
-  AdditiveBlending,
   BufferGeometry,
   Float32BufferAttribute,
   DoubleSide,
   Color,
   Group,
   Mesh,
-  MeshBasicMaterial,
   PointLight,
   ShaderMaterial,
   SphereGeometry,
 } from 'three';
 import type { StarProfile } from '../data/Project';
+import { CoronaMaterial } from './CoronaMaterial';
 import { createStarLayers } from './stars';
 import type { StarLayers } from './stars/FacetLayer';
 import { createCoronaGeometry } from './starSurface';
@@ -127,20 +126,8 @@ export class Sun {
     vertexShader,
     fragmentShader,
   });
-  private readonly innerGlowMaterial = new MeshBasicMaterial({
-    color: '#ff9e6d',
-    transparent: true,
-    opacity: 0.14,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  });
-  private readonly outerGlowMaterial = new MeshBasicMaterial({
-    color: '#ff9e6d',
-    transparent: true,
-    opacity: 0.055,
-    depthWrite: false,
-    blending: AdditiveBlending,
-  });
+  private readonly innerGlowMaterial = new CoronaMaterial();
+  private readonly outerGlowMaterial = new CoronaMaterial();
   private readonly core = new Mesh(this.geometry, this.coreMaterial);
   private readonly innerGlow = new Mesh(
     createCoronaGeometry(0, 0, 0),
@@ -162,9 +149,8 @@ export class Sun {
   private coronaOpacity = 0.14;
 
   constructor() {
-    this.innerGlow.scale.setScalar(this.innerGlowScale);
-    this.outerGlow.scale.setScalar(this.outerGlowScale);
     this.outerGlow.renderOrder = -1;
+    this.applyPulse(0);
     this.object.add(this.outerGlow, this.innerGlow, this.core, this.light, this.wind);
     this.wind.visible = !this.prefersReducedMotion;
   }
@@ -192,8 +178,8 @@ export class Sun {
     this.innerGlowScale = profile.corona.innerScale;
     this.outerGlowScale = profile.corona.outerScale;
     this.coronaOpacity = profile.corona.opacity;
-    this.innerGlowMaterial.color.set(profile.corona.color);
-    this.outerGlowMaterial.color
+    this.innerGlowMaterial.tint.set(profile.corona.color);
+    this.outerGlowMaterial.tint
       .set(profile.corona.color)
       .lerp(new Color(profile.colors.base), 0.34);
     this.light.color
@@ -328,7 +314,8 @@ export class Sun {
     this.outerGlow.scale.setScalar(
       this.outerGlowScale + pulse * this.pulseAmount * 2.4,
     );
-    this.innerGlowMaterial.opacity = this.coronaOpacity + pulse * 0.01;
-    this.outerGlowMaterial.opacity = this.coronaOpacity * 0.4 + pulse * 0.006;
+    const strength = this.coronaOpacity * (1 + pulse * 0.08);
+    this.innerGlowMaterial.strength.value = strength * 1.45;
+    this.outerGlowMaterial.strength.value = strength * 0.65;
   }
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Group, Mesh, PointLight } from 'three';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { parseProjectCollection } from '../src/data/validation';
+import { CoronaMaterial } from '../src/solar-system/CoronaMaterial';
 import { Sun } from '../src/solar-system/Sun';
 import { createStarLayers } from '../src/solar-system/stars';
 
@@ -76,6 +77,27 @@ describe('central stars', () => {
     }
     sun.dispose();
     for (const fn of released) expect(fn).toHaveBeenCalledOnce();
+  });
+
+  it('preserves the two corona meshes and respects zero opacity during pulses', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+    const sun = new Sun();
+    const halos = sun.object.children.flatMap((child) =>
+      child instanceof Mesh && child.material instanceof CoronaMaterial
+        ? [child.material]
+        : [],
+    );
+    expect(halos).toHaveLength(2);
+    for (const profile of profiles) {
+      sun.setProfile(profile);
+      expect(
+        halos.every((m) => !m.depthWrite && m.transparent && m.strength.value > 0),
+      ).toBe(true);
+      sun.setProfile({ ...profile, corona: { ...profile.corona, opacity: 0 } });
+      sun.update(2);
+      expect(halos.map((m) => m.strength.value)).toEqual([0, 0]);
+    }
+    sun.dispose();
   });
 
   it('holds the layers still when reduced motion is enabled', () => {
