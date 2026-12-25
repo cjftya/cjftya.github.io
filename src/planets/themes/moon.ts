@@ -1,10 +1,15 @@
 import type { Vector3 } from 'three';
 import type { PlanetTheme } from './Relief';
 
-export const moon: PlanetTheme = (world) => {
+export const moon: PlanetTheme = (world) => buildMoon(world, false);
+
+export function buildMoon(world: Parameters<PlanetTheme>[0], satellite: boolean) {
   const craters: { axis: Vector3; size: number }[] = [];
-  world.sites(40, (axis) =>
-    craters.push({ axis, size: 0.112 + world.random() ** 2 * 0.209 }),
+  world.sites(satellite ? 9 : 40, (axis) =>
+    craters.push({
+      axis,
+      size: (satellite ? 0.26 : 0.112) + world.random() ** 2 * 0.209,
+    }),
   );
   // A single continuous surface forms both the recessed floor and the raised rim.
   const distance = (p: Vector3) => {
@@ -14,7 +19,7 @@ export const moon: PlanetTheme = (world) => {
     return Math.sqrt(nearest);
   };
   world.shell(
-    18,
+    satellite ? 6 : 18,
     (p) => {
       const d = distance(p);
       const rim = Math.max(0, 1 - Math.abs(d - 1) * 3.7);
@@ -36,4 +41,4 @@ export const moon: PlanetTheme = (world) => {
             : '#e6d6c6';
     },
   );
-};
+}

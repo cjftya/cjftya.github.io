@@ -34,6 +34,15 @@ export interface Layer {
 export class Relief {
   private positions: number[] = [];
   private colors: number[] = [];
+  private readonly islands: { start: number; end: number; axis: Point }[] = [];
+  get vertexCount() {
+    return this.positions.length / 3;
+  }
+
+  floatIsland(start: number, axis: Point) {
+    this.islands.push({ start, end: this.vertexCount, axis });
+  }
+
   private state: number;
   private maxRadiusSquared = 0;
   constructor(readonly seed: number) {
@@ -168,6 +177,27 @@ export class Relief {
       new Vector3(),
       Math.sqrt(this.maxRadiusSquared) * radius,
     );
+    if (this.islands.length) {
+      // sin(t + phase) expressed as two relative targets keeps CPU picking in sync.
+      const amplitude = radius * 0.032;
+      const sine = new Float32Array(this.positions.length);
+      const cosine = new Float32Array(this.positions.length);
+      this.islands.forEach(({ start, end, axis }, index) => {
+        const phase = index * 2.4;
+        const a = axis.clone().multiplyScalar(amplitude * Math.cos(phase));
+        const b = axis.clone().multiplyScalar(amplitude * Math.sin(phase));
+        for (let i = start; i < end; i++) {
+          a.toArray(sine, 3 * i);
+          b.toArray(cosine, 3 * i);
+        }
+      });
+      geometry.morphTargetsRelative = true;
+      geometry.morphAttributes.position = [
+        new Float32BufferAttribute(sine, 3),
+        new Float32BufferAttribute(cosine, 3),
+      ];
+      geometry.boundingSphere.radius += amplitude;
+    }
     return geometry;
   }
 }

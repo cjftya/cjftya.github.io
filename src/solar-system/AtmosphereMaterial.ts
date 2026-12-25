@@ -8,6 +8,7 @@ const atmosphereColors = {
   blossom: '#ff9dc5',
   lava: '#ff782b',
   desert: '#ffc45a',
+  storage: '#57f4ca',
   mushroom: '#e174ff',
   machine: '#4bf2ef',
   islands: '#7bcaff',

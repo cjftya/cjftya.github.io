@@ -16,6 +16,7 @@ export const islands: PlanetTheme = (world) => {
     },
   );
   world.sites(19, (p) => {
+    const start = world.vertexCount;
     const s = 0.73 + world.random() * 0.43;
     const base = 0.844 + world.random() * 0.065;
     world.spire(p, base, 0.008, 7, [
@@ -37,5 +38,6 @@ export const islands: PlanetTheme = (world) => {
     world.stone(q.multiplyScalar(top + 0.052 * s), 0.049 * s, '#ffe795', 1.34);
     const rock = world.offset(p, world.random() * Math.PI * 2, 0.244);
     world.stone(rock.multiplyScalar(base + 0.128 * s), 0.043 * s, '#be9dfb', 1.47);
+    world.floatIsland(start, p);
   });
 };

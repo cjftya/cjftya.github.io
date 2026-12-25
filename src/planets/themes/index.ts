@@ -9,6 +9,7 @@ import { mushroom } from './mushroom';
 import { moon } from './moon';
 import { machine } from './machine';
 import { islands } from './islands';
+import { storage } from './storage';
 import { desert } from './desert';
 
 const themes = {
@@ -22,6 +23,7 @@ const themes = {
   machine,
   islands,
   desert,
+  storage,
 } satisfies Record<ThemeId, PlanetTheme>;
 
 export function buildRelief(planet: PlanetSettings) {

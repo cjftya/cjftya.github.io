@@ -436,7 +436,7 @@
         "techStack": ["Python", "Tkinter"]
       },
       "planet": {
-        "theme": "desert",
+        "theme": "storage",
         "seed": 2909,
         "orbit": {
           "radius": 17.4,

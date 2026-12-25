@@ -69,7 +69,8 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프�
 | `moon` | Callisto | 운석 충돌구와 솟은 테두리 |
 | `machine` | Jelly Keyboard | 금속 패널과 구리색 타워 |
 | `islands` | Viola, LLM Android Leak Checker | 푸른 핵 주변에 떠 있는 섬 |
-| `desert` | Uriel, Storage Tracking | 모래 능선과 피라미드 |
+| `storage` | Storage Tracking | 층층이 쌓인 저장 장치와 민트색 회로 |
+| `desert` | Uriel | 모래 능선과 피라미드 |
 
 테마는 자체 색상과 고도 분포를 사용해요. 같은 `seed`는 같은 지형을 만들고
 `shape.radius`가 전체 크기를 정해요. `shape.roughness`와 `shape.frequency`는 기본 행성에만 적용돼요.
@@ -79,6 +80,8 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프�
 `surface.baseColor`를 사용해요. 항성을 향한 쪽이 더 밝고, 위성도 부모의 공전을 포함한
 실제 위치를 기준으로 계산해요. 선택하거나 포인터를 올리면 강도가 부드럽게 올라가요.
 기존 대기 메시 하나를 재사용하며 새 테마의 색은 `src/solar-system/AtmosphereMaterial.ts`에서 지정해요.
+결정은 간헐적으로 반짝이고, 용암은 천천히 밝아졌다 어두워져요. 얼음판에는 반사광이 흐르고 부유섬은 섬마다 다른 타이밍으로 오르내려요. Jelly Oasis의 구름은 지표보다 조금 빠르게 돌아요. 장식용 위성에는 크레이터와 바위가 있고 모행성을 향한 면에 모행성 색이 비쳐요.
+
 
 기존 고리가 있는 여섯 행성에는 네 겹의 띠와 조각 160개를 그려요. 고리마다 띠와 조각을 각각 한 번씩 그리며, 항성 방향과 행성 반지름으로 그림자를 계산해요. `src/planets/PlanetRing.ts`의 `styles`에서 색과 형태, 속도를 정해요. 별도 설정이 없으면 프로젝트 고리색을 따르고, `ring.enabled`가 꺼져 있거나 폭이 0이면 생략해요.
 

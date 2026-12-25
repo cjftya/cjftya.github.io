@@ -8,14 +8,13 @@ import {
   InstancedMesh,
   MathUtils,
   Mesh,
-  MeshBasicMaterial,
   Points,
   PointsMaterial,
-  SphereGeometry,
   Texture,
   type Material,
   type MeshStandardMaterial,
 } from 'three';
+import { createClouds, createSatellite } from '../planets/companions';
 import type { Project } from '../data/Project';
 import { AtmosphereMaterial } from './AtmosphereMaterial';
 import type { PlanetDefinition } from '../planets/PlanetDefinition';
@@ -32,6 +31,7 @@ export class Planet {
   private readonly spinGroup = new Group();
   private readonly aura: Mesh<IcosahedronGeometry, AtmosphereMaterial>;
   private readonly spores: Points<BufferGeometry, PointsMaterial>;
+  private readonly clouds?: Mesh;
   private readonly satelliteOrbit: Group | null;
   private readonly baseAuraStrength: number;
   private readonly fullBodyColor = new Color('#ffffff');
@@ -46,6 +46,7 @@ export class Planet {
     geometry: BufferGeometry,
     material: MeshStandardMaterial,
     private readonly ring?: PlanetRing,
+    private readonly surfaceTime = { value: 0 },
   ) {
     this.project = definition;
     this.focusRadius = definition.planet.theme
@@ -60,7 +61,7 @@ export class Planet {
     this.spores = this.createSpores(definition);
     this.satelliteOrbit =
       ring === undefined && definition.parentProjectId === undefined
-        ? this.createSatellite(definition)
+        ? createSatellite(definition.planet)
         : null;
 
     this.orbitPlane.rotation.z = MathUtils.degToRad(
@@ -76,6 +77,10 @@ export class Planet {
       definition.planet.rotation.axisTilt + extraTilt,
     );
 
+    if (definition.id === 'jelly-oasis' && definition.planet.theme === 'forest') {
+      this.clouds = createClouds(definition.planet);
+      this.axisGroup.add(this.clouds);
+    }
     this.spinGroup.add(this.selectableMesh);
     this.axisGroup.add(this.aura, this.spores);
     this.axisGroup.add(this.spinGroup);
@@ -95,6 +100,15 @@ export class Planet {
     const { orbit, rotation } = this.project.planet;
     const direction = rotation.direction === 'clockwise' ? -1 : 1;
     this.elapsedSeconds += deltaSeconds;
+    if (this.clouds)
+      this.clouds.rotation.y =
+        direction * (rotation.speed + 0.062) * this.elapsedSeconds;
+    const drift = this.selectableMesh.morphTargetInfluences;
+    if (drift && this.project.planet.theme === 'islands') {
+      drift[0] = Math.sin(0.78 * this.elapsedSeconds);
+      drift[1] = Math.cos(0.78 * this.elapsedSeconds);
+    }
+    this.surfaceTime.value = this.elapsedSeconds;
     this.ring?.update(this.elapsedSeconds);
 
     this.orbitPlane.rotation.y += orbit.speed * deltaSeconds;
@@ -153,7 +167,7 @@ export class Planet {
 
   dispose(): void {
     this.orbitPlane.traverse((object) => {
-      if (!(object instanceof Mesh)) {
+      if (!(object instanceof Mesh || object instanceof Points)) {
         return;
       }
 
@@ -211,23 +225,6 @@ export class Planet {
     });
 
     return new Points(geometry, material);
-  }
-
-  private createSatellite(definition: PlanetDefinition): Group {
-    const orbit = new Group();
-    const radius = definition.planet.shape.radius;
-    const geometry = new SphereGeometry(radius * 0.105, 8, 6);
-    const material = new MeshBasicMaterial({
-      color: definition.planet.ring.color,
-      transparent: true,
-      opacity: 0.78,
-    });
-    const satellite = new Mesh(geometry, material);
-
-    satellite.position.x = radius * (1.65 + (definition.planet.seed % 3) * 0.12);
-    orbit.rotation.z = MathUtils.degToRad(((definition.planet.seed % 31) - 15) * 0.8);
-    orbit.add(satellite);
-    return orbit;
   }
 
   private createSeededRandom(seed: number): () => number {

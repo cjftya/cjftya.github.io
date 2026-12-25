@@ -1,3 +1,4 @@
+import type { ThemeId } from '../data/Project';
 import { PlanetRing } from './PlanetRing';
 import { buildRelief } from './themes';
 import {
@@ -24,6 +25,7 @@ export class PlanetBuilder {
       metalness: 0.06,
     });
 
+    const surfaceTime = { value: 0 };
     const { radius } = definition.planet.shape;
     let ringRadius = radius * 1.22;
     if (definition.planet.theme) {
@@ -34,13 +36,19 @@ export class PlanetBuilder {
       // The default solid selection glow hides relief on the night side.
       // Use the existing intensity as a soft, camera-relative fill on each facet.
       material.emissive.set(0xffffff);
+      const theme = definition.planet.theme;
+      const effect = surfaceEffects[theme] ?? '';
+      material.customProgramCacheKey = () => 'relief-' + (effect ? theme : 'plain');
       material.onBeforeCompile = (shader) => {
+        shader.uniforms.uSurfaceTime = surfaceTime;
+        shader.fragmentShader = 'uniform float uSurfaceTime;\n' + shader.fragmentShader;
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
            float key = max(dot(normal, normalize(vec3(-0.55,0.8,0.45))),0.0);
            totalEmissiveRadiance = diffuseColor.rgb *
-             (0.13 + totalEmissiveRadiance.r * 0.57 + key * 0.48);`,
+             (0.13 + totalEmissiveRadiance.r * 0.57 + key * 0.48);
+           ${effect}`,
         );
       };
     }
@@ -50,7 +58,7 @@ export class PlanetBuilder {
         ? new PlanetRing(definition.planet, ringRadius)
         : undefined;
 
-    return new Planet(definition, geometry, material, ring);
+    return new Planet(definition, geometry, material, ring, surfaceTime);
   }
 
   private buildDefaultGeometry(definition: PlanetDefinition) {
@@ -124,3 +132,19 @@ export class PlanetBuilder {
     geometry.setAttribute('color', new BufferAttribute(colors, 3));
   }
 }
+
+// Gate highlights by the linear vertex palette so rock and ocean stay dark.
+const surfaceEffects: Partial<Record<ThemeId, string>> = {
+  crystal: `
+    float phase=dot(normal,vec3(9.,13.,7.));
+    float flash=pow(max(0.,sin(uSurfaceTime*1.25+phase)),30.);
+    totalEmissiveRadiance += vec3(.59,.82,1.) * flash
+      * smoothstep(.11,.52,diffuseColor.g) * smoothstep(.2,.85,normal.z);`,
+  lava: `
+    float heat=.32+.22*sin(uSurfaceTime*1.15+dot(diffuseColor.rgb,vec3(0.,2.,1.)));
+    totalEmissiveRadiance += diffuseColor.rgb*heat*smoothstep(.28,.9,diffuseColor.r);`,
+  ice: `
+    vec3 reflection=normalize(vec3(.54*sin(uSurfaceTime*.48),.4,.9));
+    float glint=pow(max(0.,dot(normal,reflection)),48.);
+    totalEmissiveRadiance += vec3(.32,.43,.49)*glint*smoothstep(.27,.7,diffuseColor.g);`,
+};

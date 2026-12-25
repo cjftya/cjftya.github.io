@@ -25,6 +25,7 @@ const styles: Partial<Record<ThemeId, Style>> = {
   ice: { tint: '#58dbff', stretch: 1.65, speed: 0.09 },
   lava: { tint: '#ff5826', stretch: 1.1, speed: 0.17, rocky: true },
   desert: { tint: '#ffb75c', stretch: 1.35, speed: 0.11, rocky: true },
+  storage: { tint: '#51e6c2', stretch: 1.85, speed: 0.1 },
   islands: { tint: '#31cdec', stretch: 1.7, speed: 0.14, wave: 0.065 },
 };
 
@@ -151,7 +152,9 @@ const ringFragment = /* glsl */ `
     vec3 light=normalize(vSun-vOffset);
     float behind=max(0.,-dot(vOffset,light));
     float clearance=length(vOffset+behind*light)/uRadius;
-    float sun=smoothstep(.90,1.09,clearance);
+    // The penumbra widens with distance behind the body.
+    float edge=max(.035+.065*behind/length(vSun),min(.12,.5*fwidth(clearance)));
+    float sun=smoothstep(1.-edge,1.+edge,clearance);
     float day=.5+.5*dot(normalize(vOffset),light);
     float energy=.17+sun*(.53+.69*day);
     #ifdef USE_INSTANCING

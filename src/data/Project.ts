@@ -9,6 +9,7 @@ export const planetThemes = [
   'machine',
   'islands',
   'desert',
+  'storage',
 ] as const;
 export type ThemeId = (typeof planetThemes)[number];
 
