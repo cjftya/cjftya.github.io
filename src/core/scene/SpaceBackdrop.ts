@@ -1,3 +1,4 @@
+import { UfoPass } from './UfoPass';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -56,6 +57,7 @@ export class SpaceBackdrop {
   private readonly meteors = new MeteorField();
   private readonly probe = new DistantProbe();
   private readonly comet = new CometPass();
+  private readonly ufo = new UfoPass();
   private readonly targetFarStarColor = new Color('#dce6ff');
   private readonly targetDustColor = new Color('#8ea6d8');
   private targetStarOpacity = 0.82;
@@ -74,14 +76,16 @@ export class SpaceBackdrop {
       this.meteors.object,
       this.probe.object,
       this.comet.object,
+      this.ufo.object,
     );
   }
 
   update(deltaSeconds: number, camera: PerspectiveCamera): void {
     this.nebula.object.position.copy(camera.position);
     this.probe.update(deltaSeconds, camera);
-    this.comet.update(deltaSeconds, camera, !this.meteors.active);
-    this.meteors.update(deltaSeconds, camera, !this.comet.active);
+    this.comet.update(deltaSeconds, camera, !this.meteors.active && !this.ufo.active);
+    this.ufo.update(deltaSeconds, camera, !this.meteors.active && !this.comet.active);
+    this.meteors.update(deltaSeconds, camera, !this.comet.active && !this.ufo.active);
     const colorMix = 1 - Math.exp(-deltaSeconds * 3.5);
     this.farStars.material.color.lerp(this.targetFarStarColor, colorMix);
     this.nearDust.material.color.lerp(this.targetDustColor, colorMix);
@@ -130,7 +134,8 @@ export class SpaceBackdrop {
     this.object.remove(this.nebula.object);
     this.nebula.dispose();
     this.meteors.dispose();
-    this.object.remove(this.probe.object, this.comet.object);
+    this.object.remove(this.probe.object, this.comet.object, this.ufo.object);
+    this.ufo.dispose();
     this.probe.dispose();
     this.comet.dispose();
   }

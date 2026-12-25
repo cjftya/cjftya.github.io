@@ -86,14 +86,14 @@ describe('lightweight space atmosphere', () => {
       expect(projected.z).toBeGreaterThan(-1);
       expect(projected.z).toBeLessThan(1);
       expect(meteors.object.material.opacity).toBeGreaterThan(0);
-      expect(meteors.object.geometry.drawRange.count).toBe(12);
+      expect(meteors.object.geometry.drawRange.count).toBe(7 * 6);
       meteors.update(0.5, camera);
       expect(meteors.object.geometry.drawRange.count).toBe(0);
       // The larger event uses the same buffer and one trail, then retires.
       meteors.update(60, camera);
       meteors.update(1, camera);
       expect(meteors.object.material.opacity).toBeGreaterThan(0);
-      expect(meteors.object.geometry.drawRange.count).toBe(12);
+      expect(meteors.object.geometry.drawRange.count).toBe(14 * 6);
       meteors.update(0.6, camera);
       expect(meteors.object.geometry.drawRange.count).toBe(0);
       meteors.dispose();

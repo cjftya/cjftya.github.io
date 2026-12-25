@@ -1,3 +1,4 @@
+import { UfoPass } from '../src/core/scene/UfoPass';
 import { Mesh, PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DistantProbe } from '../src/core/scene/DistantProbe';
@@ -130,4 +131,35 @@ describe('distant space travelers', () => {
       for (const dispose of disposers) expect(dispose).toHaveBeenCalledOnce();
     }
   });
+});
+
+it.each([0.46, 1.8])(
+  'banks the UFO through the view at aspect %s and releases it',
+  (aspect) => {
+    const camera = setup(false, aspect);
+    const ufo = new UfoPass();
+    ufo.update(26, camera, false);
+    expect(ufo.active).toBe(false);
+    ufo.update(0, camera);
+    const ship = ufo.object.children[0] as Mesh;
+    const projected = () => ship.getWorldPosition(new Vector3()).project(camera);
+    expect(Math.abs(projected().x)).toBeGreaterThan(1);
+    ufo.update(1.8, camera);
+    expect(Math.abs(projected().x)).toBeLessThan(0.5);
+    expect(projected().y).toBeGreaterThan(0.3);
+    ufo.update(1.76, camera);
+    expect(Math.abs(projected().x)).toBeGreaterThan(1);
+    ufo.update(0.1, camera);
+    expect(ufo.active).toBe(false);
+    const release = vi.spyOn(ship.geometry, 'dispose');
+    ufo.dispose();
+    expect(release).toHaveBeenCalledOnce();
+  },
+);
+it('skips UFO flybys with reduced motion', () => {
+  const camera = setup(true);
+  const ufo = new UfoPass();
+  ufo.update(100, camera);
+  expect(ufo.active).toBe(false);
+  ufo.dispose();
 });
