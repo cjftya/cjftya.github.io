@@ -115,3 +115,47 @@ test('watch skips a fully obscured resident even when initially selected',()=>{
     original.forEach((k,i)=>{if(before[i]===undefined)delete globalThis[k];else globalThis[k]=before[i]})
   }
 })
+
+test('watch catches early winter activities and avoids a cut just before they end',()=>{
+  const people=[{id:'walking',state:{moving:true}},{id:'building',state:{craft:{progress:.2}}},
+    {id:'throw',state:{social:{age:0,activity:'snow'}}},{id:'circle',state:{social:{age:2,radius:2,duration:7}}}]
+  const pick=()=>chooseShot(people,null,[]).id
+  assert.equal(pick(),'circle')
+  people[3].state.social.age=6
+  assert.equal(pick(),'throw')
+  people[2].state.social.age=3.5
+  assert.equal(pick(),'building')
+  people[1].state={pet:{age:.3}}
+  assert.equal(pick(),'building')
+  people[1].state.pet.age=3
+  assert.equal(pick(),'walking')
+})
+
+test('the frame includes the outer participants even during the arrival blend',()=>{
+  const view={camera:[-3,1,0,0,.3,4]}
+  const social={other:[0,0,0],radius:3,blend:0}
+  frameShot(view,{position:[-3,0,0],social},.5)
+  assert.equal(view.camera[0],0)
+  assert.ok(view.camera[5]<1)
+})
+
+test('an obstruction can hide a pet, a prop or an outer group member alone',()=>{
+  const lines=sightlines(),camera=[0,1,0,0,.48,2]
+  lines.add(new Box3(new Vector3(.8,.1,1),new Vector3(2,4,2)))
+  const s={position:[-1,0,0]},point=[1.5,0,0]
+  assert.equal(lines.score(camera,s),0)
+  for(const part of [{pet:{px:1.5,pz:0}},{craft:{point}},{social:{positions:[s.position,point]}}]){
+    const state={...s,...part},c=camera.slice()
+    assert.ok(lines.score(c,state)>=5)
+    clearShot(c,state,lines.score)
+    assert.equal(lines.score(c,state),0)
+  }
+})
+
+test('the last angle can look beneath an arch without lowering ordinary shots',()=>{
+  const camera=[0,1,0,0,.48,2.82]
+  clearShot(camera,{},c=>c[4]>.36?5:0)
+  assert.equal(camera[4],.32)
+  clearShot(camera,{},()=>0)
+  assert.equal(camera[4],.48)
+})

@@ -51,7 +51,7 @@ export function gathering(people,now,events,round){
   const center=[0,1,2].map(i=>best.reduce((sum,p)=>sum+p.position[i],0)/best.length)
   const radius=Math.max(...best.map(p=>distance(center,p.position)))
   const [label,finale,gesture]=themes[round%themes.length]
-  return {members:best,yaw:openSide(best),start:now,mode:'circle',label,center,radius,finale,gesture,duration:.5+slot*best.length+1.9}
+  return {members:best,positions:best.map(p=>p.position),yaw:openSide(best),start:now,mode:'circle',label,center,radius,finale,gesture,duration:.5+slot*best.length+1.9}
 }
 export function groupCue(m,p,age){
   const {members,center,radius,duration}=m
@@ -62,7 +62,7 @@ export function groupCue(m,p,age){
   const focus=members[turn]??members[0]
   const peer=focus===p?members[(role+1)%members.length]:focus
   const u=Math.max(0,Math.min(1,age/.48,(duration-age)/.48))
-  return {age,role,yaw:m.yaw,duration,local,end,radius,mode:'circle',activity:end<0?p.style.gesture:m.gesture,
+  return {age,role,positions:m.positions,yaw:m.yaw,duration,local,end,radius,mode:'circle',activity:end<0?p.style.gesture:m.gesture,
     blend:u*u*(3-2*u),other:center,action:'wave',peerId:peer.id,peer:peer.design.name,
     speaking,line:speaking?(end>=0?m.finale:p.style.line):''}
 }

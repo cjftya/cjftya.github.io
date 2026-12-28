@@ -1,4 +1,3 @@
-import {stops} from './routes.js'
 import {Vector3,ConeGeometry,Mesh,MeshStandardMaterial} from 'three'
 import {throwCue} from './snowPlay.js'
 const grow=x=>{const u=Math.min(1,Math.max(0,x));return .001+.999*u*u*(3-2*u)}
@@ -96,11 +95,7 @@ export function snowModels({world,group,ball,box,combinePet}){
       if(!s.craft)continue
       const {tree,blend,progress:u}=s.craft
       const root=acquire(tree?'ornamentTree':'snowman')
-      const [x,y,z]=s.position
-      const slots=stops.find(stop=>stop.id===s.at).slots
-      const slot=slots.find(v=>Math.hypot(x-v.position[0],z-v.position[2])<.1)
-      const yaw=slot?.yaw??s.yaw
-      root.position.set(x+.59*Math.sin(yaw),y,z+.59*Math.cos(yaw))
+      root.position.fromArray(s.craft.point)
       root.rotation.y=tree?.65:-.36
       root.scale.setScalar(blend*s.effectWeight)
       root.children[0].scale.setScalar(grow(u*3.3))

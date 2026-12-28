@@ -1,13 +1,26 @@
 import {clearShot} from './sightlines.js'
+function priority(s){
+  const m=s.social
+  if(m){
+    if((m.duration??4.3)-m.age<1.6)return 1
+    if(m.radius)return 12
+    return m.activity==='snow'?11:9
+  }
+  if(s.pet)return s.pet.age<1.75?10:1
+  if(s.craft)return s.craft.progress<.74?10:3
+  if(s.companion)return 7
+  if(s.pause?.life)return 6
+  return s.at&&s.weight>.4?4:s.moving?2:1
+}
+
 // Rank only at shot boundaries. Avoid cutting back to the other speaker.
 export function chooseShot(people,event,recent){
   if(event?.age>0&&event.age<32)return {id:'stage',duration:33-event.age}
   let best
   for(const {id,state:s} of people){
     if(!s||s.ensemble)continue
-    const score=s.social&&s.social.age<2.4?9:s.pet?8:s.companion?7:s.pause?.life?6:
-      s.at&&s.weight>.4?4:s.moving?2:1
-    const rank=score-(recent.includes(id)||recent.includes(s.social?.peerId)?6:0)
+    const m=s.social
+    const rank=priority(s)-(recent.includes(id)||recent.includes(m?.peerId)?6:0)
     if(!best||rank>best.rank)best={id,rank,peer:s.social?.peerId,duration:s.companion?10:8}
   }
   return best
@@ -26,6 +39,13 @@ export function frameShot(view,s,ratio){
     const dx=x-s.position[0],dz=z-s.position[2]
     const span=s.social?.radius?2*s.social.radius:Math.hypot(dx,dz)
     c[5]=Math.min(c[5],16*ratio/(span+2.3))
+    if(s.social?.radius){
+      // The residents view blends from a single actor. Frame the full circle from the first cut.
+      c[0]=x
+      c[1]+=(s.social.other[1]-s.position[1])*(1-(s.social.blend??1))
+      c[2]=z
+      c[5]=Math.min(c[5],13.2*Math.min(1,ratio)/(span+2.45))
+    }
     if(s.companion){
       const side=Math.atan2(dx,dz)+Math.PI/2
       // Keep the camera on the same side while the walkers turn.
@@ -36,7 +56,15 @@ export function frameShot(view,s,ratio){
       view.walkShot={peer:s.companion.peer,age:s.companion.age,angle:c[3]}
       c[4]=.36
     }
-  }else if(!s.pet){
+  }else if(s.pet){
+    const side=Math.atan2(s.pet.px-s.position[0],s.pet.pz-s.position[2])+Math.PI/2
+    c[3]=side+(Math.cos(side-c[3])<0?Math.PI:0)
+  }else if(s.craft?.point){
+    const [x,,z]=s.craft.point
+    c[0]+=(x-s.position[0])*.43*s.craft.blend
+    c[2]+=(z-s.position[2])*.43*s.craft.blend
+    c[3]=s.yaw+.94
+  }else{
     c[3]=s.yaw+.34
     if(s.pause?.motion==='nap'||s.pause?.motion==='sit')c[1]-=.17
   }
@@ -77,13 +105,13 @@ export function observer($,navigation,residents,score=()=>0){
     if(start||shot.ratio!==ratio){
       c[5]=Math.min(c[5],reduced.matches?2.45:2.82,ratio*3.7)
       clearShot(c,s,score)
-      shot={camera:c.slice(),time:t,check:t+.24,ratio,blocked:0}
+      shot={camera:c.slice(),time:t,check:t+.12,ratio,blocked:0}
     }else{
       followShot(c,shot.camera,t-shot.time,reduced.matches)
       shot.time=t
       for(let i=0;i<3;i++)shot.camera[i]=c[i]
       if(t>=shot.check){
-        shot.check=t+.18
+        shot.check=t+(s.moving?.08:.16)
         shot.blocked=score(c,s)>=5?shot.blocked+1:0
       }
     }
@@ -130,7 +158,7 @@ export function observer($,navigation,residents,score=()=>0){
       }
       fadeStart=t
     }
-    const duration=reduced.matches?0:.44
+    const duration=pending.fade??=(reduced.matches?0:hidden?.22:.44)
     if(t-fadeStart<duration){
       veil.style.opacity=(t-fadeStart)/duration
       return
@@ -138,6 +166,8 @@ export function observer($,navigation,residents,score=()=>0){
     if(!pending.shown){
       // A low arch can hide every angle. Skip it rather than repeatedly cutting back.
       const excluded=new Set()
+      // Re-evaluate under the veil in case a tap, finale or performance changed the cast.
+      pending=chooseShot(residents.people,residents.event,recent)??pending
       while(pending.id!=='stage'){
         const state=cast.get(pending.id)?.state
         if(state&&!state.ensemble){
@@ -149,6 +179,7 @@ export function observer($,navigation,residents,score=()=>0){
           ??{id:'stage',duration:6}
       }
       if(pending.id==='stage')shot=null
+      pending.fade=duration
       navigation.focus(pending.id)
       pending.shown=true
       remember(t)

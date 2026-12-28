@@ -38,8 +38,19 @@ export function sightlines(){
       return 5*blocked(px,py+1.32,pz)+2*blocked(px,py+.77,pz)
         +blocked(px+dx,py+1.2,pz-dz)+blocked(px-dx,py+1.2,pz+dz)
     }
+    if(s.social?.positions){
+      let total=0
+      for(const point of s.social.positions)total+=check(point)
+      return total
+    }
     const peer=(s.social??s.companion)?.other
-    return check(s.position)+(peer?check(peer):0)
+    const cost=check(s.position)+(peer?check(peer):0)
+    if(s.pet)return cost+5*blocked(s.pet.px,s.position[1]+.48,s.pet.pz)
+    if(s.craft?.point){
+      const [cx,cy,cz]=s.craft.point
+      return cost+5*blocked(cx,cy+.56,cz)
+    }
+    return cost
   }
   return {add,score}
 }
@@ -48,13 +59,16 @@ export function sightlines(){
 export function clearShot(camera,state,score){
   const trial=camera.slice()
   let best=Infinity,a=camera[3],b=camera[4]
-  for(const pitch of [.48,.68,.89,1.05]){
+  for(const pitch of [.48,.68,.89,1.05,.32]){
+    // Look underneath a low arch only if the normal views all hide a face.
+    if(pitch<.48&&best<20)break
     trial[4]=pitch
     for(const step of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
-      const cost=Math.abs(step)*.22+(pitch-.48)*1.6
+      const cost=Math.abs(step)*.22+Math.abs(pitch-.48)*1.6
       if(cost>=best)continue
       trial[3]=camera[3]+step*Math.PI/6
       const total=cost+score(trial,state)*4
+      if(!total){camera[3]=trial[3];camera[4]=pitch;return}
       if(total<best){best=total;a=trial[3];b=pitch}
     }
   }

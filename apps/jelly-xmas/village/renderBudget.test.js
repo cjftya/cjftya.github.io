@@ -39,3 +39,10 @@ test('distant poses share the frame budget and refresh immediately on return',()
     assert.equal(poseRate({},.2),0)
   }
 })
+
+test('only tiny background poses use the lowest sampling rate',()=>{
+  assert.equal(poseRate({},.04),12)
+  assert.equal(poseRate({moving:true},.04),20)
+  for(const key of ['pet','social','ensemble','craft'])assert.equal(poseRate({[key]:{}},.04),0)
+  assert.equal(poseRate({},.045),20)
+})

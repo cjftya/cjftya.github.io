@@ -38,7 +38,10 @@ export function districts(pieces,cell){
 // Keep movement at the simulation rate. Only sample small, distant poses.
 // Different phases spread the rig work evenly, even on the first wide shot.
 export function poseRate(state,screenHeight){
-  if(screenHeight>=.13||state.social||state.pet||state.ensemble)return 0
+  if(screenHeight>=.13||state.ensemble)return 0
+  // Tiny figures still move every frame. Only the skeleton and face are sampled.
+  if(screenHeight<.045&&!state.pet&&!state.social&&!state.craft)return state.moving?20:12
+  if(state.social||state.pet||state.craft)return 0
   return state.moving||screenHeight>.075?30:20
 }
 export function poseDue(entry,t,rate){
