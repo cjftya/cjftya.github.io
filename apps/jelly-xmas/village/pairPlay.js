@@ -1,0 +1,40 @@
+// Original village games. They occupy the existing two-line conversation,
+// never book another destination, and make no assumptions about friendships.
+const invitations={
+  ddddragon:['roar','아기 공룡 흉내 내 볼래?', '크앙! 나도 할 수 있어!'],
+  aya:['wish','두 손 모으고 소원 하나씩 빌자.', '응, 내 소원은 비밀이야.'],
+  churros:['mirror','내 윙크 따라 해 볼래?', '하나, 둘, 지금!'],
+  ohwayo:['beat','내 박자 받아 줘. 하나, 둘!', '셋, 넷! 이번엔 같이!'],
+  yui:['mirror','볼에 눈 붙은 척해 봐!', '여기? 이쪽 볼에도?'],
+  popo:['roar','심해 괴물이 나타났다!', '그럼 난 눈 괴물이다!'],
+  hasiyo:['stars','저 반짝이는 거 봤어?', '응, 저쪽에도 하나 더!'],
+  mone:['wish','꽃이 피듯 손을 펼쳐 봐.', '와, 우리 손에 꽃이 폈어!'],
+  rose:['beat','눈 위에 건반이 있다고 생각해 봐.', '내가 높은 음을 칠게!'],
+  siho:['wish','눈송이를 손에 받아 볼까?', '살며시 손을 펴면 되지?'],
+  youngyoung:['warm','손 시리지? 이렇게 녹여 봐.', '이제 좀 따뜻해졌어.'],
+  kaya:['stars','저 별 셋을 이어 봐.', '찾았다! 작은 삼각형이네.'],
+  ziyu:['beat','내가 먼저 박자를 줄게!', '좋아! 다음 박자는 내 차례!'],
+  chaerin:['mirror','고개를 이렇게 기울여 봐!', '거울처럼 반대로?']
+}
+const places={
+  camp:['warm','불 가까이 손을 내밀어 봐.', '따뜻하다! 손끝까지 녹았어.'],
+  piano:['beat','양손으로 한 소절씩 어때?', '좋아, 다음은 내가 칠게!'],
+  scope:['stars','저기 꼬리 긴 별 보여?', '응! 저쪽으로 날아간다!'],
+  chapel:['wish','여기서 소원을 빌어 볼까?', '좋아, 눈을 감고 하나씩!'],
+  dance:['mirror','내 동작을 거울처럼 따라 해 봐!', '이번엔 같이 해 보자!']
+}
+const labels={roar:'괴물 흉내 내기',wish:'손꽃 피우기',beat:'박자 주고받기',
+  stars:'함께 별 찾기',mirror:'거울 놀이',warm:'손 녹이기'}
+
+export function pairPlay(a,b,dialogue,previous){
+  if(!['chat','greet'].includes(dialogue.mode)||dialogue.lines.length!==2)return
+  if(!a.design.profile||!b.design.profile||!Object.hasOwn(invitations,a.id)||!Object.hasOwn(invitations,b.id))return
+  const here=a.base.at
+  if(!here||!b.base.at||[a,b].some(p=>p.base.at==='stage'||p.base.moving||p.base.pause||
+    p.base.pet||p.base.showcase||p.invited||p.plan.fatigue>.75))return
+  const local=here===b.base.at&&places[here]
+  const choice=[local,invitations[a.id]].find(v=>v&&v[0]!==previous)
+  if(!choice)return
+  const [activity,...lines]=choice
+  return {activity,lines,label:labels[activity]}
+}

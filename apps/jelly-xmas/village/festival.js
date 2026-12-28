@@ -96,7 +96,11 @@ export function festival(people,seats,onPhoto){
       p.label=e.label
     })
   }
-  return {step,render,get current(){return event}}
+  // Keep short games out of the next cast's call window.
+  function calledSoon(person,until){
+    return !event&&next<=until&&(person.design.profile?.group??'honeyz')===shows[index][0]
+  }
+  return {step,render,calledSoon,get current(){return event}}
 }
 
 // Preserve bespoke grip animation. Only the free arm follows the common beat.

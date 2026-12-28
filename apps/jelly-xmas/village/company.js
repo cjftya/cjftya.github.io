@@ -1,3 +1,4 @@
+import {pairPlay} from './pairPlay.js'
 import {createBonds} from './bonds.js'
 import {festival} from './festival.js'
 import {exchange,cue,canWalk,matchPace} from './social.js'
@@ -49,7 +50,7 @@ export function createCompany(seats,storage){
     }
     meetings.delete(m)
   }
-  const encounters=new Map()
+  const encounters=new Map(),lastPlay=new Map()
   let lastTrick=false
   const idleForTrick=p=>!p.invited&&!p.base.moving&&!p.base.amount&&!p.base.weight&&
     !p.base.pause&&!p.base.showcase&&!p.base.pet&&p.base.at!=='stage'
@@ -68,7 +69,11 @@ export function createCompany(seats,storage){
     bonds?.release(a)
     const greeting=trick?script:exchange(a,b,count)
     const scripted=trick||greeting.mode==='duet'||greeting.mode==='relay'
-    const m={pair:[a,b],start:now,trick,...(scripted?greeting:bonds?.recall(a,b,now)??greeting)}
+    const recall=scripted?null:bonds?.recall(a,b,now)
+    const call=events&&(events.calledSoon(a,now+4.3)||events.calledSoon(b,now+4.3))
+    const play=!call&&!recall&&!scripted&&pairPlay(a,b,greeting,lastPlay.get(key))
+    if(play)lastPlay.set(key,play.activity)
+    const m={pair:[a,b],start:now,trick,...(recall??greeting),...play}
     if(key==='hasiyo/popo')lastTrick=trick
     m.duration=m.lines.length>2?6:4.3
     a.near.add(b)
@@ -89,7 +94,7 @@ export function createCompany(seats,storage){
   function step(dt){
     now+=dt
     events?.step(now)
-    for(const m of meetings)if(now-m.start>=m.duration||m.trick&&m.pair.some(p=>p.invited))finish(m)
+    for(const m of meetings)if(now-m.start>=m.duration||(m.trick||m.activity)&&m.pair.some(p=>p.invited))finish(m)
     for(const p of people){
       p.limit=1
       if(p.date&&(p.invited||now>=p.date.until))bonds.release(p)
@@ -190,7 +195,7 @@ export function createCompany(seats,storage){
       p.state={...s,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,
         pause:m?null:s.pause,weight:m?0:s.weight,social,companion,mood:bonds?.mood(p,now)}
       const verb={relay:'서로 포즈 배우기',duet:'함께 춤추기',prank:age<2?'장난치기':'놀라서 웃기',chat:'이야기 나누기',greet:'인사 나누기'}
-      p.label=m?social.peer+' · '+(age>m.duration-.8?'마주 보고 웃기':verb[m.mode]):
+      p.label=m?social.peer+' · '+(m.label??(age>m.duration-.8?'마주 보고 웃기':verb[m.mode])):
         companion?companion.peer+' · '+(p.walk.target?p.walk.target.name+'까지 함께 걷기':'함께 걷는 중'):p.pace<.5?'앞사람을 기다리는 중':p.plan.label
     }
     for(const p of people)if(p.date)p.label=p.date.peer.design.name+(p.base.moving?' 만나러 가는 중':' 기다리는 중')

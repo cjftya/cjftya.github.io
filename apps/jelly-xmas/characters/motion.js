@@ -26,11 +26,11 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const ensemble=state.travel?.ensemble
     const answering=social?.trick&&social.role===1
     const duration=answering ? .78 : social?.mode==='duet'?3.4:social?1.62:2.85
-    const power=ease(age*(ensemble?3:6))*ease((duration-age)*3)
+    const power=ease(age*(ensemble||social?.activity?3:6))*ease((duration-age)*3)
     p.reactionWeight=power
     const action=social?(social.action??'wave'):reactions[state.reaction]
     const laughAt=answering?3.55:3.04
-    const joy=social&&reactions.includes('laugh')?ease((social.age-laughAt)*4)*ease((4.18-social.age)*3):0
+    const joy=social&&!social.activity&&reactions.includes('laugh')?ease((social.age-laughAt)*4)*ease((4.18-social.age)*3):0
     const play=ease((u-.47)*2.6)*ease((3.1-u)*2.5)*(1-power)
     const passive=state.travel?null:idle[sign>0?0:1]
     const showcase=state.travel?.showcase
@@ -38,7 +38,7 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const strength=id=>(showcase===id?1-power:id===ensemble?.intro?signature*(1-power):0)+(action===id?power:0)+(passive===id?play:0)
     const local=power>0||social?age:u-.47
     // Replies can borrow a signature gesture without drawing its equipment.
-    const casual=social?.mode==='chat'||social?.mode==='prank'
+    const casual=social?.activity||social?.mode==='chat'||social?.mode==='prank'
     p.propWeight=casual?0:ensemble?.prop===false?(action===ensemble.intro?power:0):1
     const hello=strength('wave')
     p.wave=hello*(1.72+.24*Math.sin(13*local))

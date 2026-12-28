@@ -12,6 +12,8 @@ const styles={
   ohwayo:[5.44,4.04,.95],yui:[6.89,3.66,1.14]
 }
 export function perform(id,p,t,state){
+  p.game=null
+  p.gameWeight=p.gameOpen=p.gameSide=0
   const style=styles[id]
   if(!style)return
   const [phase,period,speed]=style,travel=state.travel,social=travel?.social
@@ -22,7 +24,7 @@ export function perform(id,p,t,state){
   const stage=travel?.at==='stage'?travel.effectWeight*accent:0
   const rest=ensemble||p.life||travel?.moving||travel?.steps&&!travel.at?0:(1-p.walk)*(1-(travel?.effectWeight??0))*free
   const moment=social?windowAt(social.age,.02,.76):rest*windowAt(cycle,1.1,3.17)
-  const echo=social?windowAt(social.age,1.78,3.28):0
+  const echo=social?windowAt(social.age,1.78,3.28)*(social.activity ? .4 : 1):0
   const breath=Math.sin(2.35*u)
   p.breath=.009*breath*(1-p.walk)
   p.nod+=.012*breath
@@ -264,6 +266,46 @@ export function perform(id,p,t,state){
   p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
   if(social){
     const {age,role,mode,speaking}=social
+    if(social.activity){
+      // One clock, alternating leads and a shared finish inside the 4.3 s meeting.
+      const first=role?2.02:.42
+      const lead=rise(age,first,first+.32)*(1-rise(age,first+.88,first+1.23))
+      const together=rise(age,3.02,3.45)*(1-rise(age,3.84,4.26))
+      const w=p.gameWeight=lead+(1-lead)*together
+      p.game=social.activity
+      p.gameSide=role?-1:1
+      p.gameOpen=rise(age,first+.43,first+.91)*(1-rise(age,first+.97,first+1.23))+
+        rise(age,3.31,3.75)
+      p.smile+=.38*w
+      if(p.game==='warm'||p.game==='beat')p.laugh+=.65*together
+      switch(p.game){
+        case 'mirror':
+          p.tilt+=.29*w*p.gameSide
+          p.wink=Math.max(p.wink??0,w)
+          break
+        case 'warm':
+          p.nod+=.18*w
+          p.roll+=.05*w*beat
+          break
+        case 'roar':
+          p.crouch+=.085*w
+          p.grin+=.8*w
+          p.brow-=.24*w
+          break
+        case 'beat':
+          p.roll+=.12*w*beat
+          p.nod+=.13*w*beat*beat
+          break
+        case 'wish':
+          p.blink*=1-w*(1-p.gameOpen)
+          p.nod+=.13*w*(1-p.gameOpen)
+          break
+        case 'stars':
+          p.nod-=.29*w
+          p.look+=(p.gameSide-p.look)*w
+          break
+      }
+    }
     if(mode==='relay'){
       p.relay=windowAt(age,4.05,5.84)
       p.roll+=.16*p.relay*beat
@@ -332,19 +374,39 @@ export function perform(id,p,t,state){
   }
   p.pulse=beat
 }
-export function accentArms(id,{sign:s,arm,elbow,wrist},p){
-  // A brief invitation toward the partner, or a playful lean and point.
-  const invite=p.beckon*s>0
-  const tease=s<0&&p.tease
-  const w=invite?Math.abs(p.beckon):tease||p.accent
-  if(!w)return
-  function to(x,z,b,inside,hand){
+function blendArm(s,arm,elbow,wrist,w){
+  return function to(x,z,b,inside,hand){
     arm.rotation.x+=w*(x-arm.rotation.x)
     arm.rotation.z+=w*(s*z-arm.rotation.z)
     elbow.rotation.x+=w*(b-elbow.rotation.x)
     elbow.rotation.z+=w*(s*inside-elbow.rotation.z)
     wrist.rotation.z+=w*(s*hand-wrist.rotation.z)
   }
+}
+export function accentArms(id,part,p){
+  // Blend from the actual individual pose, even on a zero-weight frame.
+  individualArms(id,part,p)
+  if(!p.gameWeight)return
+  const {sign:s,arm,elbow,wrist}=part
+  const w=p.gameWeight
+  const to=blendArm(s,arm,elbow,wrist,w)
+  const open=p.gameOpen
+  switch(p.game){
+    case 'mirror':return s===p.gameSide?to(-.55,.51,-1.71,-.27,.25):to(-.14,.42,-.69,-.41,.11)
+    case 'warm':return to(-.69,.21,-.97+.12*s*p.pulse,-.52,.08)
+    case 'roar':return to(-1.02,.54,-.67+.18*p.pulse,-.26,.44)
+    case 'beat':return to(-.87+.23*s*p.pulse,.32,-.52,-.22,.19*s*p.pulse)
+    case 'wish':return to(-.45-.45*open,.22+.39*open,-1.31+.68*open,-.61+.48*open,.21)
+    case 'stars':return s===p.gameSide?to(-1.95,.81,-.21,.16,.08):to(-.32,.28,-.84,-.21,.15)
+  }
+}
+function individualArms(id,{sign:s,arm,elbow,wrist},p){
+  // A brief invitation toward the partner, or a playful lean and point.
+  const invite=p.beckon*s>0
+  const tease=s<0&&p.tease
+  const w=invite?Math.abs(p.beckon):tease||p.accent
+  if(!w)return
+  const to=blendArm(s,arm,elbow,wrist,w)
   if(p.relay)return to(-.41,1.45+s*.71*p.pulse,-.56,.35,.24)
   if(invite)return to(-1.07,1.02,-.82+.34*p.pulse,.22,.41*p.pulse)
   if(tease)return to(-1.37,.32,-.32,-.14,.18)
