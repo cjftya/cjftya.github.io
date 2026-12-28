@@ -89,7 +89,9 @@ function fan(kit,g){
     leaves.push({rib,leaf,i})
   }
   knot(kit,g,0,-.111,0,0xff879e).scale.setScalar(.65)
-  return openness=>{
+  return (openness,draw)=>{
+    // Bring out the folded fan before separating the ribs.
+    g.scale.setScalar(draw)
     const angle=.045+.245*openness
     for(const {rib,leaf,i} of leaves){
       rib.rotation.z=i*angle
@@ -142,24 +144,33 @@ export function props(id){
       hand.openPalm.visible=hand.fingers.visible=!g.visible
       if(stored)stored.visible=!g.visible
       if(!hold)return
-      if(reveal)reveal(draw)
-      else item.scale.y=draw
+      const stage=p.stageGrip??0
+      const eased=draw*draw*(3-2*draw)
+      if(pink)reveal(eased*(1-stage*(1-p.flourish*(1-p.settle))),eased)
+      else if(reveal)reveal(draw)
+      else item.scale.y=eased
       let x,y,z,pitch,roll,yaw
       if(host){
         // Present the free palm while counterbalancing the axe head.
         x=.432+.043*f;y=1.087+.036*w-.027*f;z=.311+.043*f
         pitch=.096+.14*p.walk;roll=-.115-.061*f;yaw=-.22+.21*f
+        x+=(.475-x)*stage;y+=(1.113-y)*stage;z+=(.33-z)*stage
+        roll+=(-.14-roll)*stage;yaw+=(-.13-yaw)*stage
       }else if(blue){
         // Bring the spear upright, pause, then dip into the salute.
         x=-.442-.042*w;y=1.039+.126*w-.056*f;z=.266+.077*f
         pitch=.12+.21*p.walk-.083*w;roll=.198-.117*w+.049*f;yaw=.14-.25*f
+        x+=(-.509-x)*stage;y+=(1.12-y)*stage;z+=(.269-z)*stage
+        pitch+=(.045-pitch)*stage;roll+=(.15-roll)*stage;yaw+=(.08-yaw)*stage
       }else if(green){
         // Carry the point outboard of the moving knee.
         x=-.421-.037*w;y=.868+.035*w+.024*f;z=.299+.031*w
         pitch=-.12-.13*p.walk;roll=-.14-.05*p.walk+.054*f;yaw=-.14+.11*f
       }else{
         x=.435+.093*w;y=.976+.172*w+.041*f;z=.302+.034*w
-        pitch=.14+.12*f;roll=-.67+.095*w-.09*f;yaw=-.17+.19*f
+        // Leave the eyes clear even from the inside three-quarter view.
+        x+=.024*stage;y-=.043*stage;z-=.027*stage
+        pitch=.14+.12*f;roll=-.67+.095*w-.09*f-.06*stage;yaw=-.17+.19*f
       }
       const shortGrip=green||pink
       x+=.48*(p.sway??0)
@@ -186,7 +197,7 @@ export function props(id){
       }
       g.position.copy(grip)
       if(shortGrip)g.rotation.set(pitch+.09*step,yaw-.14*p.trail,roll+.023*p.swing)
-      else g.rotation.set(pitch+.25*step,yaw-.35*p.trail,roll+.044*p.swing)
+      else g.rotation.set(pitch+.25*step,yaw-.35*p.trail*(1-stage),roll+.044*p.swing)
     }
   }
 }

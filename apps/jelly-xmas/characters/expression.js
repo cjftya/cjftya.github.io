@@ -45,7 +45,7 @@ export function perform(id,p,t,state){
   p.soloPose=acaxia?(ensemble.signature??0)*travel.effectWeight:0
   p.settle=0
   p.tailSweep=0
-  if(ensemble&&(honey||id==='ziyu'||id==='popo')){
+  if(ensemble&&(honey||ensemble.group==='lymslt'||id==='popo')){
     const planted=(ensemble.solo??0)*travel.effectWeight
     p.crouch+=.38*p.lift*planted
     p.lift*=1-planted
@@ -55,11 +55,39 @@ export function perform(id,p,t,state){
     // Stagger idle gestures, yielding to travel and explicit reactions.
     p.special=Math.max(p.special,.8*moment)
     const w=p.special
-    const clock=id==='ziyu'&&ensemble?.solo?(ensemble.local??0):u
-    const cycleBeat=.5-.5*Math.cos(clock*(id==='youngyoung'?1.85:id==='kaya'?2.3:id==='ziyu'?4.7:3.4))
-    const f=p.flourish=cycleBeat*cycleBeat*(3-2*cycleBeat)
+    const solo=ensemble?.group==='lymslt'?(ensemble.solo??0)*travel.effectWeight:0
+    // A tap can request the same signature as the current solo. Blend only
+    // the fraction driven by the director, including while the prop retracts.
+    const directed=solo?(ensemble.signature??0)*travel.effectWeight:0
+    p.stageGrip=w?clamp(directed/w):0
+
+    const cycleBeat=.5-.5*Math.cos(u*(id==='youngyoung'?1.85:id==='kaya'?2.3:id==='ziyu'?4.7:3.4))
+    let f=cycleBeat*cycleBeat*(3-2*cycleBeat)
+    if(solo){
+      // Keep the pose clock independent from wall time and release it on tap.
+      const cue=id==='youngyoung'?rise(local,.51,1.26):
+        id==='ziyu'?rise(local,1.58,2.04):rise(local,1.31,1.91)
+      f+=(cue-f)*p.stageGrip
+      if(id==='chaerin')p.settle=rise(local,2.03,2.29)
+      p.look*=1-solo
+      if(id==='chaerin'||id==='kaya'){
+        const side=id==='chaerin'?1:-1
+        const rhythm=Math.sin(Math.PI*local/.54)*(1-rise(local,.85,1.08))*stage
+        p.sway+=side*.074*rhythm
+        p.roll+=side*.165*rhythm
+        p.twist-=side*.19*rhythm
+        p.tilt-=side*.104*rhythm
+        p.crouch+=.083*rhythm*rhythm
+        p.phrase=side*rhythm
+        p.accent=stage
+        p.look-=side*.76*solo*(id==='chaerin'?rise(local,1.42,2):1-rise(local,.34,.85))
+      }
+    }
+    p.flourish=f
     if(id==='youngyoung'){
-      p.nod+=.16*f*w
+      p.nod+=.21*solo*windowAt(local,.09,.78)+.16*f*(w-directed)
+      p.look-=.93*solo*rise(local,1.29,1.95)
+      p.twist-=.18*solo*f
       p.roll+=.053*w*f
       p.soft=Math.max(p.soft,w)
     }else if(id==='kaya'){
@@ -84,7 +112,7 @@ export function perform(id,p,t,state){
       p.nod+=.12*w*(1-f)
       p.roll-=.075*w*f
     }else{
-      p.tilt+=.14*beat*stage+.077*w*f
+      p.tilt+=.14*beat*(ensemble?0:stage)+.077*w*f
       p.wink=Math.max(p.wink,echo)
       p.roll-=.086*w*f
     }
@@ -287,6 +315,11 @@ export function accentArms(id,{sign:s,arm,elbow,wrist},p){
   if(p.relay)return to(-.41,1.45+s*.71*p.pulse,-.56,.35,.24)
   if(invite)return to(-1.07,1.02,-.82+.34*p.pulse,.22,.41*p.pulse)
   if(tease)return to(-1.37,.32,-.32,-.14,.18)
+  if(id==='chaerin'||id==='kaya'){
+    // Bring alternating shoulders forward before the prop hand takes over.
+    to(-.53-.29*s*p.phrase,.72+.31*s*p.phrase,-.86,-.23,.26*s*p.phrase)
+    return
+  }
   if(id==='rose'){
     const key=s*p.keysBeat
     to(-.98-.25*key,.19,-.44+.1*key,-.18,-.12)

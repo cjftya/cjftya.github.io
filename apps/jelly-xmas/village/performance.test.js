@@ -24,7 +24,7 @@ function stage(){
   return festival(people,{frontFree:()=>true})
 }
 
-function play(fps,offset,tap=false){
+function play(fps,offset,tap=false,tapAt=.8){
   const director=stage(),seen=new Set()
   let now=4
   for(let group=0;group<3;group++){
@@ -44,7 +44,7 @@ function play(fps,offset,tap=false){
       for(const [i,person] of cast.entries()){
         const {actor,state,id,pose}=person
         const slot=solo?.member===person
-        if(tap&&slot&&Math.round(solo.local*fps)===Math.round(.8*fps))actor.touch(time,'wave')
+        if(tap&&slot&&Math.round(solo.local*fps)===Math.round(tapAt*fps))actor.touch(time,'wave')
         actor.update(time,state)
         for(const side of [0,1]){
           const prev=hands[i][side]
@@ -56,7 +56,7 @@ function play(fps,offset,tap=false){
           prev.copy(point)
         }
         if(tap){
-          if(slot&&solo.local>1.18&&solo.local<1.28)assert.ok(pose.wave>1&&pose.accent===0,id)
+          if(slot&&solo.local>tapAt+.38&&solo.local<tapAt+.48)assert.ok(pose.wave>1&&pose.accent===0,id)
           if(age>17)assert.equal(pose.reactionWeight,0)
           continue
         }
@@ -195,4 +195,62 @@ test('Acaxia cue, bloom, invitation, point and blessing survive the final arm so
     }
     if(i===65)assert.ok(p.blink>.95&&p.nod<-.06)
   }
+})
+
+test('tapping a fully presented prop hands the wrist back to the wave',()=>play(60,.007,true,1.9))
+
+test('Lymslt soloists trade two beats, plant their feet and stow tools before the handoff',()=>{
+  const d=stage()
+  for(const start of [4,98]){d.step(start);d.step(start+34)}
+  d.step(192)
+  const event=d.current
+  assert.equal(event.group,'lymslt')
+  for(const person of event.cast)delete person.state.pause
+  const axes=new Map(),beats=new Set()
+  for(let frame=1;frame<=10*60;frame++){
+    const t=event.start+3+frame/60
+    d.step(t)
+    d.render()
+    for(const person of event.cast){
+      const {actor,state,id,pose,prop}=person
+      actor.update(t,state)
+      const local=event.solo?.member===person?event.solo.local:0
+      if(!local||local>2.37)assert.equal(prop.visible,false,id)
+      if(!local)continue
+      if(local>.35&&local<2.15)assert.equal(pose.lift,0,id)
+      if(id==='ziyu'){
+        assert.ok(!prop.visible&&actor.root.getObjectByName('ziyuBeltHilt').visible)
+        continue
+      }
+      if(id==='youngyoung'){
+        if(local>.35&&local<.45)assert.ok(pose.nod>.16)
+        if(local>1.95&&local<2.12)assert.ok(pose.look<-.85)
+      }else{
+        if(local<1.23)assert.equal(prop.visible,false,id)
+        if((local>.36&&local<.39)||(local>.79&&local<.82)){
+          const sign=local<.54?1:-1
+          assert.ok(pose.sway*sign*(id==='chaerin'?1:-1)>.045)
+          beats.add(id+sign)
+        }
+        if(prop.visible)assert.ok(Math.abs(pose.sway)<.001)
+      }
+      if(local>1.4&&local<2.15)assert.ok(prop.visible,id)
+      if(!prop.visible)continue
+      const point=new Vector3()
+      actor.palm(id==='kaya'?-1:1,point)
+      assert.ok(point.distanceTo(prop.position)<.014,id)
+      if(id==='chaerin'){
+        const fan=prop.getObjectByName('fanHinge')
+        const width=Math.abs(fan.children[2].rotation.z)
+        if(local>1.9&&local<2.04)assert.ok(width>1)
+        if(local>2.27)assert.ok(width<.23)
+      }else{
+        if(!axes.has(id))axes.set(id,prop.quaternion.clone())
+        assert.ok(axes.get(id).angleTo(prop.quaternion)<.001,[id,local,pose.trail,pose.stageGrip,prop.rotation.y].join())
+        assert.ok(prop.localToWorld(point.set(0,id==='kaya'?-.966:-1.023,0)).y>0)
+      }
+    }
+  }
+  assert.equal(axes.size,2)
+  assert.equal(beats.size,4)
 })

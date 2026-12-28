@@ -128,7 +128,7 @@ export function ensemblePose(p,state,design,visitPose){
   p.nod+=w*bow*.53
   p.smile+=.34*envelope
   if(t>=3&&t<15){
-    const groove=envelope*transition
+    const groove=envelope*transition*(group==='lymslt'?1-solo:1)
     p.roll+=groove*beat*(wish?.055:.12)
     p.tilt-=groove*beat*.1
     if(!wish)p.lift+=groove*pulse*.069

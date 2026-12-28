@@ -68,7 +68,9 @@ export const lymslt=cast.map(([id,name,home,action,verb,color,pace,colors,eyes],
     motion:{pace,intro:action,reactions:[action,'wave','laugh','surprise'],gesture,outingPose,poseArms},
     routine:{home,yaw:0,speed:1.13*pace,gait:{length:.32*pace,height:.069,arm:.19,sway:.023},
       choices:{[home]:['stage'],stage:[home]},activities:{[home]:{label:verb,angle:0,duration:7},stage:{label:'공연',duration:10}}}})
-  d.profile={group:'lymslt',order,color,lead:host,performance:green?{prop:false,finish:.89}:undefined,hello:action,reply:action,verb,
+  // Reserve the first two beats for the dancer, not the held item.
+  const performance=green?{prop:false,finish:.89}:blue||pink?{finish:1.42}:undefined
+  d.profile={group:'lymslt',order,color,lead:host,performance,hello:action,reply:action,verb,
     favorites:['stage',home,...[['cafe','chart'],['library','pond'],['piano','camp'],['flowers','sled']][order]]}
   return d
 })
