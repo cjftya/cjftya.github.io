@@ -1,0 +1,111 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jelly Xmas</title><meta name="description" content="프로젝트 아이를 참고한 비공식 비상업적 팬 프로젝트. 눈 내리는 3D 마을을 둘러보세요.">
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#100c36;color:white;font-family:system-ui}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,nav,aside{position:fixed;display:flex;align-items:center}header{min-height:44px;top:24px;left:3%;font:italic bold 22px Georgia;letter-spacing:-.7px;text-shadow:0 2px 12px #251443;pointer-events:none}header svg{width:22px;margin-right:5px;color:#ffdb91;filter:drop-shadow(0 0 6px orange)}aside{top:24px;right:3%;gap:8px}button,nav{border-radius:40px;border:1px solid #e7e4ff55;background:#160f39a6;color:white;backdrop-filter:blur(14px)}button{width:44px;height:44px;display:grid;place-items:center;cursor:pointer}button:hover{background:#64549bc9}button:active{transform:scale(.93)}svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}nav{bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:3px;box-shadow:0 4px 18px #12093544}nav button{border:none;background:none;backdrop-filter:none}span{font-size:14px;font-weight:600;min-width:104px;text-align:center}@media(max-width:600px){header{font-size:17px;top:14px;min-height:38px}header svg{width:17px}aside{top:14px;gap:4px}aside button{width:38px;height:38px}}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 54%,#10063352 100%);z-index:1}aside,nav,header{z-index:2}
+@media(max-aspect-ratio:4/5){body:after{background:linear-gradient(0deg,#10092e 0%,#10092eaa 14%,transparent 31%)}}
+#jump{position:relative;display:flex;align-items:center;padding:0 5px;height:44px;gap:8px;justify-content:center;border-radius:22px}
+#jump:hover,#jump:focus-within{background:#9187c344}#jump svg{width:16px;color:#ffe9b8}#jump span{min-width:0;white-space:nowrap}select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;color-scheme:dark}
+
+#walk[aria-expanded=true]{color:#ffdb91;background:#493a74}
+#planner{position:fixed;z-index:3;top:82px;left:3%;width:min(254px,94vw);background:#191438e8;border:1px solid #ffffff38;box-shadow:0 7px 26px #14093355;border-radius:19px;padding:13px;font-size:13px}
+#planner label{display:flex;align-items:center;gap:8px;white-space:nowrap;margin-bottom:7px;color:#e0dbff}
+#planner select{position:static;opacity:1;height:34px;min-width:0;flex:1;background:#383257;color:white;border:0;border-radius:9px;padding:0 5px;font-size:13px}
+#planner footer{display:flex;align-items:center;justify-content:space-between;color:#ffdf9c}
+#planner button{width:auto;height:32px;padding:0 12px}
+#trace{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#trace[hidden]{display:none}
+#trace path{stroke-width:7;stroke:#3a254d}
+#trace path+path{stroke-width:4;stroke:#ffc56a}
+#trace path:last-of-type{stroke:white;stroke-width:3;stroke-dasharray:2 14;animation:walk 1s linear infinite}
+#trace circle{stroke:#372048;stroke-width:3}
+@keyframes walk{to{stroke-dashoffset:-16}}
+@media(max-width:700px){#planner{top:60px;padding:9px;width:94%;display:grid;grid-template-columns:1fr 1fr;gap:5px}#planner[hidden]{display:none}#planner label{min-width:0;margin:0;gap:3px}#planner footer{grid-column:1/-1}}
+@media(max-height:540px){#planner{top:60px;max-height:calc(100vh - 145px);overflow:auto}}
+#activityLabel{position:fixed;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 59px);left:50%;transform:translateX(-50%);padding:6px 13px;border-radius:16px;white-space:nowrap;color:#ffebc4;background:#180f35bd;font:500 13px system-ui;pointer-events:none;z-index:2}
+#speech{position:fixed;left:0;top:0;z-index:2;pointer-events:none;background:#fff9f2;color:#352544;border:2px solid #fff;border-radius:18px 18px 18px 5px;box-shadow:0 4px 16px #17083138;padding:8px 14px;font:600 clamp(12px,1.6vw,15px)/1.45 system-ui;max-width:min(80vw,310px);word-break:keep-all;width:max-content}
+#speech b{color:#814467;font-size:.86em;margin-right:8px}
+#activityLabel:empty{display:none}
+#pairLink{display:block;grid-column:1/-1;color:#bfeaff;text-decoration:none;border-top:1px solid #ffffff24;margin-top:8px;padding-top:8px;text-align:center;font-size:13px}
+#pairLink:hover{text-decoration:underline}
+#liveFriends{position:fixed;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+#liveFriends button{display:flex;position:absolute;gap:5px;align-items:center;justify-content:center;width:max-content;height:27px;padding:0 8px;border:1px solid var(--member);border-radius:16px;background:#201a40ed;color:#fff;box-shadow:0 2px 7px #120c3366;pointer-events:auto;font-size:12px;font-weight:600;white-space:nowrap;transform:translate(-50%,-50%)}
+#liveFriends button:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--member)}
+#liveFriends button:hover,#liveFriends button:focus-visible{background:#443565}
+#trace line{stroke-width:1.5;opacity:.88}
+#showtime{position:fixed;top:80px;left:50%;transform:translateX(-50%);z-index:2;width:max-content;height:36px;padding:0 16px;font:600 13px system-ui;color:#ffe5b3;background:#211640dd;border-color:#ffd89575}
+#showtime[hidden]{display:none}
+@media(max-width:600px){#showtime{top:60px}}
+#activityLabel{width:auto;height:auto;border:0;display:flex;gap:7px;min-height:34px}
+#activityLabel:not(:disabled){pointer-events:auto}
+#activityLabel:not(:disabled):after{content:'♡ 기록';color:#ffc5dd;font-size:12px}
+#activityLabel[aria-expanded=true]:after{content:'닫기 ×'}
+#activityLabel:empty{display:none}
+#journal{position:fixed;z-index:3;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 101px);left:50%;transform:translateX(-50%);width:min(306px,94vw);padding:15px 18px;color:#fffcfa;background:#1e173ae8;border:1px solid #eeceff52;backdrop-filter:blur(16px);border-radius:19px;box-shadow:0 6px 24px #110b3266;font:13px/1.5 system-ui}
+#journal strong{font-size:15px}#energy{float:right;color:#a6f2e6}
+#journal small{display:block;color:#ccc4ef;font-size:11px;margin:10px 0 2px}
+#journal div{height:4px;border-radius:3px;background:#ffffff26;margin-top:6px}
+#bondLevel{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#f48fb7,#ffdf92)}
+@media(max-height:430px){#journal{bottom:95px;padding:10px 14px}#journal small{margin-top:4px}}
+#snapshot{position:fixed;top:max(75px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);border-radius:22px;padding:10px 16px;background:#251b49ed;color:#ffe5b3;font-size:13px;text-decoration:none;z-index:3;white-space:nowrap;border:1px solid #ffd77f77}
+#jump:focus-within,button:focus-visible,a:focus-visible{outline:2px solid #ffe7a9;outline-offset:2px}
+#activityLabel,#showtime{max-width:94vw;white-space:normal;line-height:1.35}
+#activityLabel:not(:disabled):after{white-space:nowrap}
+#journal{overflow:auto;max-height:calc(100dvh - 180px - env(safe-area-inset-bottom))}
+#others:empty{display:none}
+#liveFriends button{white-space:nowrap;font-size:12px}
+#trace circle:not(:nth-of-type(-n+2)){stroke-width:1.5}
+#planner:not([hidden])~#showtime{display:none}
+@media(max-width:760px),(max-height:540px){
+ #liveFriends:not([hidden]){inset:auto 3% calc(max(24px,env(safe-area-inset-bottom)) + 60px);display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,36px);gap:5px;overflow-x:auto;overscroll-behavior:contain;scroll-snap-type:x proximity;pointer-events:auto;padding:5px;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent,#000 5px,#000 calc(100% - 12px),transparent)}
+ #liveFriends button{position:static;transform:none;width:100%;min-width:87px;height:36px;scroll-snap-align:start;backdrop-filter:none}
+ #planner{top:calc(60px + env(safe-area-inset-top));max-height:calc(100dvh - 234px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+ header,aside{top:calc(10px + env(safe-area-inset-top))}
+ #showtime{top:calc(60px + env(safe-area-inset-top))}
+ #snapshot{top:calc(60px + env(safe-area-inset-top))}
+ header{left:max(3%,env(safe-area-inset-left))}
+ aside{right:max(3%,env(safe-area-inset-right))}
+}
+@media(max-height:460px){
+ #liveFriends:not([hidden]){grid-template-rows:36px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px)}
+ #planner{max-height:calc(100dvh - 176px - env(safe-area-inset-bottom));padding:7px 10px}
+ nav{bottom:max(8px,env(safe-area-inset-bottom))}
+ #activityLabel{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 55px)}
+ #journal{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 96px)}
+}
+@media(prefers-reduced-motion:reduce){#trace path:last-of-type{animation:none}}
+#liveFriends::-webkit-scrollbar{display:none}
+@media(max-height:460px) and (min-aspect-ratio:31/20){
+ #planner{width:min(29vw,224px);display:block;max-height:calc(100dvh - 124px - env(safe-area-inset-bottom))}
+ #planner[hidden]{display:none}
+ #planner label{margin-bottom:5px}
+ #planner footer{gap:5px;font-size:11px}
+ #planner button{flex-shrink:0;font-size:11px;padding:0 7px}
+ #planner:not([hidden])~nav{display:none}
+ #liveFriends:not([hidden]){bottom:max(8px,env(safe-area-inset-bottom))}
+ #showtime,#snapshot{right:max(3%,env(safe-area-inset-right));left:auto;transform:none;max-width:30vw;font-size:12px;height:auto;padding:9px 12px;text-align:center}
+ nav{left:max(3%,env(safe-area-inset-left));transform:none}
+ #activityLabel{left:auto;right:max(3%,env(safe-area-inset-right));max-width:42vw;transform:none;bottom:max(12px,env(safe-area-inset-bottom))}
+ #journal{left:auto;right:3%;transform:none;bottom:72px;max-height:calc(100dvh - 135px)}
+}
+#cut{position:fixed;inset:0;pointer-events:none;background:#160f31;opacity:0;z-index:1}
+#observe{width:auto;display:flex;gap:6px;padding:0 14px;color:#ffedcb}
+#observe[hidden]{display:none}
+#observe span{min-width:0;font-size:13px}
+#observe svg{width:18px}
+#observe[aria-pressed=true]{background:#ffe3ad;color:#33254b}
+#climate{position:absolute;top:94%;left:3px;font:500 12px system-ui;letter-spacing:.4px;color:#f1e5ff;white-space:nowrap;text-shadow:0 1px 4px #120934}
+@media(max-width:520px){#observe{padding:0 9px}#observe span{font-size:11px}#observe svg{width:14px}#climate{font-size:10px;top:88%}#showtime{top:calc(72px + env(safe-area-inset-top))}}
+@media(max-width:356px){#observe span{display:none}#observe{width:38px;justify-content:center}}
+</style><body>
+<canvas id=sky></canvas><canvas id=scene aria-label="한 손가락으로 회전, 두 손가락 또는 마우스 오른쪽 버튼으로 이동, 핀치나 휠로 확대·축소"></canvas>
+<header><svg viewBox="0 0 32 38" style="fill:currentColor;stroke:none"><path d="M15 0Q16 17 29 18Q16 20 15 37Q13 20 1 18Q13 17 15 0M26 0Q26 6 32 7Q26 8 26 14Q25 8 20 7Q25 6 26 0M5 24L6 28L10 29L6 30L5 34L4 30L0 29L4 28Z"/></svg>Jelly Xmas<small id="climate"></small></header><div id="cut" aria-hidden="true"></div>
+<aside><button id="observe" title="자동 관찰 켜기" aria-label="자동 관찰" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.2"/></svg><span>자동 관찰</span></button><button id=walk title="산책길" aria-controls="planner" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button><button id=reset title="처음 시점"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+<button id=full title="전체 화면"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button></aside>
+<svg id="trace" hidden aria-hidden="true"><path/><path/><path/><circle r="6" fill="#96fcef"/><circle r="8" fill="#ffd17d"/></svg>
+<div id="liveFriends" hidden aria-label="멤버 위치"></div>
+<section id="planner" hidden aria-label="산책길">
+<label>출발<select id="origin"></select></label><label>도착<select id="destination"></select></label>
+<footer><output id="activity"></output><button id="visit">도착지 보기</button></footer><a id="pairLink" href="?test=duo#duo">둘이서 산책 ↗</a>
+</section>
+<a id="snapshot" hidden>단체 사진 저장 ↓</a><button id="showtime" hidden></button><div id="speech" hidden><b></b><span></span></div><section id="journal" hidden aria-label="친구와의 추억"><b id="energy"></b><strong id="feeling"></strong><small id="wish"></small><small id="relation">가장 친한 친구</small><b id="closest"></b><div><i id="bondLevel"></i></div><small id="others"></small><small>최근 추억</small><b id="memory"></b><small id="previous"></small></section><button id="activityLabel" disabled aria-expanded="false" aria-controls="journal"></button><nav><button id=prev title="이전 장소"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><label id="jump"><span aria-live=polite>마을 전경</span><svg viewBox="0 0 16 16"><path d="M4 10l4-4 4 4"/></svg><select id="places" aria-label="장소 선택"></select></label><button id=next title="다음 장소"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button></nav>
+<script src="bundle.js"></script>

@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'node_modules/**', 'projects/**', 'shared/**', 'coverage/**'],
+    ignores: ['dist/**', 'node_modules/**', 'projects/**', 'apps/jelly-xmas/**', 'shared/**', 'coverage/**'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

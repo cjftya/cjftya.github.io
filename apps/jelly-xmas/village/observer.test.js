@@ -1,0 +1,78 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {Mesh} from 'three'
+import {chooseShot,frameShot} from './observer.js'
+import {soloAt,showLights} from './showcase.js'
+import {characters} from '../characters/registry.js'
+import {weather,villageWeather,weatherScore} from './winter.js'
+import {exchange,cue} from './social.js'
+
+test('camera prefers shows, then new conversations, and frames partners in portrait',()=>{
+  const people=[{id:'aya',state:{moving:true}},{id:'kaya',state:{social:{age:.6,peerId:'aya'}}},
+    {id:'siho',state:{pause:{life:true}}}]
+  assert.equal(chooseShot(people,{age:10},[]).id,'stage')
+  assert.equal(chooseShot(people,null,[]).id,'kaya')
+  assert.equal(chooseShot(people,null,['aya']).id,'siho')
+  const view={camera:[1,1,0,0,0,5]}
+  frameShot(view,{position:[0,0,0],yaw:0,companion:{other:[2,0,0]}},.5)
+  assert.ok(view.camera[5]<2&&Math.cos(view.camera[3])>.9)
+})
+test('three relays start with the leader and include each member once',()=>{
+  const nodes=[]
+  const render=showLights({ball:()=>{const g=new Mesh();nodes.push(g);return g}})
+  for(const group of ['honeyz','acaxia','lymslt']){
+    const cast=[...characters.values()].filter(d=>(d.profile.group??'honeyz')===group)
+      .map(design=>({design,position:[0,0,0]}))
+    const leader=cast.find(p=>p.design.profile.lead)
+    cast.splice(cast.indexOf(leader),1)
+    cast.splice(Math.floor((cast.length+1)/2),0,leader)
+    const event={cast,leader,group},seen=new Set()
+    for(let i=0;i<cast.length;i++){
+      const solo=soloAt(event,3+(i+.5)*10/cast.length)
+      if(!i)assert.equal(solo.member,leader)
+      seen.add(solo.member)
+      render(solo)
+      assert.equal(nodes.filter(n=>n.visible).length,8)
+      const d=solo.member.design,p={}
+      d.behavior(1,{touched:-100,travel:{ensemble:{intro:d.intro,solo:solo.weight}}},p)
+      assert.ok((p.signature??p.special??p.claw)>.99,d.name)
+    }
+    assert.equal(seen.size,cast.length)
+    render(soloAt(event,13))
+    assert.ok(nodes.every(n=>!n.visible))
+  }
+})
+test('winter changes route scores and arrivals without disturbing a queued goal',()=>{
+  const hours=new Set()
+  for(let t=0;t<240;t++)hours.add(villageWeather(weather(t)).period)
+  assert.equal(hours.size,4)
+  const cold=villageWeather(weather(12))
+  assert.ok(cold.cold)
+  assert.ok(weatherScore(cold,'tea')>weatherScore(cold,'pond'))
+  assert.ok(weatherScore({period:'밤'},'scope')>weatherScore({period:'밤'},'ice'))
+  const routine=characters.get('kaya').routine
+  const mind=routine.createMind(()=>.5)
+  const seats={occupancy:()=>0}
+  const list=mind.rank('scope',new Map(),seats,0,cold)
+  assert.equal(mind.rank('scope',new Map(),seats,0,{period:'낮'}),list)
+  assert.equal(mind.arrive('tea',4,{duration:4},0,cold).moment.motion,'warm')
+})
+test('familiar cross-group pairs take turns before a shared pose',()=>{
+  const pair=['ziyu','aya'].map(id=>({id,design:characters.get(id),base:{at:'tea'}}))
+  const meeting={pair,...exchange(...pair,3),duration:6}
+  assert.equal(meeting.mode,'relay')
+  assert.equal(cue(meeting,0,.8).action,'cheer')
+  assert.equal(cue(meeting,1,2.4).action,'fold')
+  assert.equal(cue(meeting,0,4.5).turn,2)
+})
+
+test('small heading changes never reverse a shared walking shot',()=>{
+  const view={camera:[0,0,0,0,0,5]}
+  const state={position:[0,0,0],yaw:.01,companion:{peer:'a',age:1,other:[0,0,2]}}
+  frameShot(view,state,1)
+  const initial=view.camera[3]
+  state.yaw=-.01
+  state.companion.age+=.02
+  frameShot(view,state,1)
+  assert.equal(view.camera[3],initial)
+})

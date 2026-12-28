@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild world.js --bundle --minify --outfile=../../projects/jelly-xmas/bundle.js",
+    "test": "node --test characters/*.test.js village/*.test.js",
+    "benchmark": "node scripts/benchmark.mjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

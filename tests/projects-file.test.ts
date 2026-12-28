@@ -28,8 +28,9 @@ describe('public/data/projects.json', () => {
       'uriel',
       'virus-sim',
       'jelly-oasis',
+      'jelly-xmas',
     ]);
-    expect(collection.projects).toHaveLength(14);
+    expect(collection.projects).toHaveLength(15);
     for (const project of collection.projects) {
       expect(project.planet.theme, project.id).toBeDefined();
     }
@@ -55,7 +56,7 @@ describe('public/data/projects.json', () => {
     ).toHaveLength(10);
     expect(
       collection.projects.filter((project) => project.galaxyId === 'pages-archive'),
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(
       collection.projects
         .filter((project) => project.galaxyId === 'jelly-garden')
@@ -86,7 +87,7 @@ describe('public/data/projects.json', () => {
     expect(
       collection.projects
         .filter((project) => project.galaxyId === 'pages-archive')
-        .filter((project) => !['virus-sim', 'jelly-oasis'].includes(project.id))
+        .filter((project) => !['virus-sim', 'jelly-oasis', 'jelly-xmas'].includes(project.id))
         .every((project) => project.links.github === null),
     ).toBe(true);
     expect(
@@ -118,6 +119,15 @@ describe('public/data/projects.json', () => {
         github:
           'https://github.com/cjftya/cjftya.github.io/tree/master/src/jelly-oasis',
         page: '/projects/jelly-oasis/',
+      },
+    });
+    expect(
+      collection.projects.find((project) => project.id === 'jelly-xmas'),
+    ).toMatchObject({
+      galaxyId: 'pages-archive',
+      links: {
+        github: 'https://github.com/cjftya/cjftya.github.io/tree/master/apps/jelly-xmas',
+        page: '/projects/jelly-xmas/',
       },
     });
     expect(

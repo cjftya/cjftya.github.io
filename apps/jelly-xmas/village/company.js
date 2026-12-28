@@ -1,0 +1,224 @@
+import {createBonds} from './bonds.js'
+import {festival} from './festival.js'
+import {exchange,cue,canWalk,matchPace} from './social.js'
+// A shared simulation clock keeps both sides of an encounter in sync.
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
+const clamp=x=>Math.min(1,Math.max(0,x))
+const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
+// Neighbouring counters share an unobstructed forecourt.
+const plazaPairs=new Set(['cafe/piano','cafe/ice','flowers/ice','chart/fountain','bamboo/scope','library/pond'])
+export function createCompany(seats,storage){
+  const people=[],meetings=new Set(),walks=new Set()
+  const bonds=seats&&createBonds(people,seats,storage)
+  const events=seats&&festival(people,seats,(cast,t)=>bonds.photo(cast,t))
+  let now=0,climate
+  function add(id,plan,design,actor){
+    const person={id,plan,design,actor,base:plan.state,position:plan.state.position.slice(),
+      yaw:plan.state.yaw,ready:design.profile?3.05:1.15,meeting:null,pace:1,offset:[0,0],near:new Set()}
+    people.push(person)
+    if(bonds&&design.profile)plan.connect({
+      climate:()=>climate,
+      joy:()=>bonds.mood(person,now).joy,
+      suggest:from=>bonds.suggest(person,from,now),
+      book:peer=>bonds.book(person,peer,now),
+      wait:()=>!!person.date
+    })
+    return person
+  }
+  function touch(p,t){
+    bonds?.release(p)
+    p.ready=now+5
+    if(p.meeting)finish(p.meeting)
+    if(p.walk)endWalk(p.walk)
+    p.actor.touch(t)
+  }
+  function finish(m){
+    if(bonds&&now-m.start>=m.duration){
+      const [a,b]=m.pair
+      bonds.remember(a,b,m.mode,now)
+      const target=bonds.outing(a,b,now)
+      if(target){
+        const walk={pair:m.pair,start:now,target}
+        walks.add(walk)
+        a.walk=b.walk=walk
+      }
+    }
+    for(const p of m.pair){
+      p.meeting=null
+      p.ready=now+18
+    }
+    meetings.delete(m)
+  }
+  const encounters=new Map()
+  function meet(a,b){
+    const key=[a.id,b.id].sort().join('/')
+    const count=bonds?bonds.get(a,b)?.count??0:encounters.get(key)??0
+    if(!bonds)encounters.set(key,count+1)
+    if(b.design.profile?.lead||(!a.design.profile?.lead&&count%2))[a,b]=[b,a]
+    bonds?.release(a)
+    const script=exchange(a,b,count)
+    const m={pair:[a,b],start:now,...(script.mode==='duet'||script.mode==='relay'?script:bonds?.recall(a,b,now)??script)}
+    m.duration=m.lines.length>2?6:4.3
+    a.near.add(b)
+    b.near.add(a)
+    meetings.add(m)
+    a.meeting=b.meeting=m
+  }
+  function endWalk(walk){
+    if(walk.target){
+      if(walk.pair.every(p=>p.base.at===walk.target.id))bonds.remember(...walk.pair,'outing',now)
+    }else if(now-walk.start>=2.5)bonds?.remember(...walk.pair,'walk',now)
+    for(const p of walk.pair){
+      p.walk=null
+      p.ready=Math.max(now+3,p.ready)
+    }
+    walks.delete(walk)
+  }
+  function step(dt){
+    now+=dt
+    events?.step(now)
+    for(const m of meetings)if(now-m.start>=m.duration)finish(m)
+    for(const p of people){
+      p.limit=1
+      if(p.date&&(p.invited||now>=p.date.until))bonds.release(p)
+    }
+    for(const walk of walks){
+      const [a,b]=walk.pair
+      if(walk.target){
+        if(a.invited||b.invited||now-walk.start>36||distance(a.position,b.position)>4.8||
+          walk.pair.every(p=>p.base.at===walk.target.id))endWalk(walk)
+        else if(canWalk(a,b)){
+          matchPace(a,b)
+          const gap=distance(a.position,b.position)
+          if(gap>2){
+            const leader=a.plan.eta<b.plan.eta?a:b
+            leader.limit*=1-.72*clamp((gap-2)/1.2)
+          }
+        }
+        continue
+      }
+      if(now-walk.start>=7||distance(a.position,b.position)>3.2||!canWalk(a,b))endWalk(walk)
+      else matchPace(a,b)
+    }
+    for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+      const a=people[i],b=people[j],pa=a.position,pb=b.position
+      const dx=pb[0]-pa[0],dz=pb[2]-pa[2]
+      const square=dx*dx+dz*dz
+      if(square>3.8*3.8||Math.abs(pa[1]-pb[1])>.65){
+        if(a.near.size)a.near.delete(b)
+        if(b.near.size)b.near.delete(a)
+        continue
+      }
+      const d=Math.sqrt(square),denom=Math.max(d,.001)
+      const u=(dx*Math.sin(a.base.yaw)+dz*Math.cos(a.base.yaw))/denom
+      const v=-(dx*Math.sin(b.base.yaw)+dz*Math.cos(b.base.yaw))/denom
+      const together=a.base.at&&a.base.at===b.base.at
+      const neighbors=a.design.profile&&b.design.profile&&a.base.at&&b.base.at&&
+        plazaPairs.has([a.base.at,b.base.at].sort().join('/'))
+      const visitor=(a.base.moving&&b.base.at&&a.base.target!==b.base.at&&u>.53)||(b.base.moving&&a.base.at&&b.base.target!==a.base.at&&v>.53)
+      const approaching=a.base.moving&&b.base.moving&&u>.45&&v>.45
+      const date=a.date?.peer===b
+      const ready=!a.base.pause?.life&&!b.base.pause?.life&&(!a.date&&!b.date||date)&&!a.invited&&!b.invited&&!a.near.has(b)&&!a.meeting&&!b.meeting&&!a.walk&&!b.walk&&now>=Math.max(a.ready,b.ready)
+      if(ready&&a.design.profile&&b.design.profile&&d<2.85&&canWalk(a,b)){
+        bonds?.release(a)
+        const walk={pair:[a,b],start:now}
+        walks.add(walk)
+        a.walk=b.walk=walk
+        a.near.add(b)
+        b.near.add(a)
+      }else if(ready&&d>=1.12&&d<(neighbors||date?3.55:2.22)&&
+        (neighbors||together||approaching||visitor)&&a.design.reactions.includes('wave')&&b.design.reactions.includes('wave'))meet(a,b)
+      // Maintain a gap behind someone heading the same way.
+      if(a.base.moving&&b.base.moving&&Math.cos(a.base.yaw-b.base.yaw)>.55){
+        const follower=u>.74?a:v>.74?b:null
+        if(follower)follower.limit=Math.min(follower.limit,clamp((d-1.16)/.63))
+      }
+    }
+    const decay=Math.exp(-dt*3),blend=clamp(dt*10)
+    for(const p of people){
+      p.pace+=blend*(p.limit-p.pace)
+      if(!p.meeting&&!(p.walk?.target&&p.base.at))p.plan.update(dt*p.pace)
+      const [x,y,z]=p.base.position
+      p.position=[x+p.offset[0]*decay,y,z+p.offset[1]*decay]
+    }
+    separate(people,dt)
+    for(const p of people){
+      p.offset[0]=p.position[0]-p.base.position[0]
+      p.offset[1]=p.position[2]-p.base.position[2]
+      let target=p.base.yaw
+      if(p.meeting){
+        const [a,b]=p.meeting.pair,other=a===p?b:a
+        const [x,,z]=other.position
+        target=Math.atan2(x-p.position[0],z-p.position[2])
+      }
+      const diff=angle(p.yaw,target)
+      p.yaw+=Math.sign(diff)*Math.min(Math.abs(diff),dt*5.6)
+    }
+  }
+  function update(delta,weather){
+    climate=weather
+    const seconds=Math.min(1,Math.max(0,delta)),n=Math.max(1,Math.ceil(seconds*60))
+    for(let i=0;i<n;i++)step(seconds/n)
+    for(const p of people){
+      const s=p.base,m=p.meeting
+      const age=m?now-m.start:0
+      const role=m?.pair[0]===p?0:1
+      const social=m?cue(m,role,age):null
+      if(social)social.strideWeight=s.amount*p.pace*(1-social.blend)
+      const buddy=p.walk?.pair.find(q=>q!==p)
+      const companion=buddy&&{peer:buddy.design.name,other:buddy.position,age:now-p.walk.start,
+        side:Math.sign((buddy.position[0]-p.position[0])*Math.cos(p.yaw)-(buddy.position[2]-p.position[2])*Math.sin(p.yaw))}
+      if(companion&&p.walk.target){
+        const {age}=companion
+        const first=p.walk.pair[0]===p
+        if(first&&age<1.8)companion.line=p.walk.target.name+'까지 같이 갈까?'
+        if(!first&&age>1.95&&age<3.65)companion.line='좋아! 같이 가자.'
+        companion.leading=first
+      }
+      p.state={...s,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,
+        pause:m?null:s.pause,weight:m?0:s.weight,social,companion,mood:bonds?.mood(p,now)}
+      const verb={relay:'서로 포즈 배우기',duet:'함께 춤추기',prank:age<2?'장난치기':'놀라서 웃기',chat:'이야기 나누기',greet:'인사 나누기'}
+      p.label=m?social.peer+' · '+(age>m.duration-.8?'마주 보고 웃기':verb[m.mode]):
+        companion?companion.peer+' · '+(p.walk.target?p.walk.target.name+'까지 함께 걷기':'함께 걷는 중'):p.pace<.5?'앞사람을 기다리는 중':p.plan.label
+    }
+    for(const p of people)if(p.date)p.label=p.date.peer.design.name+(p.base.moving?' 만나러 가는 중':' 기다리는 중')
+    events?.render()
+  }
+  return {add,touch,update,people,describe:p=>bonds?.describe(p,now),get event(){return events?.current}}
+}
+
+function separate(people,dt){
+  const spacing=1.08
+  // Project overlapping footprints apart. For head-on encounters start
+  // steering before contact so that both can pass on their right.
+  const passes=people.length>2?5:1
+  for(let pass=0;pass<passes;pass++){
+    let corrected=false
+    for(let i=0;i<people.length;i++)for(let j=i+1;j<people.length;j++){
+      const a=people[i],b=people[j],p=a.position,q=b.position
+      const dx=q[0]-p[0],dz=q[2]-p[2]
+      const square=dx*dx+dz*dz
+      if(square>2.1*2.1||Math.abs(p[1]-q[1])>.65)continue
+      if(pass&&square>=spacing*spacing)continue
+      if(!pass&&!a.meeting&&!b.meeting&&(a.base.moving||b.base.moving)){
+        const moving=a.base.moving?a:b,sign=moving===a?1:-1
+        const x=Math.sin(moving.base.yaw)*sign,z=Math.cos(moving.base.yaw)*sign
+        const side=dx*z-dz*x
+        if(dx*x+dz*z>0&&Math.abs(side)<spacing&&
+          (!a.base.moving||!b.base.moving||Math.cos(a.base.yaw-b.base.yaw)<-.35)){
+          const push=(side>0?-1:1)*Math.min(dt*1.85,(spacing-Math.abs(side))*.5)
+          corrected=true
+          p[0]+=z*push;p[2]-=x*push;q[0]-=z*push;q[2]+=x*push
+        }
+      }
+      const gap=distance(p,q)
+      if(gap<spacing-1e-8){
+        corrected=true
+        const k=(spacing-gap)*.5
+        const vx=gap?(q[0]-p[0])/gap:1,vz=gap?(q[2]-p[2])/gap:0
+        p[0]-=vx*k;p[2]-=vz*k;q[0]+=vx*k;q[2]+=vz*k
+      }
+    }
+    if(!corrected)break
+  }
+}

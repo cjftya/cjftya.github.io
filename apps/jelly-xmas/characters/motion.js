@@ -1,0 +1,110 @@
+const clamp=x=>Math.min(1,Math.max(0,x))
+const ease=x=>{const u=clamp(x);return u*u*(3-2*u)}
+
+// A route owns locomotion only. No character-specific idle gesture is implicit.
+export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}){
+  return (time,state,p)=>{
+    const t=time*pace+phase, cycle=t%18, u=cycle%9
+    const sign=cycle<9?1:-1
+    const phaseStep=clamp((u-4.45)/1.65)*3
+    const a=clamp(phaseStep),b=clamp(phaseStep-1),c=clamp(phaseStep-2)
+    const lead=ease(a)+ease(c),pass=2*ease(b)
+    const travel=.5*a*a+b+c-.5*c*c
+    p.swayLag=p.trail=0
+    p.walk=ease((u-4.45)*4)*ease((6.1-u)*4)
+    p.offset=sign*range*(travel-1)
+    p.forward=range*(lead-travel)
+    p.other=range*(pass-travel)
+    p.step=.105*(pass-lead)
+    p.swing=Math.sin(Math.PI*phaseStep)**2*(b>0&&b<1?-1:1)
+    p.facing=ease((u-3.68)/.77)*ease((6.95-u)/.85)
+    p.turn=sign*Math.PI/2*p.facing
+
+    const social=state.travel?.social
+    const offset=social?.mode==='duet'?.48:social?.role?1.72:.36
+    const age=social?social.age-offset:time-state.touched
+    const power=ease(age*6)*ease(((social?(social.mode==='duet'?3.4:1.62):2.85)-age)*3)
+    const action=social?(social.action??'wave'):reactions[state.reaction]
+    const joy=social&&reactions.includes('laugh')?ease((social.age-3.04)*4)*ease((4.18-social.age)*3):0
+    const play=ease((u-.47)*2.6)*ease((3.1-u)*2.5)*(1-power)
+    const passive=state.travel?null:idle[sign>0?0:1]
+    const showcase=state.travel?.showcase
+    const ensemble=state.travel?.ensemble
+    const strength=id=>(showcase===id?1-power:id===ensemble?.intro?(ensemble.solo??0)*(1-power):0)+(action===id?power:0)+(passive===id?play:0)
+    const local=power>0||social?age:u-.47
+    const hello=strength('wave')
+    p.wave=hello*(1.72+.24*Math.sin(13*local))
+    p.laugh=strength('laugh')+joy
+    p.giggle=p.laugh*Math.sin(local*10)
+    p.surprise=strength('surprise')
+    p.startle=p.surprise*ease((.73-local)*3)
+    p.crouch=.026*p.laugh+.019*p.giggle
+    p.spread=p.legYaw=p.raise=p.grin=0
+    p.lift=.115*p.startle*Math.max(0,Math.sin(local*5))
+    p.tilt=.055*Math.sin(t*2)+hello*.22-.17*p.laugh+.036*p.giggle-.14*p.surprise
+    p.roll=-.035*p.giggle
+    p.nod=.06*p.giggle-.08*p.surprise
+    p.blink=1-.95*Math.max(0,1-Math.abs((t%3.7)-3.5)/.105)
+    p.brow=.14-.23*hello-.31*p.surprise
+    p.smile=.48+.52*(p.laugh+p.surprise+hello)
+    gesture?.(p,strength,local)
+    if(social?.mode==='duet'){
+      const beat=Math.sin(6.1*social.age)
+      const w=ease((social.age-.36)*3)*ease((4.2-social.age)*3)
+      p.roll+=.14*w*beat*(social.role?-1:1)
+      p.lift+=.085*w*Math.max(0,beat)
+      p.tilt-=.11*w*beat
+    }
+  }
+}
+
+export function poseArms({arm,elbow,wrist,fingers,sign:s},p,t){
+  const {laugh,surprise,giggle,step}=p
+  const greet=s===1?p.wave:0
+  arm.rotation.order='YXZ'
+  arm.position.z=.039*laugh
+  arm.scale.set(.72,.88,.75)
+  wrist.scale.setScalar(1)
+  arm.rotation.y=-s*.25*laugh
+  arm.rotation.z=s*(.29+.85*greet+.7*surprise-.18*laugh)
+  arm.rotation.x=-.09-s*step-.29*greet-.91*laugh-.58*surprise
+  elbow.rotation.x=-.18-.26*greet-1.61*laugh-.37*surprise
+  elbow.rotation.z=.32*greet-s*.16*laugh
+  wrist.rotation.x=-.25*laugh+.14*giggle
+  wrist.rotation.z=s*.1+greet*.24*Math.sin(13*t)
+  fingers.rotation.x=.84*laugh
+}
+
+// One half cycle is a step. The support ankle moves back by the distance
+// travelled while the swing ankle eases between consecutive ground contacts.
+export function walkRoute(p,travel,gait={}){
+  const {stride,stepLength=.31,steps}=travel
+  const amount=travel.social?.strideWeight??travel.amount
+  const index=Math.floor(stride),u=stride-index,sign=index%2?-1:1
+  const first=steps&&index===0,last=steps&&index===steps
+  const phase=clamp(first?2*u-1:last?2*u:u)
+  const arc=Math.sin(Math.PI*phase)**2
+  const support=(.5-u)*stepLength
+  const free=support+stepLength*(first?ease(phase):last?ease(phase)-1:2*ease(u)-1)
+  // During a scheduled trip, distance already accounts for slowing down.
+  // Scaling contacts again by speed would drag the supporting foot.
+  const active=steps?1-(travel.social?.blend??(travel.social?1:0)):amount
+  p.forward=active*(sign>0?free:support)
+  p.other=active*(sign>0?support:free)
+  p.swing=sign*arc*amount
+  p.walk=p.facing=amount
+  p.offset=p.turn=0
+  const cycle=Math.PI*stride
+  const drive=Math.cos(cycle-.17)*amount
+  p.step=(gait.arm??.21)*drive
+  p.sway=-(gait.sway??.025)*Math.sin(cycle)*amount
+  p.twist=-.084*drive
+  p.clearance=(gait.height??.071)*(1+.19*Math.cos(Math.PI*phase))
+  p.toe=(.22-.39*phase)*arc*amount
+  p.nod+=.018*amount*Math.sin(cycle*2-.52)
+  p.tilt-=.35*p.sway
+  p.sideStep=(p.sideStep??0)*(1-amount)
+  p.legYaw*=1-amount
+  p.spread*=1-amount
+  p.lift*=1-amount
+}

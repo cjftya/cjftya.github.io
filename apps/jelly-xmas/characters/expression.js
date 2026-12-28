@@ -1,0 +1,200 @@
+// Village choreography, independent of locomotion and of the portrait drawing code.
+const clamp=x=>Math.max(0,Math.min(1,x))
+const windowAt=(t,start,end)=>clamp((t-start)*4)*clamp((end-t)*4)
+const styles={
+  youngyoung:[.82,3.85,.93],kaya:[2.53,4.23,.86],ziyu:[4.16,3.55,1.12],chaerin:[6.2,3.72,1.18],
+  popo:[1.12,3.31,1.18],hasiyo:[2.16,3.88,1.09],mone:[3.58,4.24,.83],rose:[5.21,3.89,1],siho:[6.1,4.11,.89],
+  ddddragon:[.44,3.4,1.27],aya:[1.78,4.5,.86],churros:[3.9,3.13,1.23],
+  ohwayo:[5.44,4.04,.95],yui:[6.89,3.66,1.14]
+}
+export function perform(id,p,t,state){
+  const style=styles[id]
+  if(!style)return
+  const [phase,period,speed]=style,travel=state.travel,social=travel?.social
+  const u=t*speed+phase,cycle=u%8.8,age=travel?.age??0
+  const free=travel?.showcase?0:clamp((t-state.touched-2.85)*4)
+  const stage=travel?.at==='stage'?travel.effectWeight*windowAt(age,1.55,8.9):0
+  const rest=p.life||travel?.moving||travel?.steps&&!travel.at?0:(1-p.walk)*(1-(travel?.effectWeight??0))*free
+  const moment=social?windowAt(social.age,.02,.76):rest*windowAt(cycle,1.1,3.17)
+  const echo=social?windowAt(social.age,1.78,3.28):0
+  const breath=Math.sin(2.35*u)
+  p.breath=.009*breath*(1-p.walk)
+  p.nod+=.012*breath
+  p.look=social?clamp(social.openAngle??0)*.6:free*(windowAt(cycle,.69,2.52)-windowAt(cycle,5.7,6.6))
+  if(!social)p.look*=id==='aya'||id==='yui'?-1:1
+  // Independent blink clock with an occasional second blink.
+  const blinkTime=(t+phase)%(period*3)
+  const lid=x=>clamp((Math.abs(x)-.032)/.105)
+  p.blink*=Math.min(lid(blinkTime-period*2-.31),lid(blinkTime-period))
+  const beat=Math.sin((social?.age??(stage?age:t))*6.1)
+  const peer=social?.peerId
+  p.relay=p.accent=p.beckon=p.tease=0
+  p.sing=0
+  if(id==='youngyoung'||id==='kaya'||id==='ziyu'||id==='chaerin'){
+    // Stagger idle gestures, yielding to travel and explicit reactions.
+    p.special=Math.max(p.special,.8*moment)
+    const w=p.special
+    const cycleBeat=.5-.5*Math.cos(u*(id==='youngyoung'?1.85:id==='kaya'?2.3:id==='ziyu'?4.7:3.4))
+    const f=p.flourish=cycleBeat*cycleBeat*(3-2*cycleBeat)
+    if(id==='youngyoung'){
+      p.nod+=.16*f*w
+      p.roll+=.053*w*f
+      p.soft=Math.max(p.soft,w)
+    }else if(id==='kaya'){
+      p.look-=.7*moment
+      p.brow-=.13*moment
+      p.smile+=.18*echo
+      p.nod-=.094*w*f
+      p.tilt-=.065*w*f
+    }else if(id==='ziyu'){
+      p.sing=stage
+      p.crouch+=.041*w*(1-f)
+      p.nod+=.12*w*(1-f)
+      p.roll-=.075*w*f
+    }else{
+      p.tilt+=.14*beat*stage+.077*w*f
+      p.wink=Math.max(p.wink,echo)
+      p.roll-=.086*w*f
+    }
+  }
+  else if(id==='popo'){
+    p.tilt-=.117*moment;p.wink=Math.max(p.wink,.84*moment)
+  }else if(id==='hasiyo'){
+    p.nod+=.045*moment;p.look-=.67*p.special
+  }else if(id==='mone'){
+    p.tilt+=.042*breath;p.soft=Math.max(p.soft,moment)
+  }else if(id==='rose'){
+    p.nod-=.067*moment;p.brow+=.13*moment
+  }else if(id==='siho'){
+    p.nod+=.103*moment;p.look-=.65*moment
+  }else if(id==='ddddragon'){
+    const peek=moment*(1-p.raise)
+    p.nod+=.17*peek
+    p.tilt-=.21*peek
+    p.crouch+=.043*peek
+    p.accent=peek
+    p.grin+=echo*.92
+    if(peer==='aya')p.roll+=.12*beat*echo
+  }else if(id==='churros'){
+    p.accent=Math.max(moment,stage*(.63+.34*beat))
+    p.lift+=.042*p.accent
+    p.tilt+=.09*beat*stage
+    p.wink=Math.max(p.wink,echo*windowAt(social?.age??0,1.96,2.79))
+  }else if(id==='aya'){
+    p.sing=Math.max(stage,peer==='ddddragon'?echo:0)
+    p.smile+=.53*p.sing
+    p.soft*=1-p.sing
+    p.nod-=.115*p.sing
+    p.tilt+=.094*Math.sin(u*2.3)*(moment+p.sing)
+    p.accent=Math.max(p.sing,.63*moment)
+  }else if(id==='ohwayo'){
+    p.smile+=.76*stage
+    p.sing=stage
+    p.laugh*=1-stage
+    p.nod-=.123*stage
+    p.roll+=.076*stage*beat
+    p.accent=Math.max(stage,echo*.8,moment*.42)
+    p.brow-=.13*moment
+  }else{
+    const dance=Math.max(.55*moment,stage,echo*(peer==='churros'?1:.55))
+    p.pout*=1-dance
+    p.roll+=.146*beat*dance
+    p.tilt-=.16*beat*dance+.13*moment
+    p.lift+=.063*Math.abs(beat)*dance
+    p.accent=dance
+  }
+  p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
+  if(social){
+    const {age,role,mode,speaking}=social
+    if(mode==='relay'){
+      p.relay=windowAt(age,4.05,5.84)
+      p.roll+=.16*p.relay*beat
+      p.tilt-=.17*p.relay*beat
+      p.accent=Math.max(p.accent,p.relay)
+    }
+    if(social.turn===2){
+      p.smile+=.36*windowAt(age,3.96,5.91)
+      if(!role)p.wink=Math.max(p.wink??0,windowAt(age,4.32,5.04))
+      else p.nod+=.13*windowAt(age,4.45,5.48)
+    }
+    if(speaking){
+      p.vowel=Math.round(1.4+1.35*Math.sin(19*age))
+      p.tilt+=.055*Math.sin(age*6)
+    }else if(age<3.75){
+      p.nod+=.12*Math.sin(age*7)**2
+    }
+    if(mode==='prank'){
+      if(!role)p.tease=windowAt(age,.78,1.7)
+      const recoil=windowAt(age,1.67,2.51)
+      if(role){p.nod-=.21*recoil;p.brow-=.28*recoil}
+      else p.wink=Math.max(p.wink??0,windowAt(age,1.12,1.76))
+    }
+  }else if(travel?.companion){
+    const {age,side}=travel.companion
+    const glance=windowAt(age,.24,1.64)+windowAt(age,4.7,6.05)
+    if(travel.companion.leading&&free)p.beckon=side*windowAt(age,.1,1.85)*free
+    if(travel.companion.line){
+      p.vowel=Math.round(1.5+1.4*Math.sin(age*16))
+      p.nod+=.14*Math.sin(age*6)**2
+    }
+    p.look=side*glance
+    p.tilt-=side*.11*glance
+    p.smile+=.34*glance
+  }
+  if(travel?.pet){
+    const {w,age,kind,line}=travel.pet
+    const blend=w*free,beat=Math.sin(age*6.54)**2
+    p.nod+=blend*(.27+.08*beat)
+    p.smile+=.48*blend
+    p.tilt+=blend*.14*Math.sin(age*3.1)
+    if(kind==='jelly')p.crouch+=blend*.078*(1-beat)
+    if(line&&free>.5)p.vowel=Math.round(1.3+1.2*Math.sin(16*age))
+  }
+  if(travel?.mood&&!social&&!travel.ensemble){
+    const {joy,tired}=travel.mood
+    const strength=free*(1-(travel.effectWeight??0)*.8)
+    p.nod+=strength*tired*(.095+.03*breath)
+    p.blink*=1-strength*tired*.23
+    p.smile+=strength*joy*.32
+    p.tilt+=strength*joy*.047*breath
+  }
+  p.pulse=beat
+}
+export function accentArms(id,{sign:s,arm,elbow,wrist},p){
+  // A brief invitation toward the partner, or a playful lean and point.
+  const invite=p.beckon*s>0
+  const tease=s<0&&p.tease
+  const w=invite?Math.abs(p.beckon):tease||p.accent
+  if(!w)return
+  function to(x,z,b,inside,hand){
+    arm.rotation.x+=w*(x-arm.rotation.x)
+    arm.rotation.z+=w*(s*z-arm.rotation.z)
+    elbow.rotation.x+=w*(b-elbow.rotation.x)
+    elbow.rotation.z+=w*(s*inside-elbow.rotation.z)
+    wrist.rotation.z+=w*(s*hand-wrist.rotation.z)
+  }
+  if(p.relay)return to(-.41,1.45+s*.71*p.pulse,-.56,.35,.24)
+  if(invite)return to(-1.07,1.02,-.82+.34*p.pulse,.22,.41*p.pulse)
+  if(tease)return to(-1.37,.32,-.32,-.14,.18)
+  if(id==='ddddragon')to(-.8,.32,-1.15,-.61,-.22)
+  if(id==='churros'&&s>0)to(-.71,1.2,-.7,.68,.44*p.pulse)
+  if(id==='aya')to(-.85,.17,-1.04,-.85,.1)
+  if(id==='ohwayo')to(-.62,1.29+.15*p.pulse,-.38,.37,.21)
+  if(id==='yui')to(-.46,1.33+s*.68*p.pulse,-.52,.35,-.28*p.pulse)
+}
+
+// Filter changes of direction, including the transition across ±π.
+export function followThrough(){
+  let last,yaw,tilt,lag=0,fall=0
+  return (t,angle,p)=>{
+    const dt=t-last
+    if(dt>0&&dt<.32){
+      const delta=angle-yaw
+      const drag=Math.exp(-dt*8)
+      lag=drag*lag+(1-drag)*Math.max(-.22,Math.min(.22,Math.atan2(Math.sin(delta),Math.cos(delta))*.085/dt))
+      fall=drag*fall+(1-drag)*Math.max(-.12,Math.min(.12,(p.tilt-tilt)*.094/dt))
+    }else if(dt!==0)lag=fall=0
+    last=t;yaw=angle;tilt=p.tilt
+    p.trail=lag;p.swayLag=fall
+  }
+}

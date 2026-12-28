@@ -53,7 +53,7 @@ seed 기반 광륜 실루엣을 가집니다.
 
 ## 행성 지형 테마
 
-Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프로젝트에 모두 테마를 지정했어요. 같은 은하계에서는 테마가 겹치지 않아요.
+Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 5개 프로젝트에 모두 테마를 지정했어요. 같은 은하계에서는 테마가 겹치지 않아요.
 
 `public/data/projects.json`에서 프로젝트의 `planet` 안에 `"theme": "crystal"`처럼 지정해요.
 테마를 생략하면 기존 다섯 가지 표면 패턴을 사용해요. 등록하지 않은 이름은 데이터 검증 단계에서 잡아요.
@@ -62,7 +62,7 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 4개 프�
 | --- | --- | --- |
 | `crystal` | Veyra View, Virus Sim | 자수정 군집과 청록색 결정 |
 | `forest` | Jelly Oasis, Storage Tracking Android | 얕은 물과 모래 해안, 설산과 침엽수 |
-| `ice` | Jelly Markdown | 바다 위에 갈라진 얼음판 |
+| `ice` | Jelly Markdown, Jelly Xmas | 바다 위에 갈라진 얼음판 |
 | `blossom` | Rainbow | 벚꽃나무와 흩어진 꽃잎 |
 | `lava` | Jelly Tracer | 용암 수로와 화산 분화구 |
 | `mushroom` | Jelly Sim V1 | 물방울무늬 버섯 군락 |
@@ -118,6 +118,7 @@ GitHub Pages에서 직접 실행되는 웹 프로젝트를 별도 은하계로 �
 - Uriel
 - Virus Sim
 - Jelly Oasis
+- Jelly Xmas
 
 Pages Archive의 상세 패널은 등록된 `보기`와 GitHub 버튼을 모두 표시합니다. Jelly
 Garden은 GitHub 버튼만 표시합니다. 기존 웹 프로젝트의 원본 정적 경로는 아래
@@ -164,6 +165,19 @@ Garden은 GitHub 버튼만 표시합니다. 기존 웹 프로젝트의 원본 �
 - [랜드마크 통합 보고서와 스크린샷](docs/archive/jelly-oasis/jelly-oasis-landmark-integration-v1.md)
 - [Blender blockout 원본과 재현 방법](docs/archive/jelly-oasis/jelly-oasis-overgrown-ruin-blockout-v1.md)
 - 로컬 서버 실행 후 `npm run qa:landmark`로 브라우저 검수를 재실행합니다(Microsoft Edge 필요).
+
+## Jelly Xmas
+
+`/projects/jelly-xmas/`에서 14명의 SD 캐릭터가 생활하는 겨울 마을을 관찰할 수 있어요. 비공식 비상업적 팬 프로젝트예요.
+원본 코드는 [apps/jelly-xmas](apps/jelly-xmas/README.md)에 있고, 별도의 Three.js 버전을 사용해요.
+
+```bash
+npm ci --prefix apps/jelly-xmas
+npm test --prefix apps/jelly-xmas
+npm run build --prefix apps/jelly-xmas
+```
+
+번들은 `projects/jelly-xmas/bundle.js`에 생성되고 기존 Pages 빌드가 정적 프로젝트로 복사해요.
 
 ## 기술 스택
 
