@@ -212,7 +212,7 @@ test('Acaxia gestures, home activities and personal replies',()=>{
     const social={age:2.5,role:1,action:d.intro,mode:'greet',peerId:'popo'}
     d.behavior(1,{touched:-100,travel:{social}},p)
     d.outingPose(p,{age:0,weight:0,social})
-    if(id==='hasiyo')assert.ok(p.surprise>.95)
+    if(id==='hasiyo')assert.equal(p.surprise,0,'a regular greeting is not a prank')
   }
 })
 

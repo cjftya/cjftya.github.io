@@ -24,10 +24,13 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const offset=social?.mode==='duet'?.48:social?.role?1.72:.36
     const age=social?social.age-offset:time-state.touched
     const ensemble=state.travel?.ensemble
-    const power=ease(age*(ensemble?3:6))*ease(((social?(social.mode==='duet'?3.4:1.62):2.85)-age)*3)
+    const answering=social?.trick&&social.role===1
+    const duration=answering ? .78 : social?.mode==='duet'?3.4:social?1.62:2.85
+    const power=ease(age*(ensemble?3:6))*ease((duration-age)*3)
     p.reactionWeight=power
     const action=social?(social.action??'wave'):reactions[state.reaction]
-    const joy=social&&reactions.includes('laugh')?ease((social.age-3.04)*4)*ease((4.18-social.age)*3):0
+    const laughAt=answering?3.55:3.04
+    const joy=social&&reactions.includes('laugh')?ease((social.age-laughAt)*4)*ease((4.18-social.age)*3):0
     const play=ease((u-.47)*2.6)*ease((3.1-u)*2.5)*(1-power)
     const passive=state.travel?null:idle[sign>0?0:1]
     const showcase=state.travel?.showcase

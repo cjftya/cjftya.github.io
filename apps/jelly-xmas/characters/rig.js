@@ -113,6 +113,8 @@ export function createActor(kit,design,spawn) {
     perform(design.id,pose,t,state)
     if(pose.life)pose.life.w*=recovery
     leisurePose(seat,pose,fit)
+    const partner=travel?.ensemble?.partner
+    if(partner)pose.scan+=.27*partner.glance*travel.effectWeight
     // Grounded performers absorb the upward beat with their knees.
     if(design.proportions?.grounded){
       pose.crouch+=.42*Math.max(0,pose.lift)

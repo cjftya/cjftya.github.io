@@ -158,3 +158,20 @@ test('interrupting an outing ends both follow poses without crediting an arrival
   }
   assert.fail('no outing started')
 })
+
+test('returning friends keep eligible prank dialogue without interrupting rest or repeating it',()=>{
+  function reunion(mode,fatigue=0){
+    const memory={count:7,score:70,order:7,mode,place:'pond'}
+    const team=createCompany(createReservations(true),{getItem:()=>JSON.stringify([['hasiyo/popo',memory]])})
+    for(const [i,id] of ['popo','hasiyo'].entries()){
+      const state={at:'pond',position:[i*1.8,0,0],amount:0,weight:0,yaw:0}
+      team.add(id,{state,fatigue,connect(){},update(){}},characters.get(id),{})
+    }
+    for(let i=0;i<4;i++)team.update(.9)
+    return team.people[0].state.social
+  }
+  const start=reunion('photo')
+  assert.ok(start.trick&&start.mode==='prank'&&start.role===0)
+  assert.ok(!reunion('prank').trick)
+  assert.ok(!reunion('photo',.99).trick)
+})

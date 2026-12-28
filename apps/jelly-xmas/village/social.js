@@ -54,6 +54,7 @@ export function exchange(a,b,count){
   if(!count)return {mode:'greet',lines:greetings[a.id]??chats[0]}
   const playful=['ddddragon','popo','ziyu','chaerin','churros'].includes(a.id)
   const prank=count%3===(playful?1:2)
+  if(prank&&a.id==='hasiyo'&&b.id==='popo')return {mode:'greet',lines:greetings.hasiyo}
   if(prank)return {mode:'prank',lines:tricks[(count+a.id.length)%tricks.length]}
   return {mode:'chat',lines:topics[place]??chats[(count+b.id.length)%chats.length]}
 }
@@ -71,7 +72,7 @@ export function cue(m,role,age){
   if(!actor.design.reactions.includes(action))action='wave'
   const duration=m.duration??4.3
   const u=Math.min(1,age/.32,Math.max(0,duration-age)/.32)
-  return {age,role,turn,duration,blend:u*u*(3-2*u),mode:m.mode,action,speaking,line:speaking?m.lines[turn]:'',
+  return {age,role,turn,duration,trick:!!m.trick,blend:u*u*(3-2*u),mode:m.mode,action,speaking,line:speaking?m.lines[turn]:'',
     peerId:peer.id,peer:peer.design.name,other:peer.position,tint:peer.design.profile?.color}
 }
 

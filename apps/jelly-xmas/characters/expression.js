@@ -36,7 +36,7 @@ export function perform(id,p,t,state){
   const beat=id==='yui'&&ensemble?.solo?Math.sin((ensemble.local??0)*Math.PI/.69):
     Math.sin((social?.age??ensemble?.local??(stage?age:t))*6.1)
   const peer=social?.peerId
-  p.relay=p.accent=p.beckon=p.tease=0
+  p.settlePalm=p.relay=p.accent=p.beckon=p.tease=0
   // Let grounded soloists shift their weight without inheriting the group jump.
   const honey=ensemble?.group==='honeyz'
   const local=ensemble?.local??0
@@ -209,7 +209,9 @@ export function perform(id,p,t,state){
     p.tilt+=.094*Math.sin(u*2.3)*(moment+p.sing)
     p.accent=Math.max(p.sing,.63*moment)
     if(honey){
-      p.phrase=rise(local,1,1.62)
+      p.phrase=rise(local,1,1.62)*(1-(ensemble.partner?.close??0))
+      // Hold the folded hands through the cut while Ohwayo starts to sing.
+      if(ensemble.partner)p.honeySolo=p.accent=Math.max(stage,ensemble.partner.focus*travel.effectWeight)
       p.nod+=stage*(.19-.27*rise(local,.3,1))
       p.look*=1-stage
       p.twist+=.13*p.phrase*stage
@@ -242,6 +244,23 @@ export function perform(id,p,t,state){
     }else p.lift+=.063*Math.abs(beat)*dance
     p.accent=dance
   }
+  const partner=ensemble?.partner
+  if(partner){
+    const {glance,reply,alternate,vocals,outgoing}=partner
+    const weight=travel.effectWeight
+    p.look+=weight*(glance-Math.abs(glance)*p.look)
+    p.twist+=weight*.28*glance
+    p.smile+=weight*.18*reply
+    if(vocals){
+      p.nod+=weight*(alternate?.09:.18)*reply
+      if(alternate)p.tilt+=weight*.16*reply
+    }else{
+      const side=outgoing?1:-1
+      p.roll+=weight*side*(alternate?.09:.16)*reply
+      p.tilt-=weight*side*.11*reply
+      p.crouch+=weight*(alternate?.062:.031)*reply
+    }
+  }
   p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
   if(social){
     const {age,role,mode,speaking}=social
@@ -261,6 +280,20 @@ export function perform(id,p,t,state){
       p.tilt+=.055*Math.sin(age*6)
     }else if(age<3.75){
       p.nod+=.12*Math.sin(age*7)**2
+    }
+    if(social.trick){
+      // Turn the eyes back toward the partner when the camera opens the pair.
+      p.look=-.8*(social.openAngle??0)
+      if(role){
+        p.settlePalm=rise(age,2.24,2.72)*(1-rise(age,3.12,3.58))
+        p.nod+=.17*windowAt(age,2.63,3.24)
+        p.smile+=.31*p.settlePalm
+      }else{
+        const answer=windowAt(age,2.64,3.62)
+        p.roll+=.11*answer*Math.sin((age-2.64)*10)
+        p.crouch+=.045*answer
+        p.smile+=.34*answer
+      }
     }
     if(mode==='prank'){
       if(!role)p.tease=windowAt(age,.78,1.7)

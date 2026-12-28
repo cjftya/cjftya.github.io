@@ -254,3 +254,65 @@ test('Lymslt soloists trade two beats, plant their feet and stow tools before th
   assert.equal(axes.size,2)
   assert.equal(beats.size,4)
 })
+
+test('partners follow the real stage order and keep the supporting hands quiet',()=>{
+  const d=stage()
+  function sample(age,ids){
+    const e=d.current,t=e.start+age
+    d.step(t)
+    d.render()
+    return ids.map(id=>{
+      const {actor,state,pose,prop}=e.cast.find(p=>p.id===id)
+      actor.update(t,state)
+      const l=new Vector3(),r=new Vector3()
+      actor.palm(-1,l);actor.palm(1,r)
+      return {...pose,width:r.x-l.x,tool:prop?.visible}
+    })
+  }
+  const duet=['aya','ohwayo'],dance=['chaerin','kaya']
+  d.step(4)
+  const [lead,listen]=sample(6.55,duet)
+  assert.ok(lead.sing>.99&&lead.width>.52&&listen.sing===0&&listen.visit.w===0)
+  const [close,ready]=sample(6.95,duet)
+  assert.ok(close.width<lead.width&&close.scan>.24&&ready.scan<-.24)
+  const [answer,belt]=sample(7.55,duet)
+  assert.ok(answer.nod>.13&&answer.sing===0&&belt.sing>.99)
+  assert.ok(belt.width>answer.width)
+  d.step(38);d.step(98);d.step(132);d.step(192)
+  const [fan,wait]=sample(10.11,dance)
+  assert.ok(fan.tool&&!wait.tool&&fan.scan<-.17&&wait.scan>.17)
+  const [watch,dancer]=sample(10.83,dance)
+  assert.ok(!watch.tool&&!dancer.tool&&watch.roll>0&&dancer.sway<0)
+  const [off,spear]=sample(12.4,dance)
+  assert.ok(!off.tool&&spear.tool)
+  d.step(226);d.step(286)
+  const [again]=sample(7.55,duet)
+  assert.ok(again.nod<answer.nod-.04)
+})
+
+import {cue,exchange} from './social.js'
+test('Hasiyo startles once, stops the prank with her palm and laughs after Popo',()=>{
+  const pair=['popo','hasiyo'].map(id=>({id,design:characters.get(id),base:{at:'pond'}}))
+  const meeting={pair,...exchange(...pair,1),trick:true}
+  const actors=pair.map(person=>createActor(kit,{...person.design,behavior(t,state,p){
+    person.design.behavior(t,state,p);person.pose=p
+  }},{x:0,y:0,z:0,yaw:0,scale:1}))
+  const travel={at:'pond',position:[0,0,0],yaw:0,amount:0,weight:0,stride:0}
+  for(let i=0;i<258;i++){
+    const age=i/60
+    actors.forEach((actor,role)=>actor.update(age,{...travel,age,social:cue(meeting,role,age)}))
+    const [popo,hasiyo]=pair.map(p=>p.pose)
+    if(i===65)assert.ok(popo.wink>.9&&hasiyo.surprise===0)
+    if(i===120)assert.ok(hasiyo.surprise>.95&&hasiyo.settlePalm===0)
+    if(i===177){
+      const palm=new Vector3()
+      actors[1].palm(-1,palm)
+      assert.ok(hasiyo.surprise===0&&hasiyo.settlePalm>.95&&palm.z>.34)
+    }
+    if(i===201)assert.ok(popo.laugh>.95&&hasiyo.laugh===0)
+    if(i===230)assert.ok(hasiyo.laugh>.95&&hasiyo.settlePalm===0)
+  }
+  actors[1].update(4.31,{...travel,age:4.31})
+  assert.equal(pair[1].pose.settlePalm,0)
+  for(const actor of actors)kit.world.remove(actor.root)
+})

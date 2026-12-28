@@ -34,7 +34,7 @@ export function movement(id,home,mode,label,action,verb,pace){
     }else if(idle)signature(p,(1-w)*(.51+.17*Math.sin(age*2)),age)
     if(social){
       const reply=ramp((social.age-1.9)*3)*ramp((3.98-social.age)*4)
-      if(cat&&social.peerId==='popo'){p.surprise+=reply;p.tilt+=reply*.21}
+      if(cat&&social.trick)p.tilt+=.14*p.surprise
       if(fox&&social.peerId==='hasiyo'){p.nod+=.175*reply*Math.sin(social.age*8);p.soft=reply}
       if(fairy){p.tilt+=.12*reply;p.soft=reply}
       if(lady&&social.peerId==='ohwayo')p.roll+=.12*p.tempo*reply
@@ -49,6 +49,10 @@ export function movement(id,home,mode,label,action,verb,pace){
     elbow.rotation.y=part.wrist.rotation.y=0
     const hip=()=>reach(part,w,s*.205,.889,.145,s,-.1,-.16,-s,-.65,.01)
     if(cat&&s<0){
+      if(p.settlePalm){
+        reach(part,p.settlePalm,-.335,1.21,.386,-1,-1,.06,-.25,1,.23)
+        part.fingers.rotation.x*=1-p.settlePalm
+      }
       // Keep the temple scratch exclusive to deliberate reactions.
       reach(part,Math.max(0,w-solo),-.466,1.408+.019*Math.sin(t*7),.243,-1,-.86,.12,.18,.93,.22)
       if(solo){

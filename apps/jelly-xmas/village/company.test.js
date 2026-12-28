@@ -140,3 +140,40 @@ test('companions move together, keep both plans and split on a turn or tap',()=>
     assert.ok(!a.state.companion&&!b.state.companion)
   }
 })
+
+function familiarPair(flags={}){
+  const team=createCompany()
+  const [popo,hasiyo]=['popo','hasiyo'].map((id,i)=>{
+    const state={position:[i*1.8,0,0],yaw:0,at:'pond',weight:0,stride:0,amount:0}
+    return team.add(id,{state,update(){}},characters.get(id),{touch(){}})
+  })
+  for(let i=0;i<4;i++)team.update(1)
+  assert.equal(hasiyo.state.social.role,0)
+  assert.equal(hasiyo.state.social.mode,'greet')
+  team.touch(popo,4)
+  hasiyo.base.position[0]=6
+  for(let i=0;i<20;i++)team.update(1)
+  hasiyo.base.position[0]=1.8
+  Object.assign(popo.base,flags)
+  team.update(.1)
+  return {team,popo,hasiyo}
+}
+
+test('only an idle Popo-led prank gets the palm response, with both sides interruptible',()=>{
+  const {team,popo,hasiyo}=familiarPair()
+  assert.equal(popo.state.social.role,0)
+  assert.equal(hasiyo.state.social.trick,true)
+  assert.equal(hasiyo.state.social.action,'surprise')
+  assert.equal(exchange(hasiyo,popo,2).mode,'greet')
+  team.touch(hasiyo,24.1)
+  team.update(.1)
+  assert.ok(!popo.state.social&&!hasiyo.state.social)
+  for(const flags of [{weight:1},{moving:true,amount:.8},{pause:{life:true}}]){
+    const {popo}=familiarPair(flags)
+    assert.ok(!popo.state.social?.trick)
+  }
+  const other=familiarPair()
+  other.hasiyo.invited=true
+  other.team.update(.05)
+  assert.ok(!other.popo.meeting&&!other.hasiyo.meeting)
+})

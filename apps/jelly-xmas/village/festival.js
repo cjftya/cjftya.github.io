@@ -1,3 +1,4 @@
+import {handoff} from './handoff.js'
 import {soloAt,performanceCue} from './showcase.js'
 import {encore,encorePose} from './encore.js'
 import {occupiedHand} from "./facilities.js"
@@ -8,7 +9,7 @@ const shows=[
   ['lymslt','라임솔트','겨울 연무','왼쪽부터 차례로!','자, 이번엔 반대로!','다 같이 마무리!']
 ]
 export function festival(people,seats,onPhoto){
-  let next=4,index=0,event
+  let next=4,index=0,event,round=0
   function step(now){
     if(!event){
       if(now<next)return
@@ -20,12 +21,13 @@ export function festival(people,seats,onPhoto){
       if(!seats.frontFree()){next=now+2;return}
       cast.splice(cast.indexOf(leader),1)
       cast.splice(Math.floor((cast.length+1)/2),0,leader)
-      event={group,title:name+' · '+title,cast,leader,lines,called:now,age:0}
+      event={group,alternate:!!(round%2),title:name+' · '+title,cast,leader,lines,called:now,age:0}
       cast.forEach((p,i)=>{
         p.invited=true
         p.plan.invite(i+Math.floor((7-cast.length)/2))
       })
       index=(index+1)%shows.length
+      if(!index)round++
     }
     const e=event
     e.count=e.cast.filter(p=>p.plan.onStage()).length
@@ -87,6 +89,7 @@ export function festival(people,seats,onPhoto){
       }
       const w=Math.min(1,t*2,(33-t)*2)
       const cue=performanceCue(p.design,e.solo?.index===i?e.solo:null)
+      cue.partner=handoff(e.group,e.solo,p.id,e.alternate)
       p.state.age=t
       p.state.weight=w
       p.state.ensemble={...cue,extra:e.extra,group:e.group,index:i,count:e.count,lead:p===e.leader}
@@ -119,7 +122,8 @@ export function ensemblePose(p,state,design,visitPose){
   else mode=beat>0?'stars':'stretch'
   const transition=Math.min(1,Math.abs(t-3)*3,Math.abs(t-15)*3)
   const flow=t<3||t>=15||honey?1:wish?Math.min(1,Math.abs(phase-5)*3,Math.abs(phase-10)*3):Math.abs(beat)
-  const strength=(1-solo)*envelope*(1-bow*.64)*flow*transition
+  const backing=1-(state.ensemble.partner?.focus??0)
+  const strength=backing*(1-solo)*envelope*(1-bow*.64)*flow*transition
   // A village outing can fall back to an idle gesture at zero weight.
   // The ensemble already has a signature from patrol and owns the rest.
   visitPose(p,{activity:{motion:mode},age:phase,weight:strength},{lead})
@@ -128,7 +132,7 @@ export function ensemblePose(p,state,design,visitPose){
   p.nod+=w*bow*.53
   p.smile+=.34*envelope
   if(t>=3&&t<15){
-    const groove=envelope*transition*(group==='lymslt'?1-solo:1)
+    const groove=backing*envelope*transition*(group==='lymslt'?1-solo:1)
     p.roll+=groove*beat*(wish?.055:.12)
     p.tilt-=groove*beat*.1
     if(!wish)p.lift+=groove*pulse*.069

@@ -50,14 +50,26 @@ export function createCompany(seats,storage){
     meetings.delete(m)
   }
   const encounters=new Map()
+  let lastTrick=false
+  const idleForTrick=p=>!p.invited&&!p.base.moving&&!p.base.amount&&!p.base.weight&&
+    !p.base.pause&&!p.base.showcase&&!p.base.pet&&p.base.at!=='stage'
   function meet(a,b){
     const key=[a.id,b.id].sort().join('/')
-    const count=bonds?bonds.get(a,b)?.count??0:encounters.get(key)??0
+    const memory=bonds?.get(a,b)
+    const count=bonds?memory?.count??0:encounters.get(key)??0
     if(!bonds)encounters.set(key,count+1)
-    if(b.design.profile?.lead||(!a.design.profile?.lead&&count%2))[a,b]=[b,a]
+    // Keep the normal leader order except when an idle Popo already rolled a prank.
+    const eligible=a.id==='popo'&&b.id==='hasiyo'&&!lastTrick&&memory?.mode!=='prank'&&
+      idleForTrick(a)&&idleForTrick(b)&&
+      (!bonds||bonds.mood(a,now).tired<=.5&&bonds.mood(b,now).tired<=.5)
+    const script=eligible?exchange(a,b,count):null
+    const trick=script?.mode==='prank'
+    if(!trick&&(b.design.profile?.lead||(!a.design.profile?.lead&&count%2)))[a,b]=[b,a]
     bonds?.release(a)
-    const script=exchange(a,b,count)
-    const m={pair:[a,b],start:now,...(script.mode==='duet'||script.mode==='relay'?script:bonds?.recall(a,b,now)??script)}
+    const greeting=trick?script:exchange(a,b,count)
+    const scripted=trick||greeting.mode==='duet'||greeting.mode==='relay'
+    const m={pair:[a,b],start:now,trick,...(scripted?greeting:bonds?.recall(a,b,now)??greeting)}
+    if(key==='hasiyo/popo')lastTrick=trick
     m.duration=m.lines.length>2?6:4.3
     a.near.add(b)
     b.near.add(a)
@@ -77,7 +89,7 @@ export function createCompany(seats,storage){
   function step(dt){
     now+=dt
     events?.step(now)
-    for(const m of meetings)if(now-m.start>=m.duration)finish(m)
+    for(const m of meetings)if(now-m.start>=m.duration||m.trick&&m.pair.some(p=>p.invited))finish(m)
     for(const p of people){
       p.limit=1
       if(p.date&&(p.invited||now>=p.date.until))bonds.release(p)
