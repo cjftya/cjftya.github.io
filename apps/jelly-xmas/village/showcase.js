@@ -17,10 +17,12 @@ export function soloAt({cast,leader,group},t){
 // signature for the end of the slot, or use it without drawing the prop.
 export function performanceCue(design,solo){
   const {weight=0,local=0,span=0}=solo??{}
-  const {finish,prop=true}=design.profile?.performance??{}
+  const {finish,release,prop=true}=design.profile?.performance??{}
   const u=finish&&solo?Math.min(1,Math.max(0,(local-span+finish)/.32)):1
   const reveal=u*u*(3-2*u)
-  return {intro:design.intro,solo:weight,local,signature:weight*reveal,
+  // An early release leaves room for follow-through before the next solo.
+  const v=release?Math.min(1,Math.max(0,(local-release)/.36)):0
+  return {intro:design.intro,solo:weight,local,signature:weight*reveal*(1-v*v*(3-2*v)),
     accent:finish?weight*(1-reveal):weight,prop}
 }
 

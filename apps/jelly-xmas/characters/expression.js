@@ -1,6 +1,10 @@
 // Village choreography, independent of locomotion and of the portrait drawing code.
 const clamp=x=>Math.max(0,Math.min(1,x))
 const windowAt=(t,start,end)=>clamp((t-start)*4)*clamp((end-t)*4)
+const rise=(t,start,end)=>{
+  const u=clamp((t-start)/(end-start))
+  return u*u*(3-2*u)
+}
 const styles={
   youngyoung:[.82,3.85,.93],kaya:[2.53,4.23,.86],ziyu:[4.16,3.55,1.12],chaerin:[6.2,3.72,1.18],
   popo:[1.12,3.31,1.18],hasiyo:[2.16,3.88,1.09],mone:[3.58,4.24,.83],rose:[5.21,3.89,1],siho:[6.1,4.11,.89],
@@ -28,11 +32,17 @@ export function perform(id,p,t,state){
   const blinkTime=(t+phase)%(period*3)
   const lid=x=>clamp((Math.abs(x)-.032)/.105)
   p.blink*=Math.min(lid(blinkTime-period*2-.31),lid(blinkTime-period))
-  const beat=Math.sin((social?.age??ensemble?.local??(stage?age:t))*6.1)
+  // Two alternating arm leads before Yui's cheek pose.
+  const beat=id==='yui'&&ensemble?.solo?Math.sin((ensemble.local??0)*Math.PI/.69):
+    Math.sin((social?.age??ensemble?.local??(stage?age:t))*6.1)
   const peer=social?.peerId
   p.relay=p.accent=p.beckon=p.tease=0
-  // Let the two soloists shift their weight without inheriting the group jump.
-  if(ensemble&&(id==='yui'||id==='ziyu')){
+  // Let grounded soloists shift their weight without inheriting the group jump.
+  const honey=ensemble?.group==='honeyz'
+  const local=ensemble?.local??0
+  p.honeySolo=honey?stage:0
+  p.tailSweep=0
+  if(ensemble&&(honey||id==='ziyu')){
     const planted=(ensemble.solo??0)*travel.effectWeight
     p.crouch+=.38*p.lift*planted
     p.lift*=1-planted
@@ -102,12 +112,28 @@ export function perform(id,p,t,state){
     p.nod+=.17*peek
     p.tilt-=.21*peek
     p.crouch+=.043*peek
-    p.accent=peek
+    p.accent=Math.max(peek,stage)
+    if(honey){
+      const coil=Math.sin(local*7.4)*stage
+      p.twist+=.26*coil
+      p.crouch+=.082*stage
+      p.roll-=.12*coil
+      p.nod+=.18*stage
+      p.tailSweep=rise(local,.86,1.46)*(ensemble.solo??0)*travel.effectWeight
+    }
     p.grin+=echo*.92
     if(peer==='aya')p.roll+=.12*beat*echo
   }else if(id==='churros'){
     p.accent=Math.max(moment,stage*(.63+.34*beat))
-    p.lift+=.042*p.accent
+    if(honey){
+      p.phrase=rise(local,.77,1.48)
+      p.accent=stage
+      p.wink=Math.max(0,p.wink-stage*p.phrase)
+      p.sway+=stage*(.078-.17*p.phrase)
+      p.twist-=.34*p.phrase*stage
+      p.look+=stage*(-p.phrase-p.look)
+      p.crouch+=.057*stage*Math.sin(local*4)**2
+    }else p.lift+=.042*p.accent
     p.tilt+=.09*beat*stage
     p.wink=Math.max(p.wink,echo*windowAt(social?.age??0,1.96,2.79))
   }else if(id==='aya'){
@@ -117,10 +143,21 @@ export function perform(id,p,t,state){
     p.nod-=.115*p.sing
     p.tilt+=.094*Math.sin(u*2.3)*(moment+p.sing)
     p.accent=Math.max(p.sing,.63*moment)
+    if(honey){
+      p.phrase=rise(local,1,1.62)
+      p.nod+=stage*(.19-.27*rise(local,.3,1))
+      p.look*=1-stage
+      p.twist+=.13*p.phrase*stage
+    }
   }else if(id==='ohwayo'){
     p.smile+=.76*stage
     p.sing=stage
-    p.laugh*=1-stage
+    if(honey){
+      p.phrase=rise(local,.28,1.04)
+      p.nod+=.31*stage*rise(local,1.19,1.67)
+      p.look*=1-stage
+    }
+    p.laugh=honey?Math.max(0,p.laugh-.92*stage):p.laugh*(1-stage)
     p.nod-=.123*stage
     p.roll+=.076*stage*beat
     p.accent=Math.max(stage,echo*.8,moment*.42)
@@ -135,6 +172,7 @@ export function perform(id,p,t,state){
       p.sway-=.071*beat*dance
       p.twist+=.2*beat*dance
       p.crouch+=.054*(1-beat*beat)*dance
+      p.look*=1-(ensemble.solo??0)*travel.effectWeight
       p.wink=Math.max(p.wink,p.signature*travel.effectWeight)
     }else p.lift+=.063*Math.abs(beat)*dance
     p.accent=dance
@@ -220,6 +258,30 @@ export function accentArms(id,{sign:s,arm,elbow,wrist},p){
   if(id==='ziyu'){
     if(s>0)to(-.71-.31*p.phrase,1.22-.78*p.phrase,-.68-.87*p.phrase,-.62*p.phrase,.27)
     else to(-.36,.42+.43*p.phrase,-.5,-.18,.14)
+  }
+  if(p.honeySolo){
+    const u=p.phrase
+    if(id==='churros'){
+      // The next performer, Aya, is in the adjacent negative-X slot.
+      if(s<0){
+        to(-.31-.25*u,.89+.38*u,-.86+.52*u,-1.91+2.09*u,-.22+.48*u)
+        wrist.rotation.x+=w*(-.81*u-wrist.rotation.x)
+      }else {
+        to(.39-.73*u,2.05-1.35*u,-.38-.38*u,.77-1.93*u,.35*p.pulse*(1-u))
+      }
+      return
+    }
+    if(id==='aya'){
+      const open=s>0?u:0
+      to(-.97+.21*open,.23+.75*open,-1.16+.53*open,-1.18+1.53*open,.17)
+      wrist.rotation.x+=w*(-.64*open-wrist.rotation.x)
+      return
+    }
+    if(id==='ohwayo'){
+      to(-.92+.62*u,.58+.84*u,-.86+.56*u,-.28+.49*u,.19)
+      wrist.rotation.x+=w*(-.54*u-wrist.rotation.x)
+      return
+    }
   }
   if(id==='ddddragon')to(-.8,.32,-1.15,-.61,-.22)
   if(id==='churros'&&s>0)to(-.71,1.2,-.7,.68,.44*p.pulse)

@@ -67,11 +67,12 @@ export function movement(kind,home,label,action,pace){
     else if(kind==='churros'){
       reach(w, .39,2.05,-.38,.77,-.12,.37*Math.sin(t*10))
       arm.position.z+=.122*w
-      arm.scale.y+=.39*w
+      arm.scale.y+=.39*w-.29*(p.honeySolo??0)*(p.phrase??0)
     }else if(kind==='ohwayo'){
       reach(w,-.49,.91,-.62,1.22+.12*p.beat,-.64,-.42)
-      arm.position.z+=.115*w
-      arm.scale.y+=.14*w
+      const present=Math.max(0,w-(p.honeySolo??0))
+      arm.position.z+=.115*present
+      arm.scale.y+=.14*present
     }else{
       reach(w,-1.39,.46,-1.35,-.36,-.25,.19)
       arm.position.z+=.054*w

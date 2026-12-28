@@ -110,3 +110,41 @@ function play(fps,offset,tap=false){
 for(const fps of [30,60])for(const offset of [0,.007])
   test(`all casts blend through solo and encore at ${fps} fps + ${offset}s`,()=>play(fps,offset))
 test('a tap during each solo smoothly hands control back to the ensemble',()=>play(60,0,true))
+
+test('Honeyz pass the lead, separate vocal phrases and release the claws ahead of the tail',()=>{
+  const d=stage()
+  d.step(4)
+  const event=d.current
+  for(const p of event.cast)delete p.state.pause
+  const sample=(age,id)=>{
+    const t=event.start+age
+    d.step(t)
+    d.render()
+    const person=event.cast.find(p=>p.id===id)
+    person.actor.update(t,person.state)
+    const [left,right]=[-1,1].map(s=>{
+      const v=new Vector3()
+      person.actor.palm(s,v)
+      return v
+    })
+    return {...person.pose,left,right}
+  }
+  const wave=sample(3.5,'churros'),pass=sample(4.6,'churros')
+  assert.ok(wave.right.y>wave.left.y+.35&&wave.wink>.9)
+  assert.ok(pass.left.x<-.55&&pass.look<-.9&&pass.sway<wave.sway)
+  const fold=sample(5.4,'aya'),open=sample(6.62,'aya')
+  assert.ok(fold.right.distanceTo(fold.left)<.22&&open.nod<fold.nod-.15)
+  assert.ok(open.right.x>.45&&Math.abs(open.left.x)<.15)
+  const belt=sample(8.1,'ohwayo'),close=sample(8.63,'ohwayo')
+  assert.ok(belt.right.x-belt.left.x>1.1&&close.nod>belt.nod+.24)
+  assert.ok(belt.laugh===0&&close.laugh===0&&belt.sing>.99)
+  const coil=sample(9.4,'ddddragon'),claws=sample(10.12,'ddddragon')
+  assert.ok(coil.claw===0&&claws.claw>.95)
+  assert.ok(claws.left.y>coil.left.y+.15&&claws.right.y>coil.right.y+.15)
+  const lag=sample(10.75,'ddddragon')
+  assert.ok(lag.claw===0&&lag.tailSweep>.7)
+  assert.equal(sample(11.05,'ddddragon').tailSweep,0)
+  const first=sample(11.4,'yui'),second=sample(12.02,'yui'),cheek=sample(12.6,'yui')
+  assert.ok(first.right.y>first.left.y+.3&&second.left.y>second.right.y+.3)
+  assert.ok(cheek.wink>.95&&cheek.right.y<1.4)
+})

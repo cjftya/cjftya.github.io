@@ -5,7 +5,7 @@ import {stops} from './routes.js'
 import {createMind} from './autonomy.js'
 
 const profiles={
-  ddddragon:{color:'#ffb26c',hello:'roar',reply:'surprise',verb:'공룡 흉내',favorites:['stage','camp','fountain','bamboo']},
+  ddddragon:{performance:{finish:1.33,release:1.35},color:'#ffb26c',hello:'roar',reply:'surprise',verb:'공룡 흉내',favorites:['stage','camp','fountain','bamboo']},
   aya:{color:'#daafff',hello:'fold',reply:'fold',verb:'두 손 모아 인사',favorites:['market','flowers','tea','chapel']},
   churros:{color:'#ff92b7',hello:'wink',reply:'wink',verb:'윙크 인사',favorites:['stage','cafe','dance','sled'],lead:true},
   ohwayo:{color:'#d2ccd9',hello:'present',reply:'present',verb:'손 내밀며 웃기',favorites:['stage','piano','library','chart']},

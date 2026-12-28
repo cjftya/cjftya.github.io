@@ -52,6 +52,6 @@ export function dinosaurTail({group,sweep},tail,{leaf,gold}){
     const beat=t*2.65+.55*Math.sin(1.8*t)+.64*p.step
     const amplitude=(.84+.18*p.raise+.14*p.laugh)*(1-.48*p.facing)
     joint.rotation.x=.042*Math.sin(beat*2)+.11*p.claw+.04*Math.abs(p.swing)
-    bend(beat,amplitude)
+    bend(beat,amplitude,0,.53*(p.tailSweep??0))
   }
 }
