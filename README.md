@@ -62,7 +62,8 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 5개 프�
 | --- | --- | --- |
 | `crystal` | Veyra View, Virus Sim | 자수정 군집과 청록색 결정 |
 | `forest` | Jelly Oasis, Storage Tracking Android | 얕은 물과 모래 해안, 설산과 침엽수 |
-| `ice` | Jelly Markdown, Jelly Xmas | 바다 위에 갈라진 얼음판 |
+| `ice` | Jelly Markdown | 바다 위에 갈라진 얼음판 |
+| `xmas` | Jelly Xmas | 눈 덮인 세 그룹의 마을, 북극 트리, 얼음 호수와 등불 |
 | `blossom` | Rainbow | 벚꽃나무와 흩어진 꽃잎 |
 | `lava` | Jelly Tracer | 용암 수로와 화산 분화구 |
 | `mushroom` | Jelly Sim V1 | 물방울무늬 버섯 군락 |
@@ -169,6 +170,7 @@ Garden은 GitHub 버튼만 표시합니다. 기존 웹 프로젝트의 원본 �
 ## Jelly Xmas
 
 `/projects/jelly-xmas/`에서 14명의 SD 캐릭터가 생활하는 겨울 마을을 관찰할 수 있어요. 비공식 비상업적 팬 프로젝트예요.
+행성에는 세 그룹을 표현한 광장과 5·5·4개의 등불, 겨울 마을 지붕, 공통 크리스마스 트리를 하나의 저폴리곤 지형 메시로 배치해요. 골드·라벤더·민트 장식은 캐릭터 의상 시안을 참고한 창작 모티프예요. 별도 실시간 조명 없이 창문과 장식의 발광을 표면 셰이더에서 처리해요.
 원본 코드는 [apps/jelly-xmas](apps/jelly-xmas/README.md)에 있고, 별도의 Three.js 버전을 사용해요.
 
 ```bash

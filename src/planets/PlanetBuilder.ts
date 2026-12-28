@@ -143,6 +143,13 @@ const surfaceEffects: Partial<Record<ThemeId, string>> = {
   lava: `
     float heat=.32+.22*sin(uSurfaceTime*1.15+dot(diffuseColor.rgb,vec3(0.,2.,1.)));
     totalEmissiveRadiance += diffuseColor.rgb*heat*smoothstep(.28,.9,diffuseColor.r);`,
+  xmas: `
+    // Only warm, saturated window panes and ornaments emit light.
+    float lamp=smoothstep(.57,.89,diffuseColor.r)
+      *smoothstep(.23,.53,diffuseColor.g)
+      *(1.-smoothstep(.23,.55,diffuseColor.b));
+    float shimmer=.78+.13*sin(uSurfaceTime*.9+dot(normal,vec3(5.,8.,6.)));
+    totalEmissiveRadiance+=vec3(1.,.64,.22)*lamp*shimmer;`,
   ice: `
     vec3 reflection=normalize(vec3(.54*sin(uSurfaceTime*.48),.4,.9));
     float glint=pow(max(0.,dot(normal,reflection)),48.);

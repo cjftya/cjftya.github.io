@@ -2,6 +2,7 @@ export const planetThemes = [
   'crystal',
   'forest',
   'ice',
+  'xmas',
   'blossom',
   'lava',
   'mushroom',

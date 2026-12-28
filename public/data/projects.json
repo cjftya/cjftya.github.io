@@ -886,7 +886,7 @@
         ]
       },
       "planet": {
-        "theme": "ice",
+        "theme": "xmas",
         "seed": 3615,
         "orbit": {
           "radius": 19.2,
@@ -905,12 +905,12 @@
           "frequency": 3.2
         },
         "surface": {
-          "baseColor": "#b5b7f3"
+          "baseColor": "#c5b8ee"
         },
         "ring": {
           "enabled": true,
-          "color": "#e0e7ff",
-          "width": 0.15,
+          "color": "#ffdfab",
+          "width": 0.16,
           "tilt": 21
         }
       }

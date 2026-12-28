@@ -125,6 +125,7 @@ describe('public/data/projects.json', () => {
       collection.projects.find((project) => project.id === 'jelly-xmas'),
     ).toMatchObject({
       galaxyId: 'pages-archive',
+      planet: { theme: 'xmas' },
       links: {
         github: 'https://github.com/cjftya/cjftya.github.io/tree/master/apps/jelly-xmas',
         page: '/projects/jelly-xmas/',

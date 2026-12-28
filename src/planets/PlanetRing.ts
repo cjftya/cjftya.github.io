@@ -23,6 +23,7 @@ interface Style {
 const styles: Partial<Record<ThemeId, Style>> = {
   crystal: { tint: '#a274ff', stretch: 2.3, speed: 0.13 },
   ice: { tint: '#58dbff', stretch: 1.65, speed: 0.09 },
+  xmas: { tint: '#b4a6ee', stretch: 1.35, speed: 0.075, wave: 0.022 },
   lava: { tint: '#ff5826', stretch: 1.1, speed: 0.17, rocky: true },
   desert: { tint: '#ffb75c', stretch: 1.35, speed: 0.11, rocky: true },
   storage: { tint: '#51e6c2', stretch: 1.85, speed: 0.1 },

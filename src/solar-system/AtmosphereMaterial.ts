@@ -5,6 +5,7 @@ const atmosphereColors = {
   crystal: '#ba92ff',
   forest: '#68ffca',
   ice: '#79dcff',
+  xmas: '#bdadff',
   blossom: '#ff9dc5',
   lava: '#ff782b',
   desert: '#ffc45a',

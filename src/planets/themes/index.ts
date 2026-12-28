@@ -3,6 +3,7 @@ import { Relief, type PlanetTheme } from './Relief';
 import { crystal } from './crystal';
 import { forest } from './forest';
 import { ice } from './ice';
+import { xmas } from './xmas';
 import { blossom } from './blossom';
 import { lava } from './lava';
 import { mushroom } from './mushroom';
@@ -16,6 +17,7 @@ const themes = {
   crystal,
   forest,
   ice,
+  xmas,
   blossom,
   lava,
   mushroom,
