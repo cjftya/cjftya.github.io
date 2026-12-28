@@ -27,7 +27,7 @@ export function createActivityEffects({world,group,box,ball,pool,combinePet}){
   scatter('dance',7,'#ffabbf',0,.89,-21.46,'petal')
   scatter('bamboo',5,'#a9de72',-5.54,.86,-23.64,'leaf')
   const ripple=pool(14.13,.86,-1.78,.91,0x88faff,0,true)
-  const marker=ball(world,'#f45d67',20.77,1.703,1.65,.064)
+  const marker=ball(world,'#f45d67',21.36,1.703,1.65,.064)
   const lens=pool(-5.36,.623,-26.34,1.24,0x8cb6ff,0,true)
   return function update(active){
     const power=id=>active.get(id)?.effectWeight??0
@@ -49,7 +49,7 @@ export function createActivityEffects({world,group,box,ball,pool,combinePet}){
     ripple.scale.setScalar(.47+wave)
     ripple.material.opacity=.68*power('pond')*Math.sin(Math.PI*wave)
     marker.visible=power('chart')>.05
-    marker.position.x=20.77+.51*Math.sin(age('chart')*1.67)
+    marker.position.x=21.36+.51*Math.sin(age('chart')*1.67)
     marker.position.z=1.65+.18*Math.cos(age('chart')*3.34)
     lens.material.opacity=power('scope')*(.41+.29*Math.sin(age('scope')*3))
     stage.forEach((m,i)=>{

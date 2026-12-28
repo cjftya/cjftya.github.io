@@ -19,6 +19,6 @@ export function sled({group,land,gold,dark,wood,snow,beam,box,ball,parcel,reside
    box(sled,gold,x,y+w/2,z,w+.012,w+.01,.07)
    for(let k of [-1,1])ball(sled,gold,x+k*.062,y+w+.041,z,.09,.047,.038).rotation.z=k*.43
   }
-  resident(world,-2.87,.55,-16.49,snow,2.49,.82)
-  resident(world,.008,.55,-17.22,0xffc28e,-2.18,.69)
+  resident(world,-3.08,.56,-17.68,snow,2.49,.82,[-.12,-.31,.36])
+  resident(world,-.44,.56,-16.66,0xffc28e,-2.18,.69)
 }

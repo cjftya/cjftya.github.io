@@ -47,7 +47,7 @@ test('no cross-floor visits, interrupted trips or stage diversions',()=>{
 test('three districts have reachable playmates during ordinary simulation',()=>{
   const seats=createReservations(true),team=createCompany(seats)
   for(const [id,d] of characters)team.add(id,createRoutine(id,d.routine,seats,()=>.5),d,{touch(){}})
-  const animals=[pet('rabbit',-19.6,1.05,4.12),pet('jelly',22.96,.6,-3.28),pet('rabbit',2.42,.57,-22.22)]
+  const animals=[pet('rabbit',-19.6,1.05,4.12),pet('jelly',26.93,.59,-2.75),pet('rabbit',2.55,.56,-21.48)]
   const update=createPlaymates(animals),seen=new Set()
   for(let i=0;i<100;i++){
     team.update(.1)
@@ -85,4 +85,38 @@ test('a rabbit interrupted mid-hop returns over several frames',()=>{
   assert.ok(p.base.position.x>1.6&&p.base.position.x<2)
   respond(p,.24)
   assert.deepEqual(p.base.position,p.home)
+})
+
+test('short strolls keep space for a neighbour and a passing resident',()=>{
+  const a=pet('rabbit',0),b=pet('jelly',1.4)
+  a.roam=[.42,0,.25]
+  b.roam=[-.42,0,.25]
+  const update=createPlaymates([a,b])
+  for(let i=0;i<240;i++){
+    update([],i/10,false)
+    respond(a);respond(b)
+    assert.ok(b.base.position.x-a.base.position.x>=.9599)
+  }
+  const visitor=person()
+  visitor.state.position=[.97,0,0]
+  visitor.state.moving=true
+  update([visitor],25.5,false)
+  respond(a)
+  assert.equal(a.base.position.x,0)
+  update([],26,true)
+  assert.equal(a.stroll,null)
+})
+
+test('a greeting starts where the idle hop left off',()=>{
+  const a=pet('rabbit',0),p=person()
+  a.roam=[.3,0,.2]
+  const update=createPlaymates([a])
+  update([],1.1,false)
+  const previous=a.stroll.px
+  p.state.position=[-2,0,0]
+  update([p],1.3,false)
+  assert.equal(a.visit.px,previous)
+  p.state.pet=null
+  update([p],2,false)
+  assert.ok(Math.abs(a.visit.px+.2)<1e-6)
 })

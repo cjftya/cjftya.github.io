@@ -14,18 +14,33 @@ function available(p){
 export function createPlaymates(pets){
   const slots=pets.filter(p=>lines[p.kind]&&p.shade&&!p.route&&!p.floating)
     .map((pet,i)=>({pet,next:1.2+i*.28,lastTap:-10,count:i}))
+  // Short excursions stay inside the surveyed clearing around each home.
+  // Reserve half of the free space between neighbours for each animal.
+  for(const slot of slots){
+    const {pet}=slot,h=pet.home
+    slot.room=.48;slot.close=[]
+    for(const other of pets){
+      if(other===pet||!other.shade||Math.abs(other.home.y-h.y)>.5)continue
+      const gap=Math.hypot(h.x-other.home.x,h.z-other.home.z)
+      if(gap<.96)slot.close.push(other.home)
+      else slot.room=Math.min(slot.room,(gap-.96)*.5)
+    }
+    slot.phase=slot.count*2.37
+  }
   const cooldown=new Map()
   return (people,t,lineup)=>{
     for(const slot of slots){
       const {pet}=slot,h=pet.home
       const tap=pet.touched>slot.lastTap&&t-pet.touched<1
       slot.lastTap=pet.touched
+      const previous=pet.stroll
       pet.visit=null
+      pet.stroll=null
       if(lineup){slot.friend=null;continue}
       if(slot.friend&&(!available(slot.friend)||t-slot.start>=3.35))slot.friend=null
       if(!slot.friend&&(tap||t>=slot.next)){
         slot.next=t+.45
-        let best=2.6
+        let best=pet.roam?.[3]??2.6
         for(const p of people){
           if(!available(p)||p.state.activity?.duration-p.state.age<3.4||p.state.pet||(cooldown.get(p)??0)>t&&!tap)continue
           const [x,y,z]=p.state.position,d=Math.hypot(x-h.x,z-h.z)
@@ -33,6 +48,7 @@ export function createPlaymates(pets){
           best=d;slot.friend=p
         }
         if(slot.friend){
+          slot.from=previous
           slot.start=t
           slot.next=t+13+slot.count%5
           cooldown.set(slot.friend,t+11)
@@ -40,19 +56,37 @@ export function createPlaymates(pets){
         }
       }
       const p=slot.friend
-      if(!p)continue
+      if(!p&&!pet.roam)continue
+      let room=slot.room
+      for(const other of people){
+        const [ox,oy,oz]=other.state.position
+        if(Math.abs(oy-h.y)>.5)continue
+        const square=(ox-h.x)**2+(oz-h.z)**2
+        if(square<2.56)room=Math.min(room,Math.max(0,Math.sqrt(square)-(other===p?1.15:1)))
+      }
+      if(!p){
+        if(pet.departure||t-pet.touched<1)continue
+        const u=(t+slot.phase)%12
+        if(u>=4)continue
+        const [dx,dz]=pet.roam
+        for(const q of slot.close)if((q.x-h.x)*dx+(q.z-h.z)*dz>0)room=0
+        const f=smooth(u/1.1)*smooth((4-u)/1.1)*Math.min(1,room/Math.hypot(dx,dz))
+        pet.stroll={px:h.x+dx*f,pz:h.z+dz*f,age:u,
+          yaw:Math.atan2(dx,dz),w:smooth(u/.5)*smooth((4-u)/.5)*Math.min(1,room/.25)}
+        continue
+      }
       if(p.state.pet){slot.friend=null;continue}
       const s=p.state,[x,,z]=s.position,dx=x-h.x,dz=z-h.z,d=Math.hypot(dx,dz)
       const age=t-slot.start,w=smooth(age/.56)*smooth((3.35-age)/.61)
       const step=smooth(age/.64)*smooth((3.35-age)/.64)
-      // Leave room for both a second slot and passing visitors.
-      let advance=Math.max(0,Math.min(.48,d-1.15))*step
-      for(const other of people){
-        if(other===p)continue
-        const [ox,oy,oz]=other.state.position
-        if(Math.abs(oy-h.y)<.45)advance=Math.min(advance,Math.max(0,Math.hypot(ox-h.x,oz-h.z)-.95))
-      }
-      const px=h.x+advance*dx/Math.max(.01,d),pz=h.z+advance*dz/Math.max(.01,d)
+      for(const q of slot.close)if((q.x-h.x)*dx+(q.z-h.z)*dz>0)room=0
+      const advance=Math.min(room,pet.roam?.[2]??.48)*step
+      // Blend from a half-finished stroll without snapping back to the anchor.
+      const from=slot.from
+      const blend=from?1-smooth(age/.64):0
+      const scale=from?Math.min(1,room/Math.max(.001,Math.hypot(from.px-h.x,from.pz-h.z))):0
+      const px=h.x+advance*dx/Math.max(.01,d)+((from?.px??h.x)-h.x)*blend*scale
+      const pz=h.z+advance*dz/Math.max(.01,d)+((from?.pz??h.z)-h.z)*blend*scale
       const angle=Math.atan2(-dx,-dz)-s.yaw
       s.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*w*.78
       s.weight*=1-w
@@ -67,12 +101,14 @@ export function createPlaymates(pets){
 
 export function respond(p,dt=.4){
   if(!p.shade||p.route||p.floating||!lines[p.kind])return
-  const {base,home,body,visit:v,shade}=p
+  const {base,home,body,shade}=p
+  const v=p.visit??p.stroll
   base.position.copy(home)
   base.rotation.y=p.yaw
   shade.position.set(home.x,home.y+.022,home.z)
   shade.material.opacity=.73
-  if(v)p.departure={...v,elapsed:0}
+  if(p.visit)p.departure={...v,elapsed:0}
+  else if(p.stroll)p.departure=null
   else if(!p.departure)return
   const {age,w,px,pz,yaw}=v??p.departure
   let fade=1

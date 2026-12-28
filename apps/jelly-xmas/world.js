@@ -731,22 +731,23 @@ function waterSprite(p,c){
  glow(p,c,0,.28,0,1.59,.33)
 }
 
-for(let [x,y,z,c,a] of [[-4,.2,5,0xffc28e,.75],[-4.78,1.38,3.54,snow,.71],[-.85,.178,5.4,0xf7dce4,-.68],[2.12,-.16,4.03,0xb990ff,-.3],[3.29,-.12,6.17,0xe88aff,-.3],[-3,.28,1.7,0x55ffee,.6],[3,.33,-.2,0xb8a4ff,-.6],
+for(let [x,y,z,c,a,roam] of [[-4,.15,5,0xffc28e,.75],[-4.62,1.32,3.67,snow,.71],[-.85,.15,5.4,0xf7dce4,-.68],[2.12,-.16,4.03,0xb990ff,-.3],[3.29,-.12,6.17,0xe88aff,-.3],[-3,.28,1.7,0x55ffee,.6],[3,.33,-.2,0xb8a4ff,-.6],
 [-13.76,1.07,4.43,snow,.86],[-12.48,1.03,4.08,0x9cc8ff,-.76],
-[-15.64,3.711,-3.26,0xffc28e,.7],[-12.24,3.72,-2.93,snow,-.32],
-[14.36,.64,-.47,0xffa5dd,-.85],[15.37,.624,-3.08,0x96dfef,-1.03],
-[13.82,2.22,-7.01,snow,.48],[10.33,2.21,-7.36,0xb8a4ff,.47],
-[-1.84,.607,-15.54,snow,2.36],[-5.84,1.34,-14.56,0xffc28e,-2.8],
-[5.19,1.16,-14.31,0xffa5dd,1.7]]) resident(world,x,y,z,c,a)
-function resident(parent,x,y,z,c,a,size=1){
+[-15.83,3.72,-2.73,0xffc28e,.7],[-12.24,3.72,-2.93,snow,-.32],
+[10.59,.59,-1.61,0xffa5dd,-.85,[.24,.18,.32]],[10.36,.59,-3.18,0x96dfef,1.03,[-.22,.12,.18]],
+[13.82,2.22,-7.01,snow,.48],[10.33,2.20,-6.96,0xb8a4ff,.47],
+[-3.7,.56,-16.42,snow,2.36,[-.13,.14,.08,2.85]],[-5.84,1.34,-14.56,0xffc28e,-2.8],
+[5.13,1.15,-13.89,0xffa5dd,1.7]]) resident(world,x,y,z,c,a,1,roam)
+// Optional roam tuple: local trail dx, dz, maximum greeting step and detection range.
+function resident(parent,x,y,z,c,a,size=1,roam=null){
  const kind=c===0xb8a4ff?'deer':c===0xffc28e?'fox':c===0xf7dce4?'stoat':c===snow?'rabbit':'jelly'
  const fox=kind==='fox',deer=kind==='deer',bunny=kind==='rabbit',jelly=kind==='jelly'
  const fur=fox?0xffa065:deer?0xcebcff:bunny?0xfff3ff:0xf7dce4
  const base=group(parent,x,y,z),body=group(base)
  base.scale.setScalar(size);base.rotation.y=a
  const floating=jelly&&y<0
- const route=x===-12.24?[-1.25,1.33,4.5]:x===13.82?[-.75,.88,1.1]:x===10.33?[1.54,.94,1.43]:null
- const pet={body,base,home:base.position.clone(),yaw:a,route,legs:[],kind,jelly,floating}
+ const route=x===-12.24?[-1.25,1.33,4.5]:x===13.82?[-.75,.88,1.1]:x===10.33?[1.54,.54,1.43]:null
+ const pet={body,base,roam,home:base.position.clone(),yaw:a,route,legs:[],kind,jelly,floating}
  pets.push(pet)
  if(parent===world&&!floating)pet.shade=pool(x,y+.022,z,size*(fox?.92:.746),0x321944,.73)
  if(jelly){waterSprite(body,c);return}
@@ -889,7 +890,7 @@ for(let i=0;i<9;i++){
  let m=stone(land,[0x4f4276,0x64548c,0x302c59][i%3],X,h-.18,Z,.84,h+.1,.67)
  m.rotation.set(.22*sin(i),.35*i,.29*cos(i))
 }
-for(const [x,y,z] of [[2.1,2.25,-2.7],[-3.05,.83,2.96],[-6.42,1.82,3.52],[2.68,.37,.82],[-1.12,.41,8.1]]){
+for(const [x,y,z] of [[2.1,2.25,-2.7],[-3.05,.83,2.96],[-6.42,1.82,3.52],[2.68,.37,.82],[1.18,.28,8.1]]){
  for(let j=-1;j<=1;j++){
  const p=[x+j*.26,y+.59-.18*Math.abs(j),z+.1*j]
  beam(land,0xa3acff,[x,y,z],p,.029)
@@ -1034,13 +1035,13 @@ cabin(14.11,.58,2.44,-.9,.89,0x834347,1)
 cabin(11.27,2.18,-9.18,-.05,.96,0x744764,2)
 cabin(-7.1,1.32,-14.43,2.72,.93,0x8d5048,2)
 cabin(5.51,1.14,-15.98,-2.48,.86,0x654550,0)
-stairs(-13.5,-.55,3.7,1.02,13,.193)
+stairs(-13.5,-.98,3.7,1.02,13,.17)
 stairs(12.27,-4.65,2.17,.57,9,.205)
 walk([[-15.06,3.7,-3.63],[-13.5,3.7,-.65],[-13.5,3.7,-2.57],[-11.62,3.7,-2.57],[-10.56,3.7,-2.8]])
 walk([[-13.5,1.02,2.12],[-12.88,1.02,3.09],[-14,1.02,5],[-11.34,1.02,5.41]])
 walk([[12.27,.57,-2.77],[11.14,.57,-2.22],[11.37,.57,.73],[12.85,.57,3.49]])
 walk([[11.21,2.17,-7.48],[12.27,2.17,-4.88],[12.66,2.17,-7.28],[14.79,2.17,-8.32]])
-for(let p of [[-14.45,3.7,-2.1],[-12.6,3.7,-3.49],[-11.7,1.02,4.75],[-14.67,1.02,2.1],[12.95,2.17,-7.85],[11.23,.57,-3.14],[12.31,.57,2.51],[-5.77,1.31,-15.5],[3.59,1.13,-16.43]])lamp(...p)
+for(let p of [[-14.45,3.7,-2.1],[-12.6,3.7,-3.49],[-11.7,1.02,4.75],[-14.88,1.02,2.76],[12.95,2.17,-7.85],[11.23,.57,-3.14],[12.31,.57,2.51],[-5.77,1.31,-15.5],[3.59,1.13,-16.43]])lamp(...p)
 
 function stall(x,y,z,angle,tint,fruit){
  const p=group(land,x,y,z);p.rotation.y=angle
@@ -1212,9 +1213,9 @@ buildAreas({
   terrace, surface, twinkle, glow, hot, rail, land, snow, stone, ball, cone, pine, r, ledge, basin, fall, walk, lamp, garland, wood, resident, world, group, gold, dark, beam, box, parcel, snowman, pool, crystal, crystalLight, interactions
 })
 // Set back from the central paths, one playmate near each group.
-resident(world,-19.6,1.05,4.12,snow,-2.29,.55)
-resident(world,22.96,.6,-3.28,0x72e5f5,-.67,.77)
-resident(world,2.42,.57,-22.22,snow,-1.25,.54)
+resident(world,-19.6,1.05,4.12,snow,-2.29,.55,[.3,-.23,.44])
+resident(world,26.93,.59,-2.75,0x72e5f5,-.67,.77,[-.22,.12,.18])
+resident(world,2.55,.56,-21.48,snow,-1.25,.54,[-.34,.12,.42])
 const playmates=createPlaymates(pets)
 for(const {body} of pets)combinePet(body)
 seed=landscapeSeed

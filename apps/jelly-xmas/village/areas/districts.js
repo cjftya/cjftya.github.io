@@ -22,8 +22,8 @@ export function districts(kit){
     }
     if(w<4){
       lamp(x,y,z+1.99)
-      pine(x-.13,y,z-2.09,2.9)
-      pine(x+Math.sign(x)*1.21,y,z-2.18,1.75)
+      pine(x===16?x-1.95:x-.13,y,z-(x===16?1.46:2.09),2.9)
+      pine(x+(x===16?-1:Math.sign(x))*1.21,y,z-2.18,1.75)
     }
   }
   shops(kit)

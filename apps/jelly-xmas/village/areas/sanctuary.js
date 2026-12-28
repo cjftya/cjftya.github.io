@@ -47,7 +47,7 @@ export function sanctuary({land,group,box,cone,beam,ball,stone,crystal,crystalLi
     }else for(let j=0;j<4;j++)glow(g,'#ffcaff',Math.cos(j*2),.74+j*.22,.02,1.62,.28)
     pool(x,y+.04,z,r*1.72,0x9767ff,.48,true)
   }
-  const desk=group(land,20.77,y,1.65)
+  const desk=group(land,21.36,y,1.65)
   for(const x of [-.83,.83])box(desk,wood,x,.47,0,.13,.94,.61)
   box(desk,wood,0,.96,0,2.16,.14,.85)
   box(desk,0xf1d09a,0,1.05,0,1.55,.052,.73)
