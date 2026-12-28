@@ -55,7 +55,7 @@ export function createRoutine(id,config,seats,random=Math.random){
     Object.assign(state,{moving:true,target,at:null,activity:null,weight:0,age:0,stride:.5})
   }
   function depart(){
-    const all=row!=null?['stage']:mind?.rank(current,visits,seats,friendship?.joy(),friendship?.climate())??choices[current],options=all.filter(s=>s!==previous)
+    const all=row!=null?['stage']:mind?.rank(current,visits,seats,friendship?.joy(),friendship?.climate(),friendship?.drive())??choices[current],options=all.filter(s=>s!==previous)
     const list=options.length?options:all
     // When the last new destination is occupied, approach it via a nearby
     // stop instead of repeatedly booking trips to unrelated districts.

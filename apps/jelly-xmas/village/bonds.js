@@ -1,8 +1,10 @@
+import {socialDrive} from './temperament.js'
 import {stops} from './routes.js'
 import {route} from './navigation.js'
 
 const places=new Map(stops.map(s=>[s.id,s]))
 const memories={
+  circle:['함께한 모임','다 같이 했던 동작 기억나?','응, 이번엔 둘이 맞춰 볼까?'],
   relay:['서로 배운 포즈','저번에 배운 포즈 기억나?','응, 거울 보고 연습했어!'],
   outing:['둘이 다녀온 나들이','우리 같이 갔던 곳 기억나?','응! 다음엔 내가 길을 안내할게.'],
   photo:['단체 사진','우리 사진 봤어?','응, 다들 활짝 웃더라!'],
@@ -45,15 +47,16 @@ export function createBonds(people,seats,storage){
   function remember(a,b,mode,now,save=true){
     const old=get(a,b)
     const place=a.base.at===b.base.at?a.base.at:null
-    const gain={relay:18,outing:17,photo:6,walk:12,greet:10,prank:16,chat:14,duet:18}[mode]
+    const gain={circle:7,relay:18,outing:17,photo:6,walk:12,greet:10,prank:16,chat:14,duet:18}[mode]
     links.set(pair(a,b),{score:Math.min(100,(old?.score??0)+gain),count:(old?.count??0)+1,
       mode,place,last:now,order:++serial,past:history(old).slice(0,2)})
+    if(mode!=='photo')a.lastCompany=b.lastCompany=now
     for(const p of [a,b])p.cheerUntil=now+(playful.has(p.id)?48:34)
     if(save)persist()
   }
-  function photo(cast,now){
+  function groupMemory(cast,now,mode='circle'){
     for(let i=0;i<cast.length;i++)for(let j=i+1;j<cast.length;j++)
-      remember(cast[i],cast[j],'photo',now,false)
+      remember(cast[i],cast[j],mode,now,false)
     persist()
   }
   function persist(){
@@ -88,6 +91,7 @@ export function createBonds(people,seats,storage){
   function suggest(p,from,now){
     if(p.invited||p.date||now<(p.nextVisit??0)||now<20)return
     const {joy,tired}=mood(p,now)
+    const drive=socialDrive(p,now)
     if(tired>.6)return
     let best
     for(const q of people){
@@ -106,7 +110,7 @@ export function createBonds(people,seats,storage){
       const bonus=explore?29:m?.score>=55?12:0
       const shared=p.design.profile.favorites.filter(id=>q.design.profile.favorites.includes(id)).length
       const preference=m?Math.min(8,shared*2+Math.log2(m.count+1)):0
-      const score=preference+bonus+(m?25+m.score*.55:14)+(cross?8:0)+joy*8+
+      const score=drive*8+preference+bonus+(m?25+m.score*.55:14)+(cross?8:0)+joy*8+
         (p.design.profile.favorites.includes(to)?9:0)-Math.abs(eta-remaining)-tired*12
       if(score>(gentle.has(p.id)?17:10)&&(!best||score>best.score))best={to,peer:q,score}
     }
@@ -156,8 +160,8 @@ export function createBonds(people,seats,storage){
     const summary=e=>[e.name,places.get(e.place)?.name,memories[e.mode][0]].filter(Boolean).join(' · ')
     const level=close?.score>=55?'단짝':close?.score>=25?'친한 친구':'알아가는 중'
     const others=friends.slice(1,3).map(q=>q.name+' '+q.score).join(' · ')
-    return {...mood(p,now),wish:p.plan.wish,previous:previous&&summary(previous),count:close?.count,level,others,friend:close?.name,score:close?.score,
+    return {...mood(p,now),wish:socialDrive(p,now)>.7?'친구를 만나고 싶어요':p.plan.wish,previous:previous&&summary(previous),count:close?.count,level,others,friend:close?.name,score:close?.score,
       memory:last?summary(last):'아직 함께한 추억이 없어요'}
   }
-  return {get,remember,outing,photo,mood,recall,release,suggest,book,describe}
+  return {get,remember,outing,groupMemory,photo:(cast,now)=>groupMemory(cast,now,'photo'),mood,recall,release,suggest,book,describe}
 }

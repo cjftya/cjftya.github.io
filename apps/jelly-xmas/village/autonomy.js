@@ -91,7 +91,7 @@ export function createMind(id,profile,home,random){
     if(moment?.motion==='warm'||moment?.motion==='nap')fatigue=clamp(fatigue-.18)
     return {...activity,duration:duration+(moment?4:0),moment}
   }
-  function rank(from,visits,seats,joy=0,climate){
+  function rank(from,visits,seats,joy=0,climate,drive=0){
     if(ranking)return ranking
     const candidates=[]
     for(const stop of stops){
@@ -116,7 +116,10 @@ export function createMind(id,profile,home,random){
       const remote=count>0&&count===stop.slots.length-1&&distance(from,dest)>18?38:0
       // A good encounter encourages play. After a long walk keep rest a priority.
       const mood=joy*(1-fatigue)*(type==='show'||type==='play'?15:0)
-      const score=weatherScore(climate,dest)+mood+stageDue-remote+novelty+affinity+relief+continuation-cost+random()*18
+      // A resident seeking company prefers occupied, reachable venues.
+      // After socialising a quiet, empty stop gets a small bonus instead.
+      const company=count&&count<stop.slots.length?drive*14:!count&&type==='rest'?Math.max(0,-drive)*10:0
+      const score=company+weatherScore(climate,dest)+mood+stageDue-remote+novelty+affinity+relief+continuation-cost+random()*18
       candidates.push({id:dest,score})
     }
     ranking=candidates.sort((a,b)=>b.score-a.score).map(c=>c.id)

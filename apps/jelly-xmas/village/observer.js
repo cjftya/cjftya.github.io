@@ -24,7 +24,7 @@ export function frameShot(view,s,ratio){
   if(s.companion||s.social){
     const [x,,z]=(s.social??s.companion).other
     const dx=x-s.position[0],dz=z-s.position[2]
-    const span=Math.hypot(dx,dz)
+    const span=s.social?.radius?2*s.social.radius:Math.hypot(dx,dz)
     c[5]=Math.min(c[5],16*ratio/(span+2.3))
     if(s.companion){
       const side=Math.atan2(dx,dz)+Math.PI/2

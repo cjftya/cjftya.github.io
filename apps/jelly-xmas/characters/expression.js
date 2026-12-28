@@ -23,8 +23,9 @@ export function perform(id,p,t,state){
   const accent=ensemble?(ensemble.accent??ensemble.solo??0):windowAt(age,1.55,8.9)
   const stage=travel?.at==='stage'?travel.effectWeight*accent:0
   const rest=ensemble||p.life||travel?.moving||travel?.steps&&!travel.at?0:(1-p.walk)*(1-(travel?.effectWeight??0))*free
-  const moment=social?windowAt(social.age,.02,.76):rest*windowAt(cycle,1.1,3.17)
-  const echo=social?windowAt(social.age,1.78,3.28)*(social.activity ? .4 : 1):0
+  const circle=social?.mode==='circle'
+  const moment=circle?0:social?windowAt(social.age,.02,.76):rest*windowAt(cycle,1.1,3.17)
+  const echo=circle?0:social?windowAt(social.age,1.78,3.28)*(social.activity ? .4 : 1):0
   const breath=Math.sin(2.35*u)
   p.breath=.009*breath*(1-p.walk)
   p.nod+=.012*breath
@@ -266,17 +267,19 @@ export function perform(id,p,t,state){
   p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
   if(social){
     const {age,role,mode,speaking}=social
-    if(social.activity){
+    if(social.activity||social.reply){
       // One clock, alternating leads and a shared finish inside the 4.3 s meeting.
-      const first=role?2.02:.42
-      const lead=rise(age,first,first+.32)*(1-rise(age,first+.88,first+1.23))
-      const together=rise(age,3.02,3.45)*(1-rise(age,3.84,4.26))
+      const local=circle?social.local:age-(role?2.02:.42)
+      const end=circle?social.end:age-3.02
+      const lead=rise(local,0,.32)*(1-rise(local,.88,1.23))
+      const together=circle?rise(end,0,.44)*(1-rise(end,1.36,1.85)):
+        social.activity?rise(end,0,.43)*(1-rise(end,.82,1.24)):0
       const w=p.gameWeight=lead+(1-lead)*together
-      p.game=social.activity
-      p.gameSide=role?-1:1
-      p.gameOpen=rise(age,first+.43,first+.91)*(1-rise(age,first+.97,first+1.23))+
-        rise(age,3.31,3.75)
+      p.game=social.activity??social.reply
+      p.gameSide=role%2?-1:1
+      p.gameOpen=rise(local,.43,.91)*(1-rise(local,.97,1.23))+rise(end,.29,.73)
       p.smile+=.38*w
+      if(circle||social.reply)personalReply(id,p,lead,local)
       if(p.game==='warm'||p.game==='beat')p.laugh+=.65*together
       switch(p.game){
         case 'mirror':
@@ -306,6 +309,11 @@ export function perform(id,p,t,state){
           break
       }
     }
+    if(social.close&&!social.trick&&['chat','greet'].includes(mode)){
+      const answer=windowAt(age,role?.75:2.33,role?1.6:3.19)
+      p.smile+=.28*answer
+      p.tilt+=(role?1:-1)*.12*answer
+    }
     if(mode==='relay'){
       p.relay=windowAt(age,4.05,5.84)
       p.roll+=.16*p.relay*beat
@@ -320,7 +328,7 @@ export function perform(id,p,t,state){
     if(speaking){
       p.vowel=Math.round(1.4+1.35*Math.sin(19*age))
       p.tilt+=.055*Math.sin(age*6)
-    }else if(age<3.75){
+    }else if(circle||age<3.75){
       p.nod+=.12*Math.sin(age*7)**2
     }
     // Counter the camera-facing head turn on both sides of the pair.
@@ -373,6 +381,28 @@ export function perform(id,p,t,state){
     p.tilt+=strength*joy*.047*breath
   }
   p.pulse=beat
+}
+// Body accents sit on top of the common hand trajectory. They fade before
+// the group pose so everyone can still land the final beat together.
+function personalReply(id,p,w,t){
+  if(!w)return
+  const beat=Math.sin(t*7.2)
+  switch(id){
+    case 'ddddragon':p.tailSweep=w;p.crouch+=.04*w;p.nod-=.15*w;break
+    case 'aya':p.soft=Math.max(p.soft??0,w);p.nod+=.16*w;break
+    case 'churros':p.roll+=.16*w;p.sway+=.07*w;break
+    case 'ohwayo':p.laugh+=.78*w;p.nod-=.15*w;break
+    case 'yui':p.pout=w*(1-rise(t,.45,.8));p.tilt+=.13*beat*w;break
+    case 'popo':p.wink=Math.max(p.wink??0,w);p.twist+=.23*w;break
+    case 'hasiyo':p.tilt-=.19*w;p.brow+=.25*w;break
+    case 'mone':p.blink*=1-w;p.roll+=.09*w;break
+    case 'rose':p.twist-=.16*beat*w;p.keysBeat=beat*w;break
+    case 'siho':p.nod+=.14*w;p.tilt-=.12*w;break
+    case 'youngyoung':p.nod+=.22*w;p.crouch+=.04*w;break
+    case 'kaya':p.look+=.4*beat*w;p.smile+=.2*w;break
+    case 'ziyu':p.crouch+=.05*w*beat*beat;p.grin+=.7*w;break
+    case 'chaerin':p.roll-=.14*w;p.sway+=.07*w*beat;break
+  }
 }
 function blendArm(s,arm,elbow,wrist,w){
   return function to(x,z,b,inside,hand){

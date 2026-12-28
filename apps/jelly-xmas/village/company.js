@@ -1,3 +1,5 @@
+import {temperament,socialDrive} from './temperament.js'
+import {gathering,groupCue} from './gathering.js'
 import {pairPlay} from './pairPlay.js'
 import {createBonds} from './bonds.js'
 import {festival} from './festival.js'
@@ -12,14 +14,15 @@ export function createCompany(seats,storage){
   const people=[],meetings=new Set(),walks=new Set()
   const bonds=seats&&createBonds(people,seats,storage)
   const events=seats&&festival(people,seats,(cast,t)=>bonds.photo(cast,t))
-  let now=0,climate
+  let now=0,climate,nextGroup=3.05,round=0
   function add(id,plan,design,actor){
-    const person={id,plan,design,actor,base:plan.state,position:plan.state.position.slice(),
+    const person={id,style:temperament(id),plan,design,actor,base:plan.state,position:plan.state.position.slice(),
       yaw:plan.state.yaw,ready:design.profile?3.05:1.15,meeting:null,pace:1,offset:[0,0],near:new Set()}
     people.push(person)
     if(bonds&&design.profile)plan.connect({
       climate:()=>climate,
       joy:()=>bonds.mood(person,now).joy,
+      drive:()=>socialDrive(person,now),
       suggest:from=>bonds.suggest(person,from,now),
       book:peer=>bonds.book(person,peer,now),
       wait:()=>!!person.date
@@ -34,6 +37,12 @@ export function createCompany(seats,storage){
     p.actor.touch(t)
   }
   function finish(m){
+    if(m.members){
+      if(now-m.start>=m.duration)bonds.groupMemory(m.members,now)
+      for(const p of m.members){p.meeting=null;p.ready=now+18}
+      meetings.delete(m)
+      return
+    }
     if(bonds&&now-m.start>=m.duration){
       const [a,b]=m.pair
       bonds.remember(a,b,m.mode,now)
@@ -73,7 +82,7 @@ export function createCompany(seats,storage){
     const call=events&&(events.calledSoon(a,now+4.3)||events.calledSoon(b,now+4.3))
     const play=!call&&!recall&&!scripted&&pairPlay(a,b,greeting,lastPlay.get(key))
     if(play)lastPlay.set(key,play.activity)
-    const m={pair:[a,b],start:now,trick,...(recall??greeting),...play}
+    const m={pair:[a,b],start:now,trick,closeness:memory?.score??0,...(recall??greeting),...play}
     if(key==='hasiyo/popo')lastTrick=trick
     m.duration=m.lines.length>2?6:4.3
     a.near.add(b)
@@ -94,7 +103,18 @@ export function createCompany(seats,storage){
   function step(dt){
     now+=dt
     events?.step(now)
-    for(const m of meetings)if(now-m.start>=m.duration||(m.trick||m.activity)&&m.pair.some(p=>p.invited))finish(m)
+    for(const m of meetings){
+      if(now-m.start>=m.duration||(m.members||m.trick||m.activity)&&(m.members??m.pair).some(p=>p.invited))finish(m)
+    }
+    if(events&&now>=nextGroup){
+      const group=gathering(people,now,events,round)
+      nextGroup=now+(group?32:.5)
+      if(group){
+        round++
+        meetings.add(group)
+        for(const p of group.members)p.meeting=group
+      }
+    }
     for(const p of people){
       p.limit=1
       if(p.date&&(p.invited||now>=p.date.until))bonds.release(p)
@@ -163,7 +183,16 @@ export function createCompany(seats,storage){
       p.offset[0]=p.position[0]-p.base.position[0]
       p.offset[1]=p.position[2]-p.base.position[2]
       let target=p.base.yaw
-      if(p.meeting){
+      if(p.meeting?.members){
+        const m=p.meeting,age=now-m.start
+        const [x,,z]=m.center
+        target=Math.atan2(x-p.position[0],z-p.position[2])
+        if(Math.hypot(x-p.position[0],z-p.position[2])<.45)target=0
+        // Turn in toward the group, then open to the audience for the finale.
+        const inward=angle(m.yaw,target)
+        target=m.yaw+Math.max(-.74,Math.min(.74,inward))*(age>m.duration-1.9?.42:1)
+        if(age>m.duration-.55)target=p.base.yaw
+      }else if(p.meeting){
         const [a,b]=p.meeting.pair,other=a===p?b:a
         const [x,,z]=other.position
         target=Math.atan2(x-p.position[0],z-p.position[2])
@@ -179,8 +208,8 @@ export function createCompany(seats,storage){
     for(const p of people){
       const s=p.base,m=p.meeting
       const age=m?now-m.start:0
-      const role=m?.pair[0]===p?0:1
-      const social=m?cue(m,role,age):null
+      const role=m?.pair?.[0]===p?0:1
+      const social=m?.members?groupCue(m,p,age):m?cue(m,role,age):null
       if(social)social.strideWeight=s.amount*p.pace*(1-social.blend)
       const buddy=p.walk?.pair.find(q=>q!==p)
       const companion=buddy&&{peer:buddy.design.name,other:buddy.position,age:now-p.walk.start,
@@ -195,7 +224,7 @@ export function createCompany(seats,storage){
       p.state={...s,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,
         pause:m?null:s.pause,weight:m?0:s.weight,social,companion,mood:bonds?.mood(p,now)}
       const verb={relay:'서로 포즈 배우기',duet:'함께 춤추기',prank:age<2?'장난치기':'놀라서 웃기',chat:'이야기 나누기',greet:'인사 나누기'}
-      p.label=m?social.peer+' · '+(m.label??(age>m.duration-.8?'마주 보고 웃기':verb[m.mode])):
+      p.label=m?.members?m.members.length+'인 모임 · '+m.label:m?social.peer+' · '+(m.label??(age>m.duration-.8?'마주 보고 웃기':verb[m.mode])):
         companion?companion.peer+' · '+(p.walk.target?p.walk.target.name+'까지 함께 걷기':'함께 걷는 중'):p.pace<.5?'앞사람을 기다리는 중':p.plan.label
     }
     for(const p of people)if(p.date)p.label=p.date.peer.design.name+(p.base.moving?' 만나러 가는 중':' 기다리는 중')

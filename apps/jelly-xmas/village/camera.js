@@ -130,7 +130,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
 
   const initial=views.findIndex(view=>location.hash==='#'+view.id)
   if(initial>=0){select(initial);v=goal.slice()}
-  let closeView=views[idx].close?1:0
+  let closeView=views[idx].gathering?.82:views[idx].close?1:0
   function update(ease){
     // Apply target displacement to both ends of the interpolation. Preserve user pan and orbit.
     if(views[idx].id==='duo'){
@@ -173,7 +173,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     const map=views[idx].id==='island'&&!$('planner').hidden&&innerHeight<=460&&ratio>=1.55
     const H=stage?Math.max(5.3,11.5/ratio)*1.54/k:views[idx].lineup?Math.max(3.53,7.32/ratio)*2.22/k:viewHeight(k,ratio)*(map?1.28:1)
     const overview=1-T.MathUtils.smoothstep(k,.4,.91)
-    closeView+=((views[idx].observed?.9:paired?.94:views[idx].close?T.MathUtils.smoothstep(k,3,5):0)-closeView)*ease
+    closeView+=((views[idx].observed?.9:views[idx].gathering?.82:paired?.94:views[idx].close?T.MathUtils.smoothstep(k,3,5):0)-closeView)*ease
     if(closeView>.9999)closeView=1
     if(closeView<.0001)closeView=0
     const distance=watching?watchDistance:25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
@@ -193,7 +193,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     if(index<0)throw new RangeError('Unknown view')
     select(index)
     v=goal.slice()
-    closeView=views[idx].close?1:0
+    closeView=views[idx].gathering?.82:views[idx].close?1:0
     begin()
   }
   return {update,focus,get lineup(){return views[idx].lineup},get current(){return views[idx].id},initialId:views[idx].id}

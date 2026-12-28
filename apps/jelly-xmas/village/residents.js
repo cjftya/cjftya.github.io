@@ -73,7 +73,7 @@ export function placeResidents(kit,placements,interactions,registry=characters){
         const {view,offset}=routines.get(walker.id)
         return {id:walker.id,name:view.name,position:walker.position,height:offset*2,line:walker.state.companion.line}
       }
-      const speaker=person?.meeting?.pair.find(p=>p.state?.social?.speaking)
+      const speaker=(person?.meeting?.members??person?.meeting?.pair)?.find(p=>p.state?.social?.speaking)
       if(!speaker)return
       const {view,offset}=routines.get(speaker.id)
       return {id:speaker.id,name:view.name,position:speaker.position,height:offset*2,line:speaker.state.social.line}
@@ -141,8 +141,9 @@ export function placeResidents(kit,placements,interactions,registry=characters){
           view.camera[4]=.27
         }
         view.observed=false
+        view.gathering=!!state.social?.radius
         view.paired=!!(state.social&&registry.get(id).profile)
-        if(state.social?.role===0)meetings.push(state)
+        if(state.social?.role===0&&!state.social.radius)meetings.push(state)
         if(state.pet){
           view.paired=true
           const {px,pz,w}=state.pet
@@ -159,7 +160,13 @@ export function placeResidents(kit,placements,interactions,registry=characters){
           view.camera[2]+=(oz-z)*.5*blend
           view.camera[5]=zoom+(Math.min(3.55,zoom)-zoom)*blend
         }
-        if(view.paired&&state.social){
+        if(state.social?.radius){
+          const {other,radius,blend}=state.social
+          for(let j=0;j<3;j++)view.camera[j]+=(other[j]-state.position[j])*blend
+          view.camera[3]=state.social.yaw
+          view.camera[4]=.67
+          view.camera[5]=Math.min(zoom,17/(radius*2+2.1))
+        }else if(view.paired&&state.social){
           const [ox,oy,oz]=state.social.other
           const angle=Math.atan2(ox-x,oz-z)
           // Prefer the open side of the shop row, away from the trees.
