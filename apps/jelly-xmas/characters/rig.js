@@ -139,13 +139,11 @@ export function createActor(kit,design,spawn) {
     const sway=travel?pose.sway:0,twist=travel?pose.twist:0
     torso.position.x=sway
     torso.position.y=fit.torsoOffset+(pose.breath??0)
-    torso.rotation.y=twist
-    torso.rotation.z=.021*pose.swing+pose.roll+.5*sway
-    socket.rotation.set(.036*Math.sin(2*t)+pose.nod,pose.scan+.27*twist-(.31+.42*raise+.32*wave)*turn,.78*tilt+.023*pose.swing)
+    // One Euler update per joint avoids recomputing intermediate quaternions.
     const openAngle=travel?.social?.openAngle??0
-    // Keep the feet facing the partner and open the shoulders toward the audience.
-    torso.rotation.y+=.22*openAngle
-    socket.rotation.y+=.61*openAngle
+    torso.rotation.set(torso.rotation.x,twist+.22*openAngle,.021*pose.swing+pose.roll+.5*sway)
+    socket.rotation.set(.036*Math.sin(2*t)+pose.nod,
+      pose.scan+.27*twist-(.31+.42*raise+.32*wave)*turn+.61*openAngle,.78*tilt+.023*pose.swing)
     // Transform the collar centre into body space, without inheriting nonuniform scaling.
     socket.position.set(0,.855*fit.torsoScale+liftNeck,0).applyQuaternion(torso.quaternion).add(torso.position)
     follow(t,root.rotation.y+socket.rotation.y,pose)
@@ -159,17 +157,13 @@ export function createActor(kit,design,spawn) {
       const bend=Math.acos(Math.min(1,Math.max(-1,
         (down*down+forward*forward-upper*upper-lower*lower)/(2*upper*lower))))
       leg.position.x=s*(.1+pose.spread)
-      leg.rotation.order='YXZ'
-      leg.rotation.z=s<0?-(pose.sideStep??0):0
-      ankle.rotation.z=-leg.rotation.z
-      leg.rotation.y=s*pose.legYaw
-      leg.rotation.x=-Math.atan2(forward,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend))
+      const lean=s<0?-(pose.sideStep??0):0
+      const hip=-Math.atan2(forward,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend))
+      leg.rotation.set(hip,s*pose.legYaw,lean,'YXZ')
       knee.rotation.x=bend
-      ankle.rotation.x=-leg.rotation.x-bend+(travel&&swing?pose.toe:.12*swing)-slope
-      ankle.rotation.y=.09*s
+      ankle.rotation.set(-hip-bend+(travel&&swing?pose.toe:.12*swing)-slope,.09*s,-lean)
       part.arm.position.x=.207*s+sway
       part.elbow.scale.setScalar(1)
-      part.elbow.rotation.y=part.wrist.rotation.y=0
       poseArms(part,pose,t)
       if(design.proportions?.fittedSleeves){
         const shoulder=part.arm.position

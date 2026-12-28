@@ -26,7 +26,7 @@ export function perform(id,p,t,state){
   const breath=Math.sin(2.35*u)
   p.breath=.009*breath*(1-p.walk)
   p.nod+=.012*breath
-  p.look=social?clamp(social.openAngle??0)*.6:free*(windowAt(cycle,.69,2.52)-windowAt(cycle,5.7,6.6))
+  p.look=social?0:free*(windowAt(cycle,.69,2.52)-windowAt(cycle,5.7,6.6))
   if(!social)p.look*=id==='aya'||id==='yui'?-1:1
   // Independent blink clock with an occasional second blink.
   const blinkTime=(t+phase)%(period*3)
@@ -281,9 +281,9 @@ export function perform(id,p,t,state){
     }else if(age<3.75){
       p.nod+=.12*Math.sin(age*7)**2
     }
+    // Counter the camera-facing head turn on both sides of the pair.
+    if(social.openAngle)p.look-=(social.trick?.8:.6)*social.openAngle
     if(social.trick){
-      // Turn the eyes back toward the partner when the camera opens the pair.
-      p.look=-.8*(social.openAngle??0)
       if(role){
         p.settlePalm=rise(age,2.24,2.72)*(1-rise(age,3.12,3.58))
         p.nod+=.17*windowAt(age,2.63,3.24)

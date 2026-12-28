@@ -37,7 +37,9 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const signature=ensemble?.signature??ensemble?.solo??0
     const strength=id=>(showcase===id?1-power:id===ensemble?.intro?signature*(1-power):0)+(action===id?power:0)+(passive===id?play:0)
     const local=power>0||social?age:u-.47
-    p.propWeight=ensemble?.prop===false?(action===ensemble.intro?power:0):1
+    // Replies can borrow a signature gesture without drawing its equipment.
+    const casual=social?.mode==='chat'||social?.mode==='prank'
+    p.propWeight=casual?0:ensemble?.prop===false?(action===ensemble.intro?power:0):1
     const hello=strength('wave')
     p.wave=hello*(1.72+.24*Math.sin(13*local))
     p.laugh=strength('laugh')+joy
@@ -67,17 +69,13 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
 export function poseArms({arm,elbow,wrist,fingers,sign:s},p,t){
   const {laugh,surprise,giggle,step}=p
   const greet=s===1?p.wave:0
-  arm.rotation.order='YXZ'
   arm.position.z=.039*laugh
   arm.scale.set(.72,.88,.75)
   wrist.scale.setScalar(1)
-  arm.rotation.y=-s*.25*laugh
-  arm.rotation.z=s*(.29+.85*greet+.7*surprise-.18*laugh)
-  arm.rotation.x=-.09-s*step-.29*greet-.91*laugh-.58*surprise
-  elbow.rotation.x=-.18-.26*greet-1.61*laugh-.37*surprise
-  elbow.rotation.z=.32*greet-s*.16*laugh
-  wrist.rotation.x=-.25*laugh+.14*giggle
-  wrist.rotation.z=s*.1+greet*.24*Math.sin(13*t)
+  arm.rotation.set(-.09-s*step-.29*greet-.91*laugh-.58*surprise,-s*.25*laugh,
+    s*(.29+.85*greet+.7*surprise-.18*laugh),'YXZ')
+  elbow.rotation.set(-.18-.26*greet-1.61*laugh-.37*surprise,0,.32*greet-s*.16*laugh)
+  wrist.rotation.set(-.25*laugh+.14*giggle,0,s*.1+greet*.24*Math.sin(13*t))
   fingers.rotation.x=.84*laugh
 }
 
