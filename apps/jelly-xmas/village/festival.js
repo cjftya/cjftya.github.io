@@ -1,4 +1,4 @@
-import {soloAt} from './showcase.js'
+import {soloAt,performanceCue} from './showcase.js'
 import {encore,encorePose} from './encore.js'
 import {occupiedHand} from "./facilities.js"
 // A single clock drives dialogue, choreography and lighting, even at low FPS.
@@ -86,7 +86,10 @@ export function festival(people,seats,onPhoto){
         return
       }
       const w=Math.min(1,t*2,(33-t)*2)
-      Object.assign(p.state,{age:t,weight:w,ensemble:{intro:p.design.intro,solo:e.solo?.index===i?e.solo.weight:0,extra:e.extra,group:e.group,index:i,count:e.count,lead:p===e.leader}})
+      const cue=performanceCue(p.design,e.solo?.index===i?e.solo:null)
+      p.state.age=t
+      p.state.weight=w
+      p.state.ensemble={...cue,extra:e.extra,group:e.group,index:i,count:e.count,lead:p===e.leader}
       p.label=e.label
     })
   }
@@ -99,7 +102,11 @@ export function ensemblePose(p,state,design,visitPose){
   const {group,index,count,lead,solo=0}=state.ensemble
   const {age:t,weight:w}=state
   const honey=group==='honeyz',wish=group==='acaxia'
+  // Reverse the ripple at a quiet beat. Fade both sides of the direction
+  // change so no arm snaps from one phase of the wave to another.
   const delay=(t<9?index:count-1-index)*.35
+  const ripple=honey?1:Math.min(1,Math.abs(t-9)/.38)
+  const envelope=w*ripple*Math.min(1,Math.max(0,(19-t)/.38))
   const phase=t-(honey?0:delay)
   const beat=Math.sin(phase*(honey?Math.PI*2:Math.PI))
   const bow=Math.sin(Math.PI*Math.max(0,Math.min(1,(t-16)/2.5)))**2
@@ -112,17 +119,19 @@ export function ensemblePose(p,state,design,visitPose){
   else mode=beat>0?'stars':'stretch'
   const transition=Math.min(1,Math.abs(t-3)*3,Math.abs(t-15)*3)
   const flow=t<3||t>=15||honey?1:wish?Math.min(1,Math.abs(phase-5)*3,Math.abs(phase-10)*3):Math.abs(beat)
-  const strength=(1-solo)*w*(1-bow*.64)*flow*transition
-  if(!solo)design.outingPose?.(p,{...state,age:phase,weight:strength*.44})
+  const strength=(1-solo)*envelope*(1-bow*.64)*flow*transition
+  // A village outing can fall back to an idle gesture at zero weight.
+  // The ensemble already has a signature from patrol and owns the rest.
   visitPose(p,{activity:{motion:mode},age:phase,weight:strength},{lead})
   p.visit.grip=occupiedHand(design)
   p.visit.beat=beat
   p.nod+=w*bow*.53
-  p.smile+=.34*w
+  p.smile+=.34*envelope
   if(t>=3&&t<15){
-    p.roll+=w*beat*(wish?.055:.12)
-    p.tilt-=w*beat*.1
-    if(!wish)p.lift+=w*pulse*.069
+    const groove=envelope*transition
+    p.roll+=groove*beat*(wish?.055:.12)
+    p.tilt-=groove*beat*.1
+    if(!wish)p.lift+=groove*pulse*.069
   }
   if(honey&&t>=15&&t<16.5)p.wink=w
 }

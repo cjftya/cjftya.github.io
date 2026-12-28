@@ -40,7 +40,7 @@ export function movement(kind,home,label,action,pace){
     }
   }
   function gesture(p,strength,t){
-    p.sideStep=p.soft=p.wink=p.pout=p.keys=p.select=p.offer=p.hug=0
+    p.hipHand=p.sideStep=p.soft=p.wink=p.pout=p.keys=p.select=p.offer=p.hug=0
     signature(p,strength(action),t)
     if(kind==='yui'){
       p.hug=strength('hug')

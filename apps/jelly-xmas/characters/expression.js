@@ -13,8 +13,10 @@ export function perform(id,p,t,state){
   const [phase,period,speed]=style,travel=state.travel,social=travel?.social
   const u=t*speed+phase,cycle=u%8.8,age=travel?.age??0
   const free=travel?.showcase?0:clamp((t-state.touched-2.85)*4)
-  const stage=travel?.at==='stage'?travel.effectWeight*windowAt(age,1.55,8.9):0
-  const rest=p.life||travel?.moving||travel?.steps&&!travel.at?0:(1-p.walk)*(1-(travel?.effectWeight??0))*free
+  const ensemble=travel?.ensemble
+  const accent=ensemble?(ensemble.accent??ensemble.solo??0):windowAt(age,1.55,8.9)
+  const stage=travel?.at==='stage'?travel.effectWeight*accent:0
+  const rest=ensemble||p.life||travel?.moving||travel?.steps&&!travel.at?0:(1-p.walk)*(1-(travel?.effectWeight??0))*free
   const moment=social?windowAt(social.age,.02,.76):rest*windowAt(cycle,1.1,3.17)
   const echo=social?windowAt(social.age,1.78,3.28):0
   const breath=Math.sin(2.35*u)
@@ -26,7 +28,7 @@ export function perform(id,p,t,state){
   const blinkTime=(t+phase)%(period*3)
   const lid=x=>clamp((Math.abs(x)-.032)/.105)
   p.blink*=Math.min(lid(blinkTime-period*2-.31),lid(blinkTime-period))
-  const beat=Math.sin((social?.age??(stage?age:t))*6.1)
+  const beat=Math.sin((social?.age??ensemble?.local??(stage?age:t))*6.1)
   const peer=social?.peerId
   p.relay=p.accent=p.beckon=p.tease=0
   p.sing=0

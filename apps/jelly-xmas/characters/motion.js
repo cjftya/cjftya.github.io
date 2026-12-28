@@ -23,15 +23,18 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const social=state.travel?.social
     const offset=social?.mode==='duet'?.48:social?.role?1.72:.36
     const age=social?social.age-offset:time-state.touched
-    const power=ease(age*6)*ease(((social?(social.mode==='duet'?3.4:1.62):2.85)-age)*3)
+    const ensemble=state.travel?.ensemble
+    const power=ease(age*(ensemble?3:6))*ease(((social?(social.mode==='duet'?3.4:1.62):2.85)-age)*3)
+    p.reactionWeight=power
     const action=social?(social.action??'wave'):reactions[state.reaction]
     const joy=social&&reactions.includes('laugh')?ease((social.age-3.04)*4)*ease((4.18-social.age)*3):0
     const play=ease((u-.47)*2.6)*ease((3.1-u)*2.5)*(1-power)
     const passive=state.travel?null:idle[sign>0?0:1]
     const showcase=state.travel?.showcase
-    const ensemble=state.travel?.ensemble
-    const strength=id=>(showcase===id?1-power:id===ensemble?.intro?(ensemble.solo??0)*(1-power):0)+(action===id?power:0)+(passive===id?play:0)
+    const signature=ensemble?.signature??ensemble?.solo??0
+    const strength=id=>(showcase===id?1-power:id===ensemble?.intro?signature*(1-power):0)+(action===id?power:0)+(passive===id?play:0)
     const local=power>0||social?age:u-.47
+    p.propWeight=ensemble?.prop===false?(action===ensemble.intro?power:0):1
     const hello=strength('wave')
     p.wave=hello*(1.72+.24*Math.sin(13*local))
     p.laugh=strength('laugh')+joy
@@ -47,7 +50,7 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     p.blink=1-.95*Math.max(0,1-Math.abs((t%3.7)-3.5)/.105)
     p.brow=.14-.23*hello-.31*p.surprise
     p.smile=.48+.52*(p.laugh+p.surprise+hello)
-    gesture?.(p,strength,local)
+    gesture?.(p,strength,ensemble?.local??local)
     if(social?.mode==='duet'){
       const beat=Math.sin(6.1*social.age)
       const w=ease((social.age-.36)*3)*ease((4.2-social.age)*3)

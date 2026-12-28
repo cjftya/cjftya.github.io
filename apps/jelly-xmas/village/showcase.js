@@ -11,8 +11,19 @@ export function soloAt({cast,leader,group},t){
   const index=cast.indexOf(leader)+(turn%2?-1:1)*Math.ceil(turn/2)
   const u=Math.min(1,local/.35,(span-local)/.35)
   const [title,color,line]=themes[group]
-  return {title,color,line,index,member:cast[index],local,weight:u*u*(3-2*u)}
+  return {title,color,line,index,member:cast[index],local,span,weight:u*u*(3-2*u)}
 }
+// One clock for lights, body, face and props. Profiles may reserve their
+// signature for the end of the slot, or use it without drawing the prop.
+export function performanceCue(design,solo){
+  const {weight=0,local=0,span=0}=solo??{}
+  const {finish,prop=true}=design.profile?.performance??{}
+  const u=finish&&solo?Math.min(1,Math.max(0,(local-span+finish)/.32)):1
+  const reveal=u*u*(3-2*u)
+  return {intro:design.intro,solo:weight,local,signature:weight*reveal,
+    accent:finish?weight*(1-reveal):weight,prop}
+}
+
 export function showLights({world,ball}){
   const stars=Array.from({length:8},()=>ball(world,'#fff5de',0,0,0,.078))
   // The scene shares materials by colour. Only this effect should change tint.

@@ -9,7 +9,7 @@ const profiles={
   aya:{color:'#daafff',hello:'fold',reply:'fold',verb:'두 손 모아 인사',favorites:['market','flowers','tea','chapel']},
   churros:{color:'#ff92b7',hello:'wink',reply:'wink',verb:'윙크 인사',favorites:['stage','cafe','dance','sled'],lead:true},
   ohwayo:{color:'#d2ccd9',hello:'present',reply:'present',verb:'손 내밀며 웃기',favorites:['stage','piano','library','chart']},
-  yui:{color:'#95dcff',hello:'cheek',reply:'hug',verb:'볼 콕',favorites:['stage','ice','pond','scope']}
+  yui:{performance:{finish:.78},color:'#95dcff',hello:'cheek',reply:'hug',verb:'볼 콕',favorites:['stage','ice','pond','scope']}
 }
 const activities={
   camp:['손 녹이기','warm'],cafe:['디저트 건네기','offer'],ice:['아이스크림 고르기','choose'],

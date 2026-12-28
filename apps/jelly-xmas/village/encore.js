@@ -15,7 +15,7 @@ export function encorePose(p,state,design,visitPose,grip){
   const {index:i,extra:e}=state.ensemble
   const {kind,age:t}=e
   const photo=kind==='photo',snow=kind==='snow'
-  const w=clamp(t*4)*clamp(((snow?1.5:4)-t)*4)
+  const w=state.weight*clamp(t*4)*clamp(((snow?1.5:4)-t)*4)
   const mode=photo?['stars','choose','stretch'][i%3]:snow?(i===e.from?'offer':'peek'):'dance'
   visitPose(p,{activity:{motion:mode},age:photo?1.1:t,weight:w},{lead:false})
   p.visit.grip=grip

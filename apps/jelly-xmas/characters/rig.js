@@ -99,7 +99,9 @@ export function createActor(kit,design,spawn) {
     design.behavior(t,state,pose)
     // Capture the requested signature before idle flourishes or visit motions
     // reuse special. Ensemble beats must not repeatedly draw and stow tools.
-    pose.propPose=pose.special??0
+    pose.propPose=Math.min(pose.special??0,pose.propWeight??1)
+    // The same blend that raises the tapped arm must lower the stage pose.
+    if(travel?.ensemble)travel.effectWeight=travel.weight*(1-(pose.reactionWeight??0))
     if(travel){
       walkRoute(pose,travel,design.routine?.gait)
       const weight=travel.effectWeight
