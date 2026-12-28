@@ -53,7 +53,7 @@ export const lymslt=cast.map(([id,name,home,action,verb,color,pace,colors,eyes],
       reach(part,w,.228+.072*beat,.906+.256*beat,.175+.124*beat,1,-.44,-.24,-1,.2,.2)
     }else if(green&&s>0){
       reach(part,w,.328+.066*beat,1.14+.112*beat,.299+.095*beat,1,-1,0,0,.2,1)
-      part.fingers.rotation.x=1.47
+      part.fingers.rotation.x+=(1.47-part.fingers.rotation.x)*w
     }else if(pink&&s<0){
       reach(part,w,-.392-.119*beat,.956+.129*beat,.326,-1,-1,0,-1,-.32,1)
       part.fingers.rotation.x*=1-w
@@ -68,7 +68,7 @@ export const lymslt=cast.map(([id,name,home,action,verb,color,pace,colors,eyes],
     motion:{pace,intro:action,reactions:[action,'wave','laugh','surprise'],gesture,outingPose,poseArms},
     routine:{home,yaw:0,speed:1.13*pace,gait:{length:.32*pace,height:.069,arm:.19,sway:.023},
       choices:{[home]:['stage'],stage:[home]},activities:{[home]:{label:verb,angle:0,duration:7},stage:{label:'공연',duration:10}}}})
-  d.profile={group:'lymslt',order,color,lead:host,performance:{prop:!green},hello:action,reply:action,verb,
+  d.profile={group:'lymslt',order,color,lead:host,performance:green?{prop:false,finish:.89}:undefined,hello:action,reply:action,verb,
     favorites:['stage',home,...[['cafe','chart'],['library','pond'],['piano','camp'],['flowers','sled']][order]]}
   return d
 })

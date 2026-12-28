@@ -39,5 +39,6 @@ export const acaxia=members.map(([id,name,home,mode,label,action,verb,pace,[c,sh
   design.profile={group:'acaxia',color:['#80dbff','#ffbd42','#f7a4f1','#ff526c','#ffe0a1'][i],
     hello:action,reply:action,verb,lead:id==='hasiyo',order:i,
     favorites:[home,'stage',['pond','library','flowers','piano','chart'][i],'tea']}
+  if(id==='rose')design.profile.performance={finish:.86}
   return design
 })

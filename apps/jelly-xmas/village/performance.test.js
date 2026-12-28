@@ -34,6 +34,7 @@ function play(fps,offset,tap=false){
     for(const p of cast)delete p.state.pause
     const hands=cast.map(()=>[new Vector3(),new Vector3()])
     const point=new Vector3()
+    const gestures=new Set()
     const scores=new Map(cast.map(p=>[p.id,{accent:0,signature:0,prop:0,vocal:0}]))
     for(let frame=1;frame<33*fps;frame++){
       const time=start+frame/fps+offset
@@ -64,6 +65,20 @@ function play(fps,offset,tap=false){
           continue
         }
         seen.add(id)
+        // Relative wrist height must actually change sides after the arm solve.
+        const height=hands[i][1].y-hands[i][0].y
+        if((id==='yui'||id==='ziyu')&&solo.weight===1)assert.equal(pose.lift,0,id)
+        if(id==='yui'&&pose.accent>.95&&Math.abs(height)>.16){
+          assert.ok(pose.sway*height<0)
+          gestures.add(Math.sign(height))
+        }
+        if(id==='rose'&&pose.accent>.95&&Math.abs(height)>.085)gestures.add(Math.sign(height))
+        if(id==='rose'&&solo.local>1.53&&solo.local<1.63)
+          assert.ok(pose.special>.95&&pose.accent===0&&hands[i][1].x>.42)
+        if(id==='ziyu'&&solo.local>1.08&&solo.local<1.23)
+          assert.ok(pose.blink<.01&&pose.sing>.95&&pose.special===0)
+        if(id==='ziyu'&&solo.local>2&&solo.local<2.13)
+          assert.ok(pose.sing===0&&pose.special>.95&&pose.vowel===0)
         const counts=scores.get(id)
         if(pose.accent>.01)counts.accent++
         if(pose.sing>.01)counts.vocal++
@@ -77,6 +92,7 @@ function play(fps,offset,tap=false){
       }
     }
     if(!tap){
+      if(event.group!=='lymslt')assert.equal(gestures.size,2,event.group)
       for(const [id,count] of scores){
         assert.ok(count.signature>0,id)
         if(id==='yui')assert.ok(count.accent>=1.4*fps)

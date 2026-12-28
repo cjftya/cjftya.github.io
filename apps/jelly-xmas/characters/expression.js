@@ -31,12 +31,19 @@ export function perform(id,p,t,state){
   const beat=Math.sin((social?.age??ensemble?.local??(stage?age:t))*6.1)
   const peer=social?.peerId
   p.relay=p.accent=p.beckon=p.tease=0
-  p.sing=0
+  // Let the two soloists shift their weight without inheriting the group jump.
+  if(ensemble&&(id==='yui'||id==='ziyu')){
+    const planted=(ensemble.solo??0)*travel.effectWeight
+    p.crouch+=.38*p.lift*planted
+    p.lift*=1-planted
+  }
+  p.sing=p.keysBeat=p.phrase=0
   if(id==='youngyoung'||id==='kaya'||id==='ziyu'||id==='chaerin'){
     // Stagger idle gestures, yielding to travel and explicit reactions.
     p.special=Math.max(p.special,.8*moment)
     const w=p.special
-    const cycleBeat=.5-.5*Math.cos(u*(id==='youngyoung'?1.85:id==='kaya'?2.3:id==='ziyu'?4.7:3.4))
+    const clock=id==='ziyu'&&ensemble?.solo?(ensemble.local??0):u
+    const cycleBeat=.5-.5*Math.cos(clock*(id==='youngyoung'?1.85:id==='kaya'?2.3:id==='ziyu'?4.7:3.4))
     const f=p.flourish=cycleBeat*cycleBeat*(3-2*cycleBeat)
     if(id==='youngyoung'){
       p.nod+=.16*f*w
@@ -50,6 +57,16 @@ export function perform(id,p,t,state){
       p.tilt-=.065*w*f
     }else if(id==='ziyu'){
       p.sing=stage
+      if(ensemble){
+        // Open palm on the first phrase, draw inward and lift the chin on the second.
+        const line=p.phrase=clamp(((ensemble.local??0)-.58)*2.6)
+        p.accent=stage
+        p.nod-=stage*(.055+.095*line)
+        p.twist+=stage*(.16-.26*line)
+        p.tilt+=stage*(.09-.17*line)
+        p.blink*=1-stage*windowAt(ensemble.local??0,.83,1.48)
+        p.smile+=.22*stage
+      }
       p.crouch+=.041*w*(1-f)
       p.nod+=.12*w*(1-f)
       p.roll-=.075*w*f
@@ -67,6 +84,17 @@ export function perform(id,p,t,state){
     p.tilt+=.042*breath;p.soft=Math.max(p.soft,moment)
   }else if(id==='rose'){
     p.nod-=.067*moment;p.brow+=.13*moment
+    if(ensemble){
+      // The eyes lead alternating keystrokes, then return to the audience.
+      const local=ensemble.local??0
+      p.keysBeat=Math.sin(local*11)
+      p.twist+=.15*Math.sin(local*5+.6)*stage
+      p.accent=stage
+      p.nod+=stage*(.18+.032*Math.cos(local*22))
+      p.roll+=.077*beat*stage
+      p.look+=stage*(.42*Math.sin(local*5+.6)-p.look)
+      p.soft=Math.max(p.soft,stage)
+    }
   }else if(id==='siho'){
     p.nod+=.103*moment;p.look-=.65*moment
   }else if(id==='ddddragon'){
@@ -102,7 +130,13 @@ export function perform(id,p,t,state){
     p.pout*=1-dance
     p.roll+=.146*beat*dance
     p.tilt-=.16*beat*dance+.13*moment
-    p.lift+=.063*Math.abs(beat)*dance
+    if(ensemble){
+      // Shift over the supporting leg, keeping both feet down through the cheek pose.
+      p.sway-=.071*beat*dance
+      p.twist+=.2*beat*dance
+      p.crouch+=.054*(1-beat*beat)*dance
+      p.wink=Math.max(p.wink,p.signature*travel.effectWeight)
+    }else p.lift+=.063*Math.abs(beat)*dance
     p.accent=dance
   }
   p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
@@ -178,6 +212,15 @@ export function accentArms(id,{sign:s,arm,elbow,wrist},p){
   if(p.relay)return to(-.41,1.45+s*.71*p.pulse,-.56,.35,.24)
   if(invite)return to(-1.07,1.02,-.82+.34*p.pulse,.22,.41*p.pulse)
   if(tease)return to(-1.37,.32,-.32,-.14,.18)
+  if(id==='rose'){
+    const key=s*p.keysBeat
+    to(-.98-.25*key,.19,-.44+.1*key,-.18,-.12)
+    wrist.rotation.x+=(.53-.21*key-wrist.rotation.x)*w
+  }
+  if(id==='ziyu'){
+    if(s>0)to(-.71-.31*p.phrase,1.22-.78*p.phrase,-.68-.87*p.phrase,-.62*p.phrase,.27)
+    else to(-.36,.42+.43*p.phrase,-.5,-.18,.14)
+  }
   if(id==='ddddragon')to(-.8,.32,-1.15,-.61,-.22)
   if(id==='churros'&&s>0)to(-.71,1.2,-.7,.68,.44*p.pulse)
   if(id==='aya')to(-.85,.17,-1.04,-.85,.1)
