@@ -76,3 +76,42 @@ test('small heading changes never reverse a shared walking shot',()=>{
   frameShot(view,state,1)
   assert.equal(view.camera[3],initial)
 })
+
+import {Box3,Vector3} from 'three'
+import {clearShot,sightlines} from './sightlines.js'
+import {followShot,observer} from './observer.js'
+
+test('watch angle clears a house between the actor and the lens',()=>{
+  const lines=sightlines(),s={position:[0,0,0]},c=[0,1,0,0,.48,2.82]
+  lines.add(new Box3(new Vector3(-2,0,2),new Vector3(2,6,4)))
+  assert.ok(lines.score(c,s)>=5)
+  clearShot(c,s,lines.score)
+  assert.equal(lines.score(c,s),0)
+  assert.equal(c[5],2.82)
+})
+test('turns, zoom requests and stalled frames cannot whip the watching camera',()=>{
+  for(const reduced of [true,false]){
+    const last=[0,1,0,0,.48,2.82],c=[3,1,4,Math.PI,.2,5]
+    followShot(c,last,1,reduced)
+    assert.deepEqual(c.slice(3),last.slice(3))
+    assert.ok(Math.hypot(c[0],c[2])<=.251)
+  }
+})
+test('watch skips a fully obscured resident even when initially selected',()=>{
+  const original=['document','matchMedia','innerWidth','innerHeight']
+  const before=original.map(k=>globalThis[k])
+  try{
+    Object.assign(globalThis,{document:{addEventListener(){}},matchMedia:()=>({matches:true}),innerWidth:400,innerHeight:800})
+    const el={hidden:true,style:{},setAttribute(){},addEventListener(){},querySelector(){return {}}}
+    const nav={current:'a',focus(id){this.current=id}}
+    const people=['a','b'].map((id,i)=>({id,state:{position:[i,0,0],yaw:0}}))
+    const views=people.map(({id},i)=>({id,camera:[i,1,0,0,.25,4]}))
+    const tick=observer(()=>el,nav,{people,views},c=>c[0]===0?9:0)
+    el.onclick()
+    tick(1)
+    assert.equal(nav.current,'b')
+    assert.ok(views[1].camera[5]<=1.85)
+  }finally{
+    original.forEach((k,i)=>{if(before[i]===undefined)delete globalThis[k];else globalThis[k]=before[i]})
+  }
+})

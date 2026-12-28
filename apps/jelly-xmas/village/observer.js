@@ -1,3 +1,4 @@
+import {clearShot} from './sightlines.js'
 // Rank only at shot boundaries. Avoid cutting back to the other speaker.
 export function chooseShot(people,event,recent){
   if(event?.age>0&&event.age<32)return {id:'stage',duration:33-event.age}
@@ -40,7 +41,16 @@ export function frameShot(view,s,ratio){
     if(s.pause?.motion==='nap'||s.pause?.motion==='sit')c[1]-=.17
   }
 }
-export function observer($,navigation,residents){
+// Keep perspective and orientation steady while a resident turns or changes activity.
+export function followShot(c,last,dt,reduced){
+  const step=Math.min(.1,Math.max(0,dt))
+  const gap=Math.hypot(c[0]-last[0],c[1]-last[1],c[2]-last[2])
+  const gain=Math.min(1-Math.exp(-step*(reduced?3:5)),step*2.5/Math.max(.001,gap))
+  for(let i=0;i<3;i++)c[i]=last[i]+(c[i]-last[i])*gain
+  for(let i=3;i<6;i++)c[i]=last[i]
+}
+
+export function observer($,navigation,residents,score=()=>0){
   const button=$('observe'),veil=$('cut')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let enabled=false,next=0,pending,fadeStart=0
@@ -48,18 +58,40 @@ export function observer($,navigation,residents){
   const cast=new Map(residents.people.map(p=>[p.id,p]))
   const views=new Map(residents.views.map(v=>[v.id,v]))
   function remember(t){
-    next=t+pending.duration
+    next=t+pending.duration+(pending.id==='stage'?0:reduced.matches?6:3)
     if(pending.id!=='stage'){
       recent.unshift(pending.id)
       if(pending.peer)recent.unshift(pending.peer)
       recent.length=Math.min(5,recent.length)
     }
   }
-  function frame(id){
-    frameShot(views.get(id),cast.get(id)?.state,innerWidth/innerHeight)
+  let shot
+  function frame(id,t,start=false){
+    const view=views.get(id),s=cast.get(id)?.state
+    if(!view||!s){shot=null;return false}
+    if(!start&&!shot)return false
+    const c=view.camera,ratio=innerWidth/innerHeight
+    if(!s.ensemble)frameShot(view,s,ratio)
+    else if(!start){c.splice(0,6,...shot.camera);view.observed=true;return true}
+    else return false
+    if(start||shot.ratio!==ratio){
+      c[5]=Math.min(c[5],reduced.matches?2.45:2.82,ratio*3.7)
+      clearShot(c,s,score)
+      shot={camera:c.slice(),time:t,check:t+.24,ratio,blocked:0}
+    }else{
+      followShot(c,shot.camera,t-shot.time,reduced.matches)
+      shot.time=t
+      for(let i=0;i<3;i++)shot.camera[i]=c[i]
+      if(t>=shot.check){
+        shot.check=t+.18
+        shot.blocked=score(c,s)>=5?shot.blocked+1:0
+      }
+    }
+    return shot.blocked>=2
   }
   function toggle(on){
     enabled=on
+    shot=null
     button.setAttribute('aria-pressed',String(on))
     button.title=on?'자동 관찰 끄기':'자동 관찰 켜기'
     button.querySelector('span').textContent=on?'관찰 중':'자동 관찰'
@@ -84,27 +116,39 @@ export function observer($,navigation,residents){
   return t=>{
     if(!enabled)return
     if(!$('planner').hidden||!$('journal').hidden){stop();return}
-    frame(navigation.current)
+    const hidden=frame(navigation.current,t)
     const event=residents.event
     const stage=event?.age>0&&event.age<32
     if(!pending){
-      if(t<next&&!(stage&&navigation.current!=='stage'))return
+      if(!hidden&&t<next&&!(stage&&navigation.current!=='stage'))return
       pending=chooseShot(residents.people,event,recent)
       if(!pending)return
-      if(pending.id===navigation.current){
+      if(!hidden&&pending.id===navigation.current&&(shot||pending.id==='stage')){
         remember(t)
         pending=null
         return
       }
       fadeStart=t
     }
-    const duration=reduced.matches?0:.28
+    const duration=reduced.matches?0:.44
     if(t-fadeStart<duration){
       veil.style.opacity=(t-fadeStart)/duration
       return
     }
     if(!pending.shown){
-      frame(pending.id)
+      // A low arch can hide every angle. Skip it rather than repeatedly cutting back.
+      const excluded=new Set()
+      while(pending.id!=='stage'){
+        const state=cast.get(pending.id)?.state
+        if(state&&!state.ensemble){
+          frame(pending.id,t,true)
+          if(score(shot.camera,state)<5)break
+        }
+        excluded.add(pending.id)
+        pending=chooseShot(residents.people.filter(p=>!excluded.has(p.id)),residents.event,recent)
+          ??{id:'stage',duration:6}
+      }
+      if(pending.id==='stage')shot=null
       navigation.focus(pending.id)
       pending.shown=true
       remember(t)

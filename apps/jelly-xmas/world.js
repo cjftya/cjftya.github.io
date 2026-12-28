@@ -1,3 +1,4 @@
+import {sightlines} from './village/sightlines.js'
 import {createPlaymates,respond} from './village/playmates.js'
 import {observer} from './village/observer.js'
 import {showLights} from './village/showcase.js'
@@ -1541,9 +1542,11 @@ function reflectStatic(g,mat){
   }
  }
 }
+const sight=sightlines()
 let batches=new Map,remove=[]
 land.traverse(m=>{if(!m.isMesh)return
 let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.deleteAttribute("uv");g.applyMatrix4(m.matrixWorld);if(renderer.isWebGLRenderer)reflectStatic(g,m.material);if(!batches.has(m.material))batches.set(m.material,[])
+if(!m.material.transparent){g.computeBoundingBox();sight.add(g.boundingBox)}
 batches.get(m.material).push(g);remove.push(m)})
 remove.forEach(m=>m.removeFromParent());for(let [mat,arr] of batches){
  const surfaceMat=winterSurface(mat)
@@ -1895,7 +1898,7 @@ function showSpeech(id){
   speech.style.transform='translate('+Math.round(left)+'px,'+Math.round(top)+'px)'
 }
 const navigation=createCamera({$,cam,tap,treeBases,landmarks:duo?[...landmarks.filter(v=>!v.lineup),duo.view]:landmarks,residents:residents.views,bounds})
-const observe=observer($,navigation,residents)
+const observe=observer($,navigation,residents,sight.score)
 if(duo)$('observe').hidden=true
 const showtime=$('showtime')
 showtime.onclick=()=>navigation.focus('stage')

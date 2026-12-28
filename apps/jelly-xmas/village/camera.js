@@ -1,3 +1,4 @@
+import {watchDistance} from './sightlines.js'
 import * as T from 'three'
 const {sin,cos,PI:pi}=Math
 
@@ -155,7 +156,11 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
       }
       goal[4]=clamp(goal[4],.075,1.19)
     }
-    if(!gesture)correction=views[idx].close&&!manual&&!paired?clearOrbit(goal,treeBases,correction):0
+    const watching=views[idx].observed&&!manual
+    if(watching){
+      correction=0
+      for(let i=0;i<6;i++)v[i]=goal[i]=views[idx].camera[i]
+    }else if(!gesture)correction=views[idx].close&&!manual&&!paired?clearOrbit(goal,treeBases,correction):0
     for(let i=0;i<v.length;i++){
       const desired=goal[i]+(i===3?correction:0)
       const diff=desired-v[i]
@@ -171,7 +176,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     closeView+=((views[idx].observed?.9:paired?.94:views[idx].close?T.MathUtils.smoothstep(k,3,5):0)-closeView)*ease
     if(closeView>.9999)closeView=1
     if(closeView<.0001)closeView=0
-    const distance=25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
+    const distance=watching?watchDistance:25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
     // Keep the foreground houses out of the stage orbit, even from the rear.
     cam.near=stage||views[idx].lineup?Math.max(1,distance-Math.max(4.1,H*.6*Math.tan(b)+1)):1
     cam.fov=2*Math.atan(H/(2*distance))*180/pi
