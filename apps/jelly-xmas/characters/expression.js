@@ -1,4 +1,5 @@
 // Village choreography, independent of locomotion and of the portrait drawing code.
+import {throwCue} from '../village/snowPlay.js'
 const clamp=x=>Math.max(0,Math.min(1,x))
 const windowAt=(t,start,end)=>clamp((t-start)*4)*clamp((end-t)*4)
 const rise=(t,start,end)=>{
@@ -12,6 +13,7 @@ const styles={
   ohwayo:[5.44,4.04,.95],yui:[6.89,3.66,1.14]
 }
 export function perform(id,p,t,state){
+  p.throwCue=null
   p.game=null
   p.gameWeight=p.gameOpen=p.gameSide=0
   const style=styles[id]
@@ -267,7 +269,17 @@ export function perform(id,p,t,state){
   p.vowel=Math.round(3*p.sing*(.7+.3*Math.sin(8*age)))
   if(social){
     const {age,role,mode,speaking}=social
-    if(social.activity||social.reply){
+    if(social.activity==='snow'){
+      const shot=p.throwCue=throwCue(age,role)
+      p.game='snow'
+      p.gameSide=role?-1:1
+      p.gameWeight=shot.reach
+      p.twist+=p.gameSide*(.29-.52*shot.swing)*shot.reach
+      p.crouch+=.13*shot.duck
+      p.roll+=p.gameSide*.21*shot.duck
+      p.blink*=1-shot.duck
+      p.smile+=.42*shot.duck
+    }else if(social.activity||social.reply){
       // One clock, alternating leads and a shared finish inside the 4.3 s meeting.
       const local=circle?social.local:age-(role?2.02:.42)
       const end=circle?social.end:age-3.02
@@ -363,9 +375,23 @@ export function perform(id,p,t,state){
     p.tilt-=side*.11*glance
     p.smile+=.34*glance
   }
+  if(travel?.craft){
+    const {progress:u,blend,tree}=travel.craft
+    const weight=blend*travel.effectWeight
+    p.nod+=weight*(.28-.34*u)
+    p.crouch+=weight*(1-u)*(tree?.045:.16)
+    p.smile+=weight*rise(u,.64,.79)*.49
+  }
   if(travel?.pet){
     const {w,age,kind,line}=travel.pet
-    const blend=w*free,beat=Math.sin(age*6.54)**2
+    const {hop:beat=Math.sin(age*6.54)**2,tilt=0,hide=0,variant}=travel.pet
+    const blend=w*free
+    p.tilt-=tilt*blend
+    p.blink*=1-hide*blend
+    p.crouch+=.085*hide*blend
+    if(kind==='rabbit'&&variant===0)p.lift+=.065*beat*blend
+    if(kind==='jelly'&&variant===2)p.lift+=.07*beat*blend
+    if(kind==='jelly'&&variant===1)p.roll+=tilt*blend*.63
     p.nod+=blend*(.27+.08*beat)
     p.smile+=.48*blend
     p.tilt+=blend*.14*Math.sin(age*3.1)
@@ -422,6 +448,7 @@ export function accentArms(id,part,p){
   const to=blendArm(s,arm,elbow,wrist,w)
   const open=p.gameOpen
   switch(p.game){
+    case 'snow':return s===p.gameSide?to(-.58-1.04*p.throwCue.swing,.64,-1.5+1.19*p.throwCue.swing,-.18,.14):to(-.41,.92,-.47,.14,.15)
     case 'mirror':return s===p.gameSide?to(-.55,.51,-1.71,-.27,.25):to(-.14,.42,-.69,-.41,.11)
     case 'warm':return to(-.69,.21,-.97+.12*s*p.pulse,-.52,.08)
     case 'roar':return to(-1.02,.54,-.67+.18*p.pulse,-.26,.44)

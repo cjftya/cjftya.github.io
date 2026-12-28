@@ -27,9 +27,9 @@ export function handling(design,state){
   const phase=age/Math.max(1,state.activity?.duration??7)
   const lift=ease((phase-.13)*5)*ease((.92-phase)*5)
   const pulse=.5-.5*Math.cos(age*3.18)
-  return {at,w,occupied,lift,pulse,phase}
+  return {at,w,occupied,lift,pulse,phase,craft:state.craft}
 }
-export function holdItem(part,{at,w,occupied,lift,pulse,phase}){
+export function holdItem(part,{at,w,occupied,lift,pulse,phase,craft}){
   const s=part.sign
   if(s===occupied)return
   const [spread,height,depth]=tasks[at]
@@ -51,6 +51,13 @@ export function holdItem(part,{at,w,occupied,lift,pulse,phase}){
     y+=.107*lift
   }else if(at==='chart'||at==='library'){
     y+=.041*lift+.014*pulse*s
+  }
+  if(craft){
+    const {progress:u,blend,tree}=craft
+    const extend=.5-.5*Math.cos(6*Math.PI*u)
+    y+=blend*((tree?.245:.22)*u-.245+.04*extend)
+    z+=blend*(.07+.04*extend)
+    x+=blend*s*.035*extend
   }
   reach(part,w,x,y,z,s,-1,-.37,-s*.7,.23,.65)
   part.fingers.rotation.x+=(.59-part.fingers.rotation.x)*w

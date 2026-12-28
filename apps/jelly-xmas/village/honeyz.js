@@ -53,7 +53,7 @@ export function withVillageLife(design){
       design.outingPose?.(p,state)
       if(state.pet&&!p.wave&&!p.special&&!p.laugh&&!p.surprise){
         const {age,w,kind}=state.pet
-        visitPose(p,{activity:{motion:kind==='rabbit'?'offer':'choose'},age,weight:.84*w},profile)
+        visitPose(p,{activity:{motion:state.pet.variant===2?'stretch':kind==='rabbit'?'offer':'choose'},age,weight:.84*w},profile)
         p.visit.grip=occupiedHand(design)
       }else if(state.pause&&!state.social&&!p.wave&&!p.laugh&&!p.surprise&&!p.special){
         const {age,fade=1}=state.pause

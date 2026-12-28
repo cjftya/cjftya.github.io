@@ -2,13 +2,27 @@
 // A resident's underlying plan continues, including invitations and meetings.
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>{const v=clamp(x);return v*v*(3-2*v)}
+// Short pulses have a landing pause. A visitor answers the animal a beat later.
 const lines={
-  rabbit:['깡충! 나도 따라 해 볼까?','귀가 쫑긋했네!','눈 위에 발자국이 콕콕!'],
-  jelly:['말랑말랑, 한 번 더!','통통 튀는 게 꼭 별 같아!','같이 박자 맞춰 볼까?']
+  rabbit:[['토끼와 두 번 깡충','하나, 둘! 나도 깡충!'],['토끼와 고개 갸웃하기','응? 무슨 소리가 났어?'],['토끼와 숨바꼭질','까꿍! 여기 있지!']],
+  jelly:[['슬라임과 박자 맞추기','통통, 다음은 내 차례!'],['슬라임과 좌우로 흔들기','이쪽, 이번엔 저쪽!'],['슬라임과 높이 뛰기','어디까지 올라가나 볼까?']]
+}
+const pulse=(t,start,width)=>Math.sin(Math.PI*clamp((t-start)/width))**2
+export function petBeat(kind,index,t){
+  if(kind==='rabbit'){
+    const hop=pulse(t,.24,.58)+pulse(t,2.44,.55)
+    if(index===0)return {hop:hop+pulse(t,.96,.46)+pulse(t,1.49,.46),tilt:0}
+    if(index===1)return {hop,tilt:.34*(pulse(t,.68,.88)-pulse(t,1.56,.88))}
+    return {hop:hop+1.35*pulse(t,1.72,.66),tilt:0,hide:pulse(t,.75,1)}
+  }
+  if(index===1)return {hop:.44*Math.sin(t*6.2)**2,tilt:.37*Math.sin(t*5)}
+  if(index===2)return {hop:pulse(t,.24,.5)+1.65*pulse(t,1.26,.92)+.54*pulse(t,2.19,.47),tilt:0,hide:pulse(t,.76,.58)}
+  return {hop:Math.sin(t*6.54)**2,tilt:0}
 }
 function available(p){
   const s=p.state
-  return s?.at&&s.at!=='stage'&&!s.moving&&!s.pause&&!s.social&&!s.companion&&
+  if((s?.at==='market'||s?.at==='sled')&&s.activity?.duration>=10&&s.age<s.activity.duration*.66)return false
+  return s?.at&&s.at!=='stage'&&!s.moving&&!s.craft&&!s.pause&&!s.social&&!s.companion&&
     !p.invited&&!p.date&&!s.waiting&&s.age>.45
 }
 export function createPlaymates(pets){
@@ -53,6 +67,7 @@ export function createPlaymates(pets){
           slot.next=t+13+slot.count%5
           cooldown.set(slot.friend,t+11)
           slot.count++
+          slot.variant=slot.count%3
         }
       }
       const p=slot.friend
@@ -91,10 +106,12 @@ export function createPlaymates(pets){
       s.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*w*.78
       s.weight*=1-w
       const {kind}=pet
-      const line=age>.61&&age<2.75?lines[kind][slot.count%3]:''
-      s.pet={kind,age,w,px,pz,line}
-      pet.visit={px,pz,age,w,yaw:Math.atan2(dx,dz)}
-      p.label=kind==='rabbit'?'토끼와 인사하기':'슬라임과 박자 맞추기'
+      const variant=slot.variant
+      const [label,text]=lines[kind][variant]
+      const line=age>.61&&age<2.75?text:''
+      s.pet={kind,age,w,px,pz,line,variant,...petBeat(kind,variant,age-.16)}
+      pet.visit={px,pz,age,w,yaw:Math.atan2(dx,dz),variant}
+      p.label=label
     }
   }
 }
@@ -119,7 +136,12 @@ export function respond(p,dt=.4){
   }
   const delta=yaw-p.yaw
   base.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*w*fade
-  const hop=Math.sin(Math.PI*age/(p.jelly?.48:.67))**2
+  const beat=(v??p.departure).variant
+  const {hop,tilt,hide=0}=beat==null?{hop:Math.sin(Math.PI*age/(p.jelly?.48:.67))**2,tilt:0}:petBeat(p.kind,beat,age)
+  const strength=w*fade
+  if(p.jelly)body.rotation.z+=strength*tilt
+  else {p.head.rotation.z+=strength*tilt;p.head.rotation.x+=strength*hide*.6}
+  body.scale.y*=1-strength*hide*.26
   const lift=fade*w*hop*(p.jelly?.32:.19)
   base.position.set(home.x+(px-home.x)*fade,home.y+lift,home.z+(pz-home.z)*fade)
   shade.position.set(base.position.x,home.y+.022,base.position.z)

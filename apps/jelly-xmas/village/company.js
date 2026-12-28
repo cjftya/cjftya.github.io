@@ -1,3 +1,4 @@
+import {craftAt} from './snowPlay.js'
 import {temperament,socialDrive} from './temperament.js'
 import {gathering,groupCue} from './gathering.js'
 import {pairPlay} from './pairPlay.js'
@@ -226,6 +227,11 @@ export function createCompany(seats,storage){
       const verb={relay:'서로 포즈 배우기',duet:'함께 춤추기',prank:age<2?'장난치기':'놀라서 웃기',chat:'이야기 나누기',greet:'인사 나누기'}
       p.label=m?.members?m.members.length+'인 모임 · '+m.label:m?social.peer+' · '+(m.label??(age>m.duration-.8?'마주 보고 웃기':verb[m.mode])):
         companion?companion.peer+' · '+(p.walk.target?p.walk.target.name+'까지 함께 걷기':'함께 걷는 중'):p.pace<.5?'앞사람을 기다리는 중':p.plan.label
+    }
+    for(const p of people){
+      if(p.invited||p.date||p.state.at!=='market'&&p.state.at!=='sled')continue
+      const craft=craftAt(p.state)
+      if(craft){p.state.craft=craft;p.label=craft.label}
     }
     for(const p of people)if(p.date)p.label=p.date.peer.design.name+(p.base.moving?' 만나러 가는 중':' 기다리는 중')
     events?.render()

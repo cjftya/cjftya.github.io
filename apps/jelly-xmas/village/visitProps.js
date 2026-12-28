@@ -1,7 +1,9 @@
+import {snowModels} from './snowModels.js'
 import {Vector3,Shape,ExtrudeGeometry,MeshBasicMaterial,Mesh} from 'three'
 
 // Batch each model once. Additional visitors share geometry but keep their own transforms.
 export function createVisitProps({world,group,ball,box,combinePet}){
+  const snow=snowModels({world,group,ball,box,combinePet})
   const props=new Map()
   function item(id){
     const model=group(world)
@@ -76,12 +78,13 @@ export function createVisitProps({world,group,ball,box,combinePet}){
   const geometry=new ExtrudeGeometry(shape,{depth:.025,bevelEnabled:false,curveSegments:9})
   const hearts=[]
   return function update(visitors,meetings,t,cam){
+    snow(visitors)
     counts.clear()
     for(const models of props.values())for(const model of models)model.visible=false
     for(const {state,actor,occupied} of visitors){
       const {at,age,effectWeight:w}=state
       const models=props.get(at)
-      if(!models||w<=.01)continue
+      if(!models||w<=.01||state.craft?.blend===1)continue
       const index=counts.get(at)??0
       counts.set(at,index+1)
       if(!models[index]){
@@ -94,7 +97,7 @@ export function createVisitProps({world,group,ball,box,combinePet}){
       if(!occupied)model.position.lerp(actor.palm(-1,other),.5)
       world.worldToLocal(model.position)
       const scale=actor.root.scale.y
-      model.scale.setScalar(scale*w*(occupied?.83:1))
+      model.scale.setScalar(scale*w*(1-(state.craft?.blend??0))*(occupied?.83:1))
       const tilt=at==='chart'?.31:at==='scope'?-.22:at==='library'?-.35:0
       model.rotation.set(tilt,state.yaw,.037*Math.sin(age*3),'YXZ')
       model.position.y+=scale*(at==='cafe'?.065:at==='flowers'?.087:at==='chart'?.052:.023)
@@ -118,6 +121,7 @@ export function createVisitProps({world,group,ball,box,combinePet}){
     }
     for(const heart of hearts)if(heart)heart.visible=false
     for(const [i,m] of meetings.entries()){
+      if(m.social.activity==='snow')continue
       const u=(m.social.age-1.32)/2.36
       if(u<=0||u>=1)continue
       if(!hearts[i]){

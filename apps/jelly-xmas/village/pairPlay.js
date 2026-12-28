@@ -23,7 +23,7 @@ const places={
   chapel:['wish','여기서 소원을 빌어 볼까?', '좋아, 눈을 감고 하나씩!'],
   dance:['mirror','내 동작을 거울처럼 따라 해 봐!', '이번엔 같이 해 보자!']
 }
-const labels={roar:'괴물 흉내 내기',wish:'손꽃 피우기',beat:'박자 주고받기',
+const labels={snow:'눈싸움',roar:'괴물 흉내 내기',wish:'손꽃 피우기',beat:'박자 주고받기',
   stars:'함께 별 찾기',mirror:'거울 놀이',warm:'손 녹이기'}
 
 export function pairPlay(a,b,dialogue,previous){
@@ -33,7 +33,10 @@ export function pairPlay(a,b,dialogue,previous){
   if(!here||!b.base.at||[a,b].some(p=>p.base.at==='stage'||p.base.moving||p.base.pause||
     p.base.pet||p.base.showcase||p.invited||p.plan.fatigue>.75))return
   const local=here===b.base.at&&places[here]
-  const choice=[local,invitations[a.id]].find(v=>v&&v[0]!==previous)
+  const field=['bamboo','scope','sled','fountain','chart'].includes(here)
+  const snow=field&&['stars','roar','beat','mirror'].includes(invitations[a.id][0])&&
+    ['snow','눈덩이 간다!','이번엔 내 차례야!']
+  const choice=[local,snow,invitations[a.id]].find(v=>v&&v[0]!==previous)
   if(!choice)return
   const [activity,...lines]=choice
   return {activity,lines,label:labels[activity]}

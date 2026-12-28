@@ -19,7 +19,7 @@ export function placeResidents(kit,placements,interactions,registry=characters){
     const {actor,person}=entry
     const {state,id}=person
     actor.update(t,state,sample)
-    if(state.at&&state.effectWeight>.01)
+    if(state.social?.activity==='snow'||state.at&&state.effectWeight>.01)
       visitors.push({id,state,actor,occupied:occupiedHand(person.design)})
     if(state.at){
       const current=active.get(state.at)
