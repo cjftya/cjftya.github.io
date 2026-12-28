@@ -41,8 +41,11 @@ export function perform(id,p,t,state){
   const honey=ensemble?.group==='honeyz'
   const local=ensemble?.local??0
   p.honeySolo=honey?stage:0
+  const acaxia=ensemble?.group==='acaxia'
+  p.soloPose=acaxia?(ensemble.signature??0)*travel.effectWeight:0
+  p.settle=0
   p.tailSweep=0
-  if(ensemble&&(honey||id==='ziyu')){
+  if(ensemble&&(honey||id==='ziyu'||id==='popo')){
     const planted=(ensemble.solo??0)*travel.effectWeight
     p.crouch+=.38*p.lift*planted
     p.lift*=1-planted
@@ -88,15 +91,38 @@ export function perform(id,p,t,state){
   }
   else if(id==='popo'){
     p.tilt-=.117*moment;p.wink=Math.max(p.wink,.84*moment)
+    if(acaxia){
+      // Compress before the point, then wink after the arm is extended.
+      p.crouch+=.105*stage
+      p.nod+=.21*stage
+      p.twist+=.15*p.soloPose
+      p.look*=1-stage-p.soloPose
+      p.wink=Math.max(0,p.wink-p.soloPose*(1-rise(local,1.04,1.31)))
+    }
   }else if(id==='hasiyo'){
-    p.nod+=.045*moment;p.look-=.67*p.special
+    p.nod+=.045*moment;p.look-=.67*(p.special-p.soloPose)
+    if(acaxia){
+      const scan=-1+2*rise(local,.31,.85)-rise(local,.92,1.35)
+      p.phrase=rise(local,.74,1.32)
+      p.look+=(scan-p.look)*stage
+      p.twist+=.28*scan*stage
+      p.tilt-=.12*stage
+      p.smile+=.32*p.phrase*stage
+      p.nod+=.115*stage*windowAt(local,1.16,1.76)
+    }
   }else if(id==='mone'){
     p.tilt+=.042*breath;p.soft=Math.max(p.soft,moment)
+    if(acaxia){
+      p.phrase=rise(local,.39,1.11)
+      p.settle=rise(local,1.08,1.79)
+      p.tilt-=.13*stage
+      p.nod+=stage*(.12-.21*p.phrase+.24*p.settle)
+      p.look*=1-stage
+    }
   }else if(id==='rose'){
     p.nod-=.067*moment;p.brow+=.13*moment
     if(ensemble){
       // The eyes lead alternating keystrokes, then return to the audience.
-      const local=ensemble.local??0
       p.keysBeat=Math.sin(local*11)
       p.twist+=.15*Math.sin(local*5+.6)*stage
       p.accent=stage
@@ -104,9 +130,20 @@ export function perform(id,p,t,state){
       p.roll+=.077*beat*stage
       p.look+=stage*(.42*Math.sin(local*5+.6)-p.look)
       p.soft=Math.max(p.soft,stage)
+      p.nod+=.14*p.soloPose*windowAt(local,1.28,1.9)
+      p.look*=1-p.soloPose
     }
   }else if(id==='siho'){
     p.nod+=.103*moment;p.look-=.65*moment
+    if(acaxia){
+      // Both hands are constrained to the staff. Only the head leads the blessing.
+      const lift=rise(local,.48,1.07)
+      p.look+=stage*(-.7*(1-lift)-p.look)
+      p.nod+=stage*(.27-.34*lift+.16*windowAt(local,1.06,1.82))
+      p.blink*=1-stage*windowAt(local,.13,.83)
+      p.tilt-=stage*(.1+.12*lift)
+      p.smile+=.29*lift*stage
+    }
   }else if(id==='ddddragon'){
     const peek=moment*(1-p.raise)
     p.nod+=.17*peek

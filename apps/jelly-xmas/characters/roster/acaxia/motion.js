@@ -43,18 +43,32 @@ export function movement(id,home,mode,label,action,verb,pace){
   }
   function poseArms(part,p,t){
     const {sign:s,elbow}=part,w=p.special
+    const solo=p.soloPose??0
     elbow.scale.setScalar(1)
     part.arm.position.z-=.039*p.laugh*w
     elbow.rotation.y=part.wrist.rotation.y=0
     const hip=()=>reach(part,w,s*.205,.889,.145,s,-.1,-.16,-s,-.65,.01)
     if(cat&&s<0){
-      // Touch the side lock with the elbow pointing down and out.
-      reach(part,w,-.466,1.408+.019*Math.sin(t*7),.243,-1,-.86,.12,.18,.93,.22)
+      // Keep the temple scratch exclusive to deliberate reactions.
+      reach(part,Math.max(0,w-solo),-.466,1.408+.019*Math.sin(t*7),.243,-1,-.86,.12,.18,.93,.22)
+      if(solo){
+        const u=p.phrase
+        reach(part,solo,-.36-.153*u,.855+.485*u,.245+.058*u,-1,-1,.1,-.78,1.36*u-.45,.46)
+        part.fingers.rotation.x*=1-solo
+      }
     }else if(fairy){
-      reach(part,w,s*.052,1.117+.009*Math.sin(2.8*t),.343,s*.8,-1,.15,-s*.54,1,.15)
-      part.wrist.rotateY(-s*.65*w)
+      if(solo){
+        const u=p.phrase,v=p.settle
+        reach(part,solo,s*(.064+.295*u+.053*v),1.091+.099*u-.29*v,.36-.065*v,
+          s*.8,-1,.15,s*(1.25*u-.42),1-.72*v,.28)
+        part.wrist.rotateY(-s*(.58+.44*u)*solo)
+        part.fingers.rotation.x*=1-.94*solo
+      }
+      const fold=Math.max(0,w-solo)
+      reach(part,fold,s*.052,1.117+.009*Math.sin(2.8*t),.343,s*.8,-1,.15,-s*.54,1,.15)
+      part.wrist.rotateY(-s*.65*fold)
       part.wrist.scale.x-=.15*w
-      part.fingers.rotation.x*=1-.74*w
+      part.fingers.rotation.x*=1-.74*fold
     }else if(lady&&s>0){
       reach(part,w,.574,1.325+.023*Math.sin(t*3),.326,-.19,-1,.06,1,.19+.12*Math.cos(3*t),.05)
       part.wrist.rotateY(-1.57*w)

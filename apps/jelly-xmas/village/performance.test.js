@@ -148,3 +148,51 @@ test('Honeyz pass the lead, separate vocal phrases and release the claws ahead o
   assert.ok(first.right.y>first.left.y+.3&&second.left.y>second.right.y+.3)
   assert.ok(cheek.wink>.95&&cheek.right.y<1.4)
 })
+
+test('Acaxia cue, bloom, invitation, point and blessing survive the final arm solve',()=>{
+  const d=stage()
+  d.step(4)
+  d.step(38)
+  d.step(98)
+  const event=d.current
+  assert.equal(event.group,'acaxia')
+  for(const person of event.cast)delete person.state.pause
+  function sample(age,id){
+    const t=event.start+age
+    d.step(t)
+    d.render()
+    const {actor,state,pose, id:current}=event.solo.member
+    assert.equal(current,id)
+    actor.update(t,state)
+    const left=new Vector3(),right=new Vector3()
+    actor.palm(-1,left)
+    actor.palm(1,right)
+    return {...pose,left,right,actor}
+  }
+  const first=sample(3.4,'hasiyo'),second=sample(3.85,'hasiyo'),cue=sample(4.55,'hasiyo')
+  assert.ok(first.look<-.7&&second.look>.9&&Math.abs(cue.look)<.1)
+  assert.ok(second.left.y<1&&cue.left.x<-.46&&cue.left.y>1.26)
+  const bud=sample(5.4,'mone'),bloom=sample(6.14,'mone'),lower=sample(6.62,'mone')
+  assert.ok(bud.left.distanceTo(bud.right)<.21&&bloom.right.x-bloom.left.x>.68)
+  for(const hand of ['left','right']){
+    assert.ok(bloom[hand].y-lower[hand].y>.19&&lower[hand].z>.26)
+  }
+  const keys=sample(7.4,'rose'),invite=sample(8.55,'rose')
+  assert.ok(keys.nod>.1&&invite.right.x>.53&&Math.abs(invite.look)<.05)
+  const dip=sample(9.4,'popo'),point=sample(9.88,'popo'),wink=sample(10.45,'popo')
+  assert.ok(dip.crouch>.08&&dip.special===0&&point.left.z>.36&&point.wink<.01)
+  assert.ok(wink.wink>.95&&wink.left.z>.36&&wink.lift===0)
+  const start=sample(11.4,'siho')
+  const rod=start.actor.root.getObjectByName('sunStaff')
+  const axis=rod.quaternion.clone(),origin=rod.position.clone()
+  assert.ok(start.blink<.05&&start.nod>.16)
+  for(let i=25;i<=98;i++){
+    const p=sample(11+i/60,'siho')
+    assert.ok(rod.visible&&axis.angleTo(rod.quaternion)<.001&&origin.distanceTo(rod.position)<.001)
+    for(const palm of [p.left,p.right]){
+      const v=rod.worldToLocal(palm)
+      assert.ok(Math.hypot(v.x,v.z)<.035)
+    }
+    if(i===65)assert.ok(p.blink>.95&&p.nod<-.06)
+  }
+})
