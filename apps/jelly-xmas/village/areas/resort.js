@@ -29,20 +29,20 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     const section=group(run,0,(y+next)/2,3.9*(a+b)/2)
     section.rotation.x=-Math.atan2(next-y,3.9/24)
     const len=Math.hypot(3.9/24,next-y)+.004
-    box(section,snow,0,-.061,0,2.2,.122,len)
+    box(section,snow,0,-.061,0,3.04,.122,len)
     for(const s of [-1,1]){
-      box(section,0xafccf5,s*.32,.001,0,.077,.007,len)
-      box(section,j%4<2?teal:red,s*1.05,.04,0,.1,.16,len)
+      for(const lane of [-.68,.68])box(section,0xafccf5,lane+s*.32,.001,0,.077,.007,len)
+      box(section,j%4<2?teal:red,s*1.48,.04,0,.1,.16,len)
     }
-    box(run,0x959acb,0,(y-.17)/2,3.9*(a+b)/2,2.15,y+.16,.17)
+    box(run,0x959acb,0,(y-.17)/2,3.9*(a+b)/2,3.0,y+.16,.17)
   }
   for(const s of [-1,1]){
-    const x=1.32*s
+    const x=1.69*s
     box(run,wood,x,1.72,0,.105,3.45,.105)
     ball(run,hot,x,3.52,0,.12)
     for(let j=1;j<4;j++)box(run,wood,x,.55,j,.092,1.1,.092)
   }
-  garland([19.1,3.97,16.3],[21.74,3.97,16.3],.34,8)
+  garland([18.73,3.97,16.3],[22.11,3.97,16.3],.34,8)
   // Sheltered outdoor foot bath and campsite have separate entries.
   terrace(24.36,.57,10,5.43,4.21)
   const bath=group(land,22.05,.57,11.74)

@@ -1,3 +1,4 @@
+import {preparePairs} from './winterPairs.js'
 import {craftAt} from './snowPlay.js'
 import {visits as resortVisits} from './holidays.js'
 import {temperament,socialDrive} from './temperament.js'
@@ -157,7 +158,7 @@ export function createCompany(seats,storage){
       const visitor=(a.base.moving&&b.base.at&&a.base.target!==b.base.at&&u>.53)||(b.base.moving&&a.base.at&&b.base.target!==a.base.at&&v>.53)
       const approaching=a.base.moving&&b.base.moving&&u>.45&&v>.45
       const date=a.date?.peer===b
-      const ready=(!resortVisits[a.base.at]||a.base.at==='snowGarden')&&(!resortVisits[b.base.at]||b.base.at==='snowGarden')&&!a.base.pause?.life&&!b.base.pause?.life&&(!a.date&&!b.date||date)&&!a.invited&&!b.invited&&!a.near.has(b)&&!a.meeting&&!b.meeting&&!a.walk&&!b.walk&&now>=Math.max(a.ready,b.ready)
+      const ready=!resortVisits[a.base.at]&&!resortVisits[b.base.at]&&!a.base.pause?.life&&!b.base.pause?.life&&(!a.date&&!b.date||date)&&!a.invited&&!b.invited&&!a.near.has(b)&&!a.meeting&&!b.meeting&&!a.walk&&!b.walk&&now>=Math.max(a.ready,b.ready)
       if(ready&&a.design.profile&&b.design.profile&&d<2.85&&canWalk(a,b)){
         bonds?.release(a)
         const walk={pair:[a,b],start:now}
@@ -173,10 +174,12 @@ export function createCompany(seats,storage){
         if(follower)follower.limit=Math.min(follower.limit,clamp((d-1.16)/.63))
       }
     }
+    if(bonds)preparePairs(people,bonds,now)
     const decay=Math.exp(-dt*3),blend=clamp(dt*10)
     for(const p of people){
       p.pace+=blend*(p.limit-p.pace)
-      if(!p.meeting&&!(p.walk?.target&&p.base.at))p.plan.update(dt*p.pace)
+      if(p.base.activity?.duo)p.pace=1
+      if(!p.hold&&!p.meeting&&!(p.walk?.target&&p.base.at))p.plan.update(dt*p.pace)
       const [x,y,z]=p.base.position
       p.position=[x+p.offset[0]*decay,y,z+p.offset[1]*decay]
     }
@@ -223,7 +226,7 @@ export function createCompany(seats,storage){
         if(!first&&age>1.95&&age<3.65)companion.line='좋아! 같이 가자.'
         companion.leading=first
       }
-      p.state={...s,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,
+      p.state={...s,hold:p.hold,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,
         pause:m?null:s.pause,weight:m?0:s.weight,social,companion,mood:bonds?.mood(p,now)}
       const verb={relay:'서로 포즈 배우기',duet:'함께 춤추기',prank:age<2?'장난치기':'놀라서 웃기',chat:'이야기 나누기',greet:'인사 나누기'}
       p.label=m?.members?m.members.length+'인 모임 · '+m.label:m?social.peer+' · '+(m.label??(age>m.duration-.8?'마주 보고 웃기':verb[m.mode])):

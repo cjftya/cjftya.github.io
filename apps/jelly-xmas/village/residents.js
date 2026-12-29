@@ -60,6 +60,11 @@ export function placeResidents(kit,placements,interactions,registry=characters){
     },
     speaker(id){
       const person=routines.get(id)?.person
+      const guest=person?.state?.trip?.line?person:company.people.find(p=>p.state?.at===id&&p.state.trip?.line)
+      if(guest){
+        const {view,offset}=routines.get(guest.id)
+        return {id:guest.id,name:view.name,position:guest.state.position,height:offset*2,line:guest.state.trip.line}
+      }
       if(person?.state?.fete?.line){
         const {view,offset}=routines.get(id)
         return {id,name:view.name,position:person.state.position,height:offset*2,line:person.state.fete.line}
@@ -191,6 +196,15 @@ export function placeResidents(kit,placements,interactions,registry=characters){
           state.social.openAngle=Math.sin(view.camera[3]-angle)*reveal
           view.camera[4]+=(.36-view.camera[4])*blend
           view.camera[5]+=(Math.min(4.1,14/(Math.hypot(ox-x,oz-z)+1.7))-zoom)*blend
+        }
+        if(state.trip?.duo){
+          const peer=company.people.find(p=>p!==person&&p.state.trip?.duo===state.trip.duo)
+          if(peer){
+            const blend=state.trip.w
+            for(let i=0;i<3;i++)view.camera[i]+=(peer.state.position[i]-state.position[i])*.5*blend
+            view.camera[3]=state.at==='workshop'?.12:.31
+            view.camera[5]=2.9
+          }
         }
         if(state.ensemble)view.camera.splice(0,6,.29,1.91,15.78,0,.15,2.03)
         if(defer)entry.pending=true

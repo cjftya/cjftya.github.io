@@ -6,7 +6,7 @@ function priority(s){
     if(m.radius)return 12
     return m.activity==='snow'?11:9
   }
-  if(s.trip)return s.trip.u<.8?9:2
+  if(s.trip)return s.trip.u<.8?(s.trip.duo?12:9):2
   if(s.fete&&!s.moving)return 7
   if(s.pet)return s.pet.age<1.75?10:1
   if(s.craft)return s.craft.progress<.74?10:3
@@ -22,8 +22,9 @@ export function chooseShot(people,event,recent){
   for(const {id,state:s} of people){
     if(!s||s.ensemble)continue
     const m=s.social
-    const rank=priority(s)-(recent.includes(id)||recent.includes(m?.peerId)?6:0)
-    if(!best||rank>best.rank)best={id,rank,peer:s.social?.peerId,duration:s.companion?10:8}
+    const peer=m?.peerId??s.trip?.duo?.ids?.find(other=>other!==id)
+    const rank=priority(s)-(recent.includes(id)||recent.includes(peer)?6:0)
+    if(!best||rank>best.rank)best={id,rank,peer,duration:s.companion?10:8}
   }
   return best
 }

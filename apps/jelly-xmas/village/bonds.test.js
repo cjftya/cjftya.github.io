@@ -45,11 +45,18 @@ test('fatigue, memories and cooldown shape social choices',()=>{
 })
 test('twenty minutes of social visits with three performing groups',()=>{
   const team=village(),seen=new Set(),pairs=new Set(),modes=new Set()
-  const outings=new Set(),breaks=new Set()
+  const outings=new Set(),breaks=new Set(),games=new Set()
   let visits=0,cross=0,completed=0,reunions=0
   for(let i=0;i<2400;i++){
     team.update(.5)
     for(const p of team.people){
+      const duo=p.state.activity?.duo
+      if(duo&&!duo.done){
+        games.add(p.state.at)
+        const other=team.people.find(q=>q!==p&&q.state.activity?.duo===duo)
+        assert.ok(other)
+        assert.ok(Math.abs(p.state.age-other.state.age)<.05)
+      }
       if(p.state.pause?.life)breaks.add(p.state.pause.motion)
       if(p.walk?.target){
         outings.add(p.walk)
@@ -73,6 +80,7 @@ test('twenty minutes of social visits with three performing groups',()=>{
     }
   }
   console.log({outings:outings.size,breaks,visits,cross,completed,reunions,modes,withMemory:team.people.filter(p=>team.describe(p).score).length})
+  assert.deepEqual(games,new Set(['snowGarden','workshop','rink','slope']))
   assert.ok(outings.size>0)
   assert.deepEqual(breaks,new Set(['stretch','sit','nap','scan']))
   assert.ok(visits&&cross&&completed&&reunions)

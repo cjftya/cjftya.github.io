@@ -36,6 +36,16 @@ export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,gl
   box(stick,0x985632,0,0,.309,.024,.024,.62)
   cone(stick,cream,0,0,.574,.085,.153,.085,10).rotation.x=Math.PI/2
   for(const g of [gift,stick,train,sled])combinePet(g)
+  const twin=sled.clone(),blue=gift.clone()
+  world.add(twin,blue)
+  const sleds=[sled,twin],gifts=[gift,blue],bows=[bow,blue.children[0]]
+  // Give the second parcel a blue wrap. Keep the shared ribbon geometry gold.
+  for(const m of blue.children)if(m.isMesh){
+    m.geometry=m.geometry.clone()
+    const colors=m.geometry.attributes.color
+    for(let i=0;i<colors.count;i++)if(colors.getX(i)>colors.getZ(i))colors.setXYZ(i,.07,.25,.87)
+  }
+  const start=new Vector3(),end=new Vector3()
   const parked=trainAt(0),other=new Vector3()
   const smoke=Array.from({length:9},(_,i)=>glow(world,'#fde9ff',0,0,0,.62,.2))
   const parcels=Array.from({length:4},()=>{const m=gift.clone();world.add(m);return m})
@@ -47,17 +57,19 @@ export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,gl
     const trip=passenger?.state.trip.train??parked
     train.position.fromArray(trip.point)
     train.rotation.y=trip.yaw
-    const rider=people.find(p=>p.state?.trip?.kind==='slope')
-    sled.visible=true
-    if(rider){
+    for(const [lane,sled] of sleds.entries()){
+      const rider=people.find(p=>p.state?.trip?.kind==='slope'&&p.state.trip.lane===lane)
+      if(!rider){
+        sled.position.set(20.42+(lane?.68:-.68),1.59,16.3)
+        sled.rotation.x=0
+        continue
+      }
       const {position,trip}=rider.state
       sled.position.fromArray(position)
       sled.position.y-=.23*trip.sit
       sled.rotation.x=trip.pitch
       sled.position.z+=.52*smooth((trip.t-5.6)/.7)*smooth((10.6-trip.t)/.7)
-    }else{
-      sled.position.set(20.42,1.59,16.3)
-      sled.rotation.x=0
+
     }
     for(let i=0;i<smoke.length;i++){
       const m=smoke[i],u=(i*.372+time*.39)%1
@@ -78,7 +90,7 @@ export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,gl
       m.scale.setScalar(1.27*smooth(age*2)*event.w)
       m.rotation.y=u*4.4
     }
-    gift.visible=stick.visible=star.visible=false
+    blue.visible=gift.visible=stick.visible=star.visible=false
     for(const {actor,state:s,occupied} of visitors){
       if(!s.trip)continue
       const {kind,t}=s.trip
@@ -93,14 +105,27 @@ export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,gl
         }
       }
       if(kind!=='workshop'&&kind!=='camping')continue
-      const m=kind==='camping'?stick:gift
+      const m=kind==='camping'?stick:gifts[s.trip.lane]
       m.visible=true
       actor.palm(occupied?-occupied:1,m.position)
-      if(!occupied&&m===gift)m.position.lerp(actor.palm(-1,other),.5)
+      if(!occupied&&m!==stick)m.position.lerp(actor.palm(-1,other),.5)
       world.worldToLocal(m.position)
       m.scale.setScalar(s.effectWeight)
       m.rotation.set(m===stick?.33-1.58*smooth((t-5)/2):0,s.yaw,0,'YXZ')
-      if(m===gift)bow.scale.setScalar(Math.max(.001,smooth((t-3.35)/2.2)))
+      if(m!==stick)bows[s.trip.lane].scale.setScalar(Math.max(.001,smooth((t-3.35)/2.2)))
+    }
+    if(gift.visible&&blue.visible){
+      const host=visitors.find(v=>v.state.trip?.kind==='workshop'&&v.state.trip.duo)
+      if(!host)return
+      const u=smooth((host.state.trip.t-6.25)/1.42)
+      start.copy(gift.position)
+      end.copy(blue.position)
+      for(const [i,m] of gifts.entries()){
+        // Pass on opposite sides so the two boxes never intersect.
+        m.position.lerp(i?start:end,u)
+        m.position.z+=(i?-.22:.22)*Math.sin(Math.PI*u)
+        m.position.y+=.09*Math.sin(Math.PI*u)
+      }
     }
   }
 }

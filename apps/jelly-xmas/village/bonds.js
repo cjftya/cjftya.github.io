@@ -1,9 +1,11 @@
+import {games,winterInterest} from './winterPairs.js'
 import {socialDrive} from './temperament.js'
 import {stops} from './routes.js'
 import {route} from './navigation.js'
 
 const places=new Map(stops.map(s=>[s.id,s]))
 const memories={
+  winter:['겨울 놀이','우리 같이 놀던 날 기억나?','응! 다음엔 내가 먼저 갈게.'],
   circle:['함께한 모임','다 같이 했던 동작 기억나?','응, 이번엔 둘이 맞춰 볼까?'],
   relay:['서로 배운 포즈','저번에 배운 포즈 기억나?','응, 거울 보고 연습했어!'],
   outing:['둘이 다녀온 나들이','우리 같이 갔던 곳 기억나?','응! 다음엔 내가 길을 안내할게.'],
@@ -47,7 +49,7 @@ export function createBonds(people,seats,storage){
   function remember(a,b,mode,now,save=true){
     const old=get(a,b)
     const place=a.base.at===b.base.at?a.base.at:null
-    const gain={circle:7,relay:18,outing:17,photo:6,walk:12,greet:10,prank:16,chat:14,duet:18}[mode]
+    const gain={winter:16,circle:7,relay:18,outing:17,photo:6,walk:12,greet:10,prank:16,chat:14,duet:18}[mode]
     links.set(pair(a,b),{score:Math.min(100,(old?.score??0)+gain),count:(old?.count??0)+1,
       mode,place,last:now,order:++serial,past:history(old).slice(0,2)})
     if(mode!=='photo')a.lastCompany=b.lastCompany=now
@@ -73,6 +75,7 @@ export function createBonds(people,seats,storage){
     if(!m)return
     if(mood(a,now).tired>.5||mood(b,now).tired>.5)
       return {mode:'chat',lines:['조금 쉬었다 갈까?','응, 잠깐 숨 좀 돌리자.']}
+    if(m.mode==='winter'&&games[m.place])return {mode:'chat',lines:[games[m.place][0]+' 또 할까?','좋아, 이번에는 내가 먼저!']}
     const trip=history(m).find(e=>e.mode==='outing'&&places.has(e.place))
     if(trip&&m.count%2)return {mode:'chat',lines:[places.get(trip.place).name+'에 또 갈까?','좋아! 이번엔 내가 앞장설게.']}
     if(m.score>=55&&m.count%2===0)
@@ -104,13 +107,14 @@ export function createBonds(people,seats,storage){
       if(!m&&!cross)continue
       const eta=length(from,to)/(p.design.routine.speed??1.14)
       const remaining=q.plan.eta
+      if(games[to]&&(!q.base.moving||Math.abs(eta-remaining)>5))continue
       if(eta>26||Math.abs(eta-remaining)>10||Math.max(p.ready,q.ready)>now+Math.max(eta,remaining)+3)continue
       // Occasionally seek a new friend outside the group even after bonding.
       const explore=now>225&&!m&&cross&&Math.floor(now/75)%3===1
       const bonus=explore?29:m?.score>=55?12:0
       const shared=p.design.profile.favorites.filter(id=>q.design.profile.favorites.includes(id)).length
       const preference=m?Math.min(8,shared*2+Math.log2(m.count+1)):0
-      const score=drive*8+preference+bonus+(m?25+m.score*.55:14)+(cross?8:0)+joy*8+
+      const score=winterInterest(p,to)+winterInterest(q,to)+drive*8+preference+bonus+(m?25+m.score*.55:14)+(cross?8:0)+joy*8+
         (p.design.profile.favorites.includes(to)?9:0)-Math.abs(eta-remaining)-tired*12
       if(score>(gentle.has(p.id)?17:10)&&(!best||score>best.score))best={to,peer:q,score}
     }
@@ -134,12 +138,13 @@ export function createBonds(people,seats,storage){
     for(const {id,name,slots} of stops){
       if(id===a.base.at||id==='stage'||seats.occupancy(id)+2>slots.length)continue
       const d=length(a.base.at,id)
-      if(d>17||d<2)continue
-      const quiet=['tea','camp','spa','pond','flowers'].includes(id)
+      if(d>(games[id]?30:17)||d<2)continue
+      const quiet=['workshop','snowGarden','tea','camp','spa','pond','flowers'].includes(id)
       if(tired>.6&&!quiet)continue
       const affinity=[a,b].filter(p=>p.design.profile.favorites.includes(id)).length
-      const repeat=recent.some(e=>e.mode==='outing'&&e.place===id)
-      options.push({id,name,score:affinity*6+(quiet?tired*13:0)-d-(repeat?15:0)})
+      const repeat=recent.some(e=>(e.mode==='outing'||e.mode==='winter')&&e.place===id)
+      const winter=games[id]?12+winterInterest(a,id)+winterInterest(b,id)+Math.min(9,m.score/6):0
+      options.push({id,name,score:winter+affinity*6+(quiet?tired*13:0)-d-(repeat?15:0)})
     }
     for(const target of options.sort((x,y)=>y.score-x.score)){
       const slots=seats.pairSlots(a.id,b.id,target.id)

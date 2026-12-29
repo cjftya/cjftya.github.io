@@ -122,7 +122,7 @@ export function createRoutine(id,config,seats,random=Math.random){
       if(d>=trip.length-1e-6){
         visits.set(current,(visits.get(current)??0)+1)
         const arrival=mind?.arrive(current,trip.length,activities[current],friendship?.joy(),friendship?.climate())??activities[current]
-        const activity=resortVisits[current]?{...arrival,duration:resortVisits[current][0],moment:null}:arrival
+        const activity=resortVisits[current]?{...arrival,lane:places.get(current).slots.indexOf(slot),duration:resortVisits[current][0],moment:null}:arrival
         trip=null
         elapsed=0
         Object.assign(state,{moving:false,at:current,activity,position:slot.position,slope:0,amount:0,age:0,stride:0,steps:0})

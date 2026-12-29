@@ -1,3 +1,4 @@
+import {games} from './winterPairs.js'
 import {smooth,trainAt} from './rail.js'
 import {slopeHeight} from './areas/resort.js'
 
@@ -41,21 +42,40 @@ export function excursion(s){
   const [duration,label]=visit,t=s.age
   if(!(t>=0&&t<duration))return
   const w=smooth((t-.4)/.94)*smooth((duration-t)/.85)
-  const e={kind,label,t,w,u:t/duration}
+  const {lane=0,duo}=s.activity??{}
+  const e={kind,label,t,w,u:t/duration,lane,duo}
+  const side=lane?1:-1
   const [x,y,z]=s.position
   if(kind==='station'){
     const train=e.train=trainAt(t)
     const {point,board}=train
     e.label=t<3?'열차에 올라타기':t<41?'별빛 순환 열차로 한 바퀴':'승강장에 내리기'
-    s.position=[x+(point[0]-x)*board,y+(point[1]+.36-y)*board+.14*Math.sin(board*Math.PI),z+(point[2]-z)*board]
+    // Two small steps over the gap. Feet settle before the carriage moves.
+    e.step=Math.sin(Math.PI*board)
+    s.amount=.57*e.step
+    s.stride+=2*(t<41?board:1-board)
+    s.position=[x+(point[0]-x)*board,y+(point[1]+.36-y)*board+.075*e.step,z+(point[2]-z)*board]
     s.yaw+=Math.atan2(Math.sin(train.yaw-s.yaw),Math.cos(train.yaw-s.yaw))*board
+    // Turn toward the platform before stepping off, then face the track again.
+    const exit=smooth((t-40.5)/.93)*smooth((44-t)/1.08)
+    s.yaw+=Math.atan2(Math.sin(-Math.PI/2-s.yaw),Math.cos(-Math.PI/2-s.yaw))*exit
   }else if(kind==='rink'){
-    const u=smooth((t-1)/12),a=u*2*Math.PI,r=1.91*Math.sin(Math.PI*u)
-    s.position=[x+r*Math.sin(a),y,z+r*Math.cos(a)]
+    const u=smooth((t-1)/12),a=u*2*Math.PI,r=1.53*Math.sin(Math.PI*u)
+    // Two solo tracks never cross. Friends orbit around a shared moving centre.
+    if(duo){
+      const dx=side*.7*Math.cos(a),dz=-side*.7*Math.sin(a)
+      s.position=[12.45+dx+.84*Math.sin(2*a),y,18.43+dz+1.1*Math.sin(a)]
+    }else{
+      s.position=[x+side*.83*r*Math.sin(a)**2,y,z+r*Math.cos(a)]
+    }
     s.yaw+=a
     e.lean=.18*Math.sin(a*2)
   }else if(kind==='slope'){
-    const down=smooth((t-1.9)/3.4),back=smooth((t-6.3)/4.1),u=down-back
+    const rival=duo?(duo.first===lane?1:-1):0
+    const phase=smooth((t-1.9)/3.4)
+    const lead=.055*rival*Math.sin(phase*2*Math.PI)*Math.sin(phase*Math.PI)**2
+    const down=smooth((t-1.9)/(3.4+.19*rival))+lead
+    const back=smooth((t-6.3)/4.1),u=down-back
     e.label=t<1.9?'썰매에 올라타기':t<6.3?'눈언덕 내려오기':'썰매 끌고 올라가기'
     e.pitch=Math.atan(1.1*6*u*(1-u)/3.9)
     e.sit=smooth((t-.5)/1.2)*smooth((6.35-t)/.9)
@@ -64,9 +84,19 @@ export function excursion(s){
     s.amount=.69*smooth((t-6.3)/.5)*smooth((10.4-t)/.5)
     s.stride+=back*12
   }else if(kind==='workshop'){
+    // turn from the workbench to the other guest
+    if(duo)s.yaw+=side*Math.PI/2*smooth((t-4.8)/1.15)*smooth((10-t)/.87)
     e.label=t<3.3?'선물 상자 접기':t<6.6?'금빛 리본 묶기':'완성한 선물 보여 주기'
   }else if(kind==='camping'){
     e.label=t<6?'불 위에 마시멜로 굽기':'노릇해진 마시멜로 맛보기'
+  }
+  if(duo){
+    const [name,call,reply]=games[kind],lead=lane===duo.first
+    e.label=duo.names[1-lane]+' · '+name
+    const cue=t-(kind==='workshop'?4.7:0)
+    if(lead?cue>.28&&cue<1.64:cue>1.7&&cue<3.18)e.line=lead?call:reply
+    if(kind==='slope'&&t>5.45&&t<6.8)e.line=lead?'아깝다! 한 번 더!':'먼저 도착했어!'
+    e.glance=-side*(duo.close?.48:.3)*smooth(t/.55)*smooth((2.3-t)/.6)
   }
   return e
 }
@@ -74,6 +104,7 @@ export function directWinter(people,event){
   let i=0
   for(const p of people){
     const s=p.state,delay=p.design.profile?.lead?0:.21+(i++%5)*.23
+    if(s.hold){p.label='같이 놀 친구 기다리기';continue}
     const trip=excursion(s)
     if(trip){
       s.trip=trip

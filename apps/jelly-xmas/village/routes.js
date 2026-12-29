@@ -73,6 +73,7 @@ export function pointOn(edge,t){
 // Companion positions along the front of each shop, clear of the main door.
 // Preserve the original centre position as the primary home slot.
 const companion={
+  slope:[21.1,16.3],rink:[13.15,18.43],workshop:[-25.96,13.63],
   snowGarden:[-21.77,13.74],
   cafe:[-26.04,2.05],ice:[-22.64,2.05],
   flowers:[-19.18,2.21],piano:[-25.88,4.61],market:[-13.47,3.2],
@@ -114,9 +115,11 @@ export const stops=[
   if(id==='camp')slots.push({position:[-3.65,.17,6.83],yaw:yaw-.68})
   if(id==='camp')slots.push({position:[-1.02,.17,7.24],yaw:yaw+.38})
   if(id==='pond')slots.push({position:[position[0],position[1],position[2]+1.36],yaw:yaw+.32})
+  const half={slope:.68,rink:.7,workshop:.69}[id]
+  if(half)slots[0]={position:[position[0]-half,position[1],position[2]],yaw}
   if(companion[id]){
     const [sx,sz]=companion[id]
-    slots.push({position:[sx,position[1],sz],yaw:Math.atan2(x-sx,z-sz)})
+    slots.push({position:[sx,position[1],sz],yaw:half?yaw:Math.atan2(x-sx,z-sz)})
   }
   return {id,member,name,action,view,position,slots}
 })
