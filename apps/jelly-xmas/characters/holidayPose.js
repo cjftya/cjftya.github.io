@@ -1,5 +1,5 @@
 import {reactions} from '../village/holidays.js'
-import {smooth} from '../village/rail.js'
+import {smooth} from '../village/winterPaths.js'
 
 export function holidayPose(id,p,state,recovery,fit){
   const trip=state?.trip,f=state?.fete

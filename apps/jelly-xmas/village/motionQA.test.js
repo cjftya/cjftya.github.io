@@ -1,3 +1,5 @@
+import {excursion,visits} from './holidays.js'
+import {stops} from './routes.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,Vector3} from 'three'
@@ -75,4 +77,31 @@ test('all fourteen arrive, perform and leave through the live village routes',t=
   }
   assert.equal(finished.size,3)
   assert.deepEqual(seen,new Set(characters.keys()))
+})
+
+test('all residents keep valid transforms and stow personal props on winter outings',()=>{
+  const {people}=village(),palm=new Vector3()
+  assert.equal(people.length,14)
+  for(const [at,[duration]] of Object.entries(visits)){
+    const {slots}=stops.find(stop=>stop.id===at)
+    for(const [lane,slot] of slots.entries()){
+      for(const {id,actor} of people){
+        const prop=actor.root.getObjectByName(id==='siho'?'sunStaff':id+'Prop')
+        for(const age of [1.5,duration/2,duration-1.5]){
+          const state={...slot,at,position:slot.position.slice(),age,amount:0,weight:1,stride:0,slope:0,activity:{lane,departed:true}}
+          state.trip=excursion(state)
+          assert.equal(state.trip.kind,at)
+          actor.update(50+age,state)
+          actor.root.updateMatrixWorld(true)
+          const label=[id,at,lane,age].join(' ')
+          actor.root.traverseVisible(node=>assert.ok(node.matrixWorld.elements.every(Number.isFinite),label))
+          for(const side of [-1,1]){
+            actor.palm(side,palm)
+            assert.ok(palm.toArray().every(Number.isFinite),label)
+          }
+          assert.ok(!prop?.visible,label)
+        }
+      }
+    }
+  }
 })

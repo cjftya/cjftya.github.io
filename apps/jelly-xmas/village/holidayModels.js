@@ -1,6 +1,7 @@
 import {resortEffects} from './resortEffects.js'
 import {Vector3} from 'three'
-import {trainAt,smooth} from './rail.js'
+import {smooth} from './winterPaths.js'
+import {trainAt} from './rail.js'
 
 // One shared set per reserved activity. Never attach a prop to the resident mesh.
 export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap}){

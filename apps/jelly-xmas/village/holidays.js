@@ -1,7 +1,6 @@
-import {skatePath} from './resortEffects.js'
+import {smooth,skatePath,slopeHeight,slopePitch,slopeLength,slopeRise} from './winterPaths.js'
 import {games} from './winterPairs.js'
-import {smooth,trainAt} from './rail.js'
-import {slopeHeight} from './areas/resort.js'
+import {trainAt} from './rail.js'
 
 // Reactions are original village choreography inspired by the supplied designs.
 export const reactions={
@@ -74,9 +73,9 @@ export function excursion(s){
     const down=smooth((t-1.9)/(3.4+.19*rival))+lead
     const back=smooth((t-6.3)/4.1),u=down-back
     e.label=t<1.9?'썰매에 올라타기':t<6.3?'눈언덕 내려오기':'썰매 끌고 올라가기'
-    e.pitch=Math.atan(1.1*6*u*(1-u)/3.9)
+    e.pitch=slopePitch(u)
     e.sit=smooth((t-.5)/1.2)*smooth((6.35-t)/.9)
-    s.position=[x,y+slopeHeight(u)-1.1+.23*e.sit,z+3.9*u]
+    s.position=[x,y+slopeHeight(u)-slopeRise+.23*e.sit,z+slopeLength*u]
     s.yaw+=Math.PI*smooth((t-5.45)/.85)*smooth((11-t)/.6)
     s.amount=.69*smooth((t-6.3)/.5)*smooth((10.4-t)/.5)
     s.stride+=back*12

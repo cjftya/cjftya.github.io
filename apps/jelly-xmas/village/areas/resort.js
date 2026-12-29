@@ -1,3 +1,4 @@
+import {slopeHeight,slopeLength} from '../winterPaths.js'
 import {rail} from '../rail.js'
 
 export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,twinkle,lamp,snow,terrace,garland}){
@@ -26,15 +27,15 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
   const run=group(land,20.42,.49,16.3)
   for(let j=0;j<24;j++){
     const a=j/24,b=(j+1)/24,y=slopeHeight(a),next=slopeHeight(b)
-    const section=group(run,0,(y+next)/2,3.9*(a+b)/2)
-    section.rotation.x=-Math.atan2(next-y,3.9/24)
-    const len=Math.hypot(3.9/24,next-y)+.004
+    const section=group(run,0,(y+next)/2,slopeLength*(a+b)/2)
+    section.rotation.x=-Math.atan2(next-y,slopeLength/24)
+    const len=Math.hypot(slopeLength/24,next-y)+.004
     box(section,snow,0,-.061,0,3.04,.122,len)
     for(const s of [-1,1]){
       for(const lane of [-.68,.68])box(section,0xafccf5,lane+s*.32,.001,0,.077,.007,len)
       box(section,j%4<2?teal:red,s*1.48,.04,0,.1,.16,len)
     }
-    box(run,0x959acb,0,(y-.17)/2,3.9*(a+b)/2,3.0,y+.16,.17)
+    box(run,0x959acb,0,(y-.17)/2,slopeLength*(a+b)/2,3.0,y+.16,.17)
   }
   for(const s of [-1,1]){
     const x=1.69*s
@@ -130,4 +131,3 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     if(i%6===0)ball(land,hot,...left,.083)
   }
 }
-export const slopeHeight=u=>1.1*(1-u*u*(3-2*u))

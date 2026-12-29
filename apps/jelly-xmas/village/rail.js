@@ -1,7 +1,7 @@
+import {smooth} from './winterPaths.js'
 import {startDuo} from './winterPairs.js'
 // The platform and train share one track. The angle runs clockwise from the east.
 const start=Math.asin(-3.67/26.6)
-export const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u)}
 export function rail(u){
   const a=start+2*Math.PI*u
   const height=1.01+5.25*smooth(Math.min(u,1-u)/.144)

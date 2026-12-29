@@ -1,5 +1,5 @@
 import {AdditiveBlending,BufferAttribute,BufferGeometry,DynamicDrawUsage,LineBasicMaterial,LineSegments,Points,PointsMaterial,Sphere,Vector3} from 'three'
-import {smooth} from './rail.js'
+import {smooth,skatePath} from './winterPaths.js'
 
 // Positions are in village coordinates. Fixed size batches avoid spawning
 // individual meshes or timers, even with both lanes occupied.
@@ -14,18 +14,6 @@ function batch(world,name,count,color,size,opacity,bounds){
   g.boundingSphere=new Sphere(new Vector3().fromArray(bounds),bounds[3])
   world.add(obj)
   return {obj,pos}
-}
-
-export function skatePath(t,lane,paired,x,z,out){
-  const u=smooth((t-1)/12),a=u*2*Math.PI,r=1.53*Math.sin(Math.PI*u),side=lane?1:-1
-  if(paired){
-    out[0]=12.45+side*.7*Math.cos(a)+.84*Math.sin(2*a)
-    out[2]=18.43-side*.7*Math.sin(a)+1.1*Math.sin(a)
-  }else{
-    out[0]=x+side*.83*r*Math.sin(a)**2
-    out[2]=z+r*Math.cos(a)
-  }
-  return a
 }
 
 export function resortEffects(world){

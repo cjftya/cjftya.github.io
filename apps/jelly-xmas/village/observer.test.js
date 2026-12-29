@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Mesh} from 'three'
-import {chooseShot,frameShot} from './observer.js'
+import {chooseShot,frameShot,checkVisibility} from './observer.js'
 import {soloAt,showLights} from './showcase.js'
 import {characters} from '../characters/registry.js'
 import {weather,villageWeather,weatherScore} from './winter.js'
@@ -188,4 +188,12 @@ test('winter framing checks the partner and distributes consecutive cuts',()=>{
   const people=[{id:'a',state},{id:'c',state:{trip:{kind:'camping',u:.33}}}]
   assert.equal(chooseShot(people,null,[]).peer,'b')
   assert.equal(chooseShot(people,null,[],['rink']).id,'c')
+})
+
+test('visibility anticipates camera drift even when the subject has stopped',()=>{
+  const shot={last:[0,0,0],origin:[0,1,0],sample:0,blocked:0}
+  const camera=[.1,1,0,0,.48,2]
+  checkVisibility(shot,camera,{position:[0,0,0]},.1,trial=>trial[0]>.32?8:3)
+  assert.equal(shot.blocked,2)
+  assert.deepEqual(shot.origin,camera.slice(0,3))
 })

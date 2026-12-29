@@ -102,6 +102,31 @@ export function followShot(c,last,dt,reduced){
   for(let i=3;i<6;i++)c[i]=last[i]
 }
 
+// After a stop the lens can still be settling. Predict camera and resident
+// motion independently, and include the second walker at bends in the path.
+export function checkVisibility(shot,c,s,t,score){
+  shot.check=t+((s.moving||s.trip?.duo||shot.course) ? .075 : .14)
+  const current=score(c,s)
+  const horizon=Math.min(6,.42/Math.max(.01,t-shot.sample))
+  const project=(now,prev)=>now.map((v,i)=>v+(i<3?(v-prev[i])*horizon:0))
+  const pos=s.position,peer=s.companion?.other
+  const travel=Math.hypot(...pos.map((v,i)=>v-shot.last[i]))*horizon
+  const drift=Math.hypot(c[0]-shot.origin[0],c[1]-shot.origin[1],c[2]-shot.origin[2])*horizon
+  let risk=false
+  if(!shot.course&&Math.max(travel,drift)>.02&&Math.max(travel,drift)<1.25){
+    const future={position:project(pos,shot.last)}
+    if(peer&&shot.peer)future.companion={other:project(peer,shot.peer)}
+    risk=score(project(c,shot.origin),future)>=5
+  }
+  shot.blocked=current>=5||risk&&current>=1?2:risk?shot.blocked+1:0
+  shot.sample=t
+  shot.peer=peer?.slice()
+  for(let i=0;i<3;i++){
+    shot.last[i]=pos[i]
+    shot.origin[i]=c[i]
+  }
+}
+
 export function observer($,navigation,residents,score=()=>0){
   const button=$('observe'),veil=$('cut')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -139,7 +164,7 @@ export function observer($,navigation,residents,score=()=>0){
     if(start||shot.ratio!==ratio){
       c[5]=Math.min(c[5],reduced.matches?2.45:2.82,ratio*3.7)
       clearShot(c,s,score)
-      shot={camera:c.slice(),time:t,check:t+.08,ratio,blocked:0,last:s.position.slice(),sample:t,
+      shot={camera:c.slice(),time:t,check:t+.08,ratio,blocked:0,last:s.position.slice(),origin:c.slice(0,3),peer:s.companion?.other?.slice(),sample:t,
         course:courses.has(s.trip?.kind)?s.trip.kind:null}
     }else{
       if(shot.course){
@@ -148,21 +173,7 @@ export function observer($,navigation,residents,score=()=>0){
       shot.time=t
       for(let i=0;i<3;i++)shot.camera[i]=c[i]
       if(t>=shot.check){
-        // Check just ahead of a moving subject, before it steps behind a wall.
-        shot.check=t+((s.moving||s.trip?.duo||shot.course) ? .075 : .14)
-        const prev=shot.last,pos=s.position
-        const ahead=Math.min(4,.27/Math.max(.01,t-shot.sample))
-        const dx=(pos[0]-prev[0])*ahead,dz=(pos[2]-prev[2])*ahead
-        const travel=dx*dx+dz*dz
-        let risk=false
-        if(s.moving&&travel>.005&&travel<.49){
-          const dy=(pos[1]-prev[1])*ahead
-          const future=[c[0]+dx,c[1]+dy,c[2]+dz,c[3],c[4],c[5]]
-          risk=score(future,{position:[pos[0]+dx,pos[1]+dy,pos[2]+dz]})>=5
-        }
-        shot.blocked=score(c,s)>=5?2:risk?shot.blocked+1:0
-        shot.sample=t
-        for(let i=0;i<3;i++)prev[i]=pos[i]
+        checkVisibility(shot,c,s,t,score)
       }
     }
     return shot.blocked>=2
@@ -197,6 +208,13 @@ export function observer($,navigation,residents,score=()=>0){
     const hidden=frame(navigation.current,t)
     const event=residents.event
     const stage=event?.age>0&&event.age<32
+    // A walker may approach cover while fading in. Reverse from the
+    // current opacity instead of revealing an already obstructed view.
+    if(hidden&&pending?.shown){
+      const fade=pending.fade
+      fadeStart=t-fade*Number(veil.style.opacity)
+      pending={fade}
+    }
     if(!pending){
       if(!hidden&&t<next&&!(stage&&navigation.current!=='stage'))return
       pending=chooseShot(candidates(),event,recent,venues)
