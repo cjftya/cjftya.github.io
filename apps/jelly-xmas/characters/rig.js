@@ -135,7 +135,18 @@ export function createActor(kit,design,spawn) {
     const support=(pose.swing>0?pose.other:pose.forward)/scale
     const stance=Math.sqrt(Math.max(0,reach*reach-support*support))
     const slope=travel?.slope??0
-    const height=stance-.009*pose.walk-pose.crouch+support*Math.sin(slope)
+    // Ease through contact rather than snapping from descent to ascent.
+    // Blend out for the half steps at departure and arrival.
+    const shift=pose.shift??0
+    let cushion=0
+    if(travel&&pose.walk){
+      const half=(travel.stepLength??.31)/scale*.5
+      const drop=reach-Math.sqrt(Math.max(0,reach*reach-half*half))
+      const load=Math.cos(Math.PI*travel.stride-.12)
+      const smoothHeight=reach-.011-drop*(.26+.74*load*load)
+      cushion=pose.walk*Math.max(.003,stance-smoothHeight)
+    }else if(!travel)cushion=.009*pose.walk
+    const height=stance-cushion-pose.crouch+support*Math.sin(slope)
     shadow.rotation.x=-Math.PI/2-slope
     body.position.y=lift+height-reach
     const sway=travel?pose.sway:0,twist=travel?pose.twist:0
@@ -145,7 +156,7 @@ export function createActor(kit,design,spawn) {
     const openAngle=travel?.social?.openAngle??0
     torso.rotation.set(torso.rotation.x,twist+.22*openAngle,.021*pose.swing+pose.roll+.5*sway)
     socket.rotation.set(.036*Math.sin(2*t)+pose.nod,
-      pose.scan+.27*twist-(.31+.42*raise+.32*wave)*turn+.61*openAngle,.78*tilt+.023*pose.swing)
+      pose.scan+(.27-.66*pose.softStep)*twist-(.31+.42*raise+.32*wave)*turn+.61*openAngle,.78*tilt+(.023-.037*pose.softStep)*pose.swing)
     // Transform the collar centre into body space, without inheriting nonuniform scaling.
     socket.position.set(0,.855*fit.torsoScale+liftNeck,0).applyQuaternion(torso.quaternion).add(torso.position)
     follow(t,root.rotation.y+socket.rotation.y,pose)
@@ -156,14 +167,18 @@ export function createActor(kit,design,spawn) {
       const along=(s>0?pose.forward:pose.other)/scale+pose.seatOffset
       const forward=along*Math.cos(slope)
       const down=height-(travel?pose.clearance:.056)*swing-along*Math.sin(slope)
+      // Roll the leg in body space before knee flexion. The ankle stays
+      // over its original footprint while the hip follows the weight shift.
+      const lateral=shift?Math.atan2(-shift,down):0
+      const vertical=shift?Math.hypot(down,shift):down
       const bend=Math.acos(Math.min(1,Math.max(-1,
-        (down*down+forward*forward-upper*upper-lower*lower)/(2*upper*lower))))
-      leg.position.x=s*(.1+pose.spread)
+        (vertical*vertical+forward*forward-upper*upper-lower*lower)/(2*upper*lower))))
+      leg.position.x=s*(.1+pose.spread)+shift
       const lean=s<0?-(pose.sideStep??0):0
-      const hip=-Math.atan2(forward,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend))
-      leg.rotation.set(hip,s*pose.legYaw,lean,'YXZ')
+      const hip=-Math.atan2(forward,vertical)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend))
+      leg.rotation.set(hip,s*pose.legYaw,lean+lateral,shift?'YZX':'YXZ')
       knee.rotation.x=bend
-      ankle.rotation.set(-hip-bend+(travel&&swing?pose.toe:.12*swing)-slope,.09*s,-lean)
+      ankle.rotation.set(-hip-bend+(travel&&swing?pose.toe:.12*swing)-slope,(.09-.045*pose.softStep)*s,-lean-lateral,shift?'XZY':'XYZ')
       part.arm.position.x=.207*s+sway
       part.elbow.scale.setScalar(1)
       poseArms(part,pose,t)

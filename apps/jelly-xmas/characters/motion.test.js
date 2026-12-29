@@ -34,3 +34,29 @@ test('each dragon gesture has its own pose and settles back into patrol',()=>{
     assert.deepEqual(p,neutral)
   }
 })
+
+import {walkRoute,poseArms} from './motion.js'
+import {Group} from 'three'
+
+test('walking shifts weight toward the supporting leg and trails the shoulder',()=>{
+  function sample(stride,amount=1,reactionWeight=0){
+    const pose={}
+    dragon.behavior(0,{touched:-100,reaction:0},pose)
+    pose.reactionWeight=reactionWeight
+    walkRoute(pose,{stride,steps:8,amount})
+    const part={arm:new Group(),elbow:new Group(),wrist:new Group(),fingers:new Group(),sign:1}
+    poseArms(part,pose,0)
+    return [pose.shift,...[part.arm,part.elbow,part.wrist].map(j=>j.rotation.x)]
+  }
+  const left=sample(2.5),right=sample(3.5)
+  assert.ok(left[0]<0&&right[0]>0&&right[0]<.04)
+  const samples=Array.from({length:41},(_,i)=>sample(2+i/40))
+  function peak(channel,sign){
+    const values=samples.map(s=>s[channel]*sign)
+    return values.indexOf(Math.max(...values))
+  }
+  assert.ok(peak(1,-1)<peak(2,-1)&&peak(2,-1)<peak(3,1))
+  const rest=sample(2,0)
+  assert.ok(sample(3,0).every((value,i)=>value===rest[i]))
+  assert.deepEqual(sample(2,1,1).slice(2),sample(3,1,1).slice(2))
+})

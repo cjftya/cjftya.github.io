@@ -10,6 +10,7 @@ export function patrol({pace=1,range=.5,phase=0,reactions=[],idle=[],gesture}={}
     const a=clamp(phaseStep),b=clamp(phaseStep-1),c=clamp(phaseStep-2)
     const lead=ease(a)+ease(c),pass=2*ease(b)
     const travel=.5*a*a+b+c-.5*c*c
+    p.shift=p.softStep=p.handLag=p.elbowLag=0
     p.swayLag=p.trail=0
     p.walk=ease((u-4.45)*4)*ease((6.1-u)*4)
     p.offset=sign*range*(travel-1)
@@ -76,7 +77,17 @@ export function poseArms({arm,elbow,wrist,fingers,sign:s},p,t){
     s*(.29+.85*greet+.7*surprise-.18*laugh),'YXZ')
   elbow.rotation.set(-.18-.26*greet-1.61*laugh-.37*surprise,0,.32*greet-s*.16*laugh)
   wrist.rotation.set(-.25*laugh+.14*giggle,0,s*.1+greet*.24*Math.sin(13*t))
-  fingers.rotation.x=.84*laugh
+  // Let the forearm trail the shoulder. Fade out before a signature pose.
+  const relaxed=p.softStep??0
+  if(relaxed){
+    arm.rotation.x+=.115*relaxed
+    arm.rotation.z-=s*.046*relaxed
+    elbow.rotation.x-=.093*relaxed+s*p.elbowLag
+    elbow.rotation.z-=s*.027*relaxed
+    wrist.rotation.x+=s*p.handLag
+    wrist.rotation.z-=s*.14*relaxed
+  }
+  fingers.rotation.x=.84*laugh+.12*relaxed
 }
 
 // One half cycle is a step. The support ankle moves back by the distance
@@ -99,13 +110,21 @@ export function walkRoute(p,travel,gait={}){
   p.walk=p.facing=amount
   p.offset=p.turn=0
   const cycle=Math.PI*stride
-  const drive=Math.cos(cycle-.17)*amount
-  p.step=(gait.arm??.21)*drive
-  p.sway=-(gait.sway??.025)*Math.sin(cycle)*amount
-  p.twist=-.084*drive
+  const drive=Math.cos(cycle-.24)*amount
+  const relaxed=amount*(1-(p.reactionWeight??0))
+  p.softStep=relaxed
+  p.elbowLag=.084*Math.cos(cycle-.72)*relaxed
+  p.handLag=.09*Math.cos(cycle-1.16)*relaxed
+  p.step=(gait.arm??.21)*.86*drive
+  // Transfer weight to the supporting side slightly ahead of the chest.
+  const width=(gait.sway??.025)*amount
+  p.shift=-1.23*width*Math.sin(cycle+.12)
+  p.sway=-.85*width*Math.sin(cycle-.19)
+  p.twist=-.066*drive
+  p.roll+=.018*amount*Math.sin(cycle-.32)
   p.clearance=(gait.height??.071)*(1+.19*Math.cos(Math.PI*phase))
   p.toe=(.22-.39*phase)*arc*amount
-  p.nod+=.018*amount*Math.sin(cycle*2-.52)
+  p.nod+=.011*amount*Math.sin(cycle*2-.52)
   p.tilt-=.35*p.sway
   p.sideStep=(p.sideStep??0)*(1-amount)
   p.legYaw*=1-amount
