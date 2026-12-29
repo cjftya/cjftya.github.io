@@ -79,3 +79,16 @@ test('background ride poses can be sampled while faces and palm props stay live'
   for(const kind of ['camping','workshop'])assert.equal(poseRate({trip:{kind}},.03),0)
   assert.equal(poseRate({trip:{kind:'rink'}},.15),0)
 })
+
+test('resolution steps down gradually and waits after a failed recovery',()=>{
+  const sample=frameBudget()
+  function windowAt(fps){
+    let value
+    for(let i=0;i<Math.ceil(fps*1.8)+1;i++)value=sample(1/fps)
+    return value
+  }
+  assert.equal(windowAt(25),.92)
+  for(let i=0;i<3;i++)windowAt(60)
+  assert.equal(windowAt(25),.92)
+  for(let i=0;i<4;i++)assert.equal(windowAt(60),.92)
+})

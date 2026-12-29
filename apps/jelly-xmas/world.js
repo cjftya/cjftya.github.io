@@ -21,6 +21,7 @@ import {createWalkMap} from './village/walk.js'
 import {placeResidents} from './village/residents.js'
 import {placements,landmarks,bounds} from './village/layout.js'
 import {createInteractions} from './village/interactions.js'
+import {railSection,railFinish} from './village/fineRails.js'
 import {createCamera} from './village/camera.js'
 import {buildAreas} from './village/areas/index.js'
 import * as T from 'three'
@@ -70,7 +71,7 @@ function twinkle(p,c,x,y,z,size,opacity=.6){
 }
 function sparkle(t){
  const warmth=.98+.13*season.night-.13*season.dawn
- updateLamps?.(t,warmth,season.lights)
+ updateLamps?.(t,warmth,season.lights,renderer.domElement.height)
  for(const {m,size,opacity,phase,speed} of festiveLights){
   const wave=.5+.5*sin(t*speed+phase),flash=wave**16
   const chase=season.lights*(.5+.5*cos(4*t-phase*.14))**4
@@ -297,7 +298,7 @@ const courses=Math.ceil(h/.17)
 for(let i=0;i<courses;i++)box(g,i%2?wood:0x86444c,0,(i+.5)*h/courses,0,2.52,h/courses,2)
 pitchedRoof(g,h,wood,dark,1.26,2,1.56,1.32,.895,.19,2.65)
 for(let k of [-1,1]){
-for(let j of [-1,1])box(g,dark,k*1.2,h/2,j,h*.067,h,.14)
+for(let j of [-1,1])box(g,dark,k*1.2,h/2,j,h*.067,h+.028,.14)
 
 for(let j=0;j<10;j++){
  const d=j/10
@@ -308,7 +309,7 @@ for(let j=0;j<8;j++)ball(g,j%2?gold:hot,k*1.51,h-.28,-1.3+j*.36,.046)
 }
 
 function windowAt(X,Y,Z,A,w=.46,H=.63){let q=group(g,X,Y,Z);q.rotation.y=A
-box(q,dark,0,0,0,w+.14,H+.14,.1);box(q,'#ffcb84',0,0,.06,w,H,.03);box(q,wood,0,0,.09,w,.048,.04);box(q,wood,0,0,.09,.04,H,.04);box(q,snow,0,-H/2-.06,.1,w+.17,.07,.14);glow(q,'#ff983d',0,0,.16,1.94,.57)}
+box(q,dark,0,0,0,w+.14,H+.14,.1);box(q,'#ffcb84',0,0,.06,w,H,.03);box(q,wood,0,0,.09,w+.032,.048,.04);box(q,wood,0,0,.09,.04,H+.032,.04);box(q,snow,0,-H/2-.06,.1,w+.17,.07,.14);glow(q,'#ff983d',0,0,.16,1.94,.57)}
 for(let k of [-1,1]){windowAt(k*.8,.86,1.02,0);for(let j of [-.46,.46])windowAt(k*1.27,.87,j,k*pi/2)}
 box(g,dark,0,.6,1.05,.68,1.24,.1);windowAt(0,.55,1.13,0,.43,1.01)
 windowAt(0,h+.41,1.02,0,.35,.45)
@@ -340,7 +341,7 @@ if(i%4===0){box(g,dark,X,Y+.27,k,.13,.86,.13);box(g,snow,X,Y+.71,k,.16,.07,.16)}
 box(g,wood,X,Y+.54,k,w/19,.1,.11).rotation.z=.33*cos(a*pi)
 if(i%2==0)ball(g,gold,X,Y+.43,k,.04)}}}
 bridge(-.1,.32,1.25,4.65,0);bridge(-8.76,3.72,-2.63,3.71,.1)
-for(let i=0;i<16;i++){let x=2.7+i*.25;box(land,wood,x,5.51,-4.6,.26,.09,.1);if(i%3===0)box(land,dark,x,5.4,-4.6,.1,.78,.1)}
+for(let i=0;i<16;i++){let x=2.7+i*.25;box(land,wood,x,5.51,-4.6,.26,.09,.1);if(i%3===0)box(land,dark,x,5.4,-4.6,.1,.78,.132)}
 for(let i=0;i<12;i++){let x=-5.81+(i%4)*.506,z=-2.76+Math.floor(i/4)*.401,s=.262+r()*.155;let g=group(land,x,3.742,z);parcel(g,0,s/2,0,s);g.rotation.y=.35*r();for(let k of [-1,1])stone(g,gold,k*.085,s+.037,0,.106,.053,.045);box(g,[0xd23839,0x2581b0,0x9f2046][i%3],0,s/2,0,s,s,s);box(g,gold,0,s/2,0,.06,s+.02,s+.02);box(g,gold,0,s/2,0,s+.02,s+.02,.06)}
 let water=new T.ShaderMaterial({uniforms:{time:{value:0}},vertexShader:`varying vec3 v; void main(){v=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);}`,fragmentShader:`varying vec3 v;uniform float time;
 void main(){vec2 p=v.xz;float w=sin(p.y*31.+time*2.+sin(p.x*6.+time)+sin(p.y*9.+p.x*4.))+sin(p.y*51.-time+p.x);
@@ -990,7 +991,7 @@ function cabin(x,y,z,angle,scale,tone,style){
  box(q,tone,0,H/2,0,2.88,H,2.17)
  pitchedRoof(q,H,tone,wood,1.44,2.17,1.73,1.34,.792,.21,2.81)
  for(let k of [-1,1]){
-  for(let j of [-1,1])box(q,dark,1.39*k,H/2,j*1.08,.154,H,.15)
+  for(let j of [-1,1])box(q,dark,1.39*k,H/2,j*1.08,.154,H+.028,.15)
 
 
   for(let i=0;i<9;i++){
@@ -1021,7 +1022,7 @@ function cabin(x,y,z,angle,scale,tone,style){
  ball(door,gold,.199,.51,.153,.044)
  box(q,wood,0,.078,1.35,1.06,.15,.4)
  if(style===1){
-  box(q,wood,0,1.68,1.4,2.88,.095,.72)
+  box(q,wood,0,1.68,1.4,2.94,.095,.72)
   box(q,snow,0,1.765,1.4,2.96,.088,.75)
   for(let k of [-1,1])box(q,wood,k*1.31,.84,1.62,.106,1.69,.106)
  }else if(style===2){
@@ -1059,7 +1060,7 @@ function stall(x,y,z,angle,tint,fruit){
  box(p,0xb77852,0,.811,0,2.53,.107,1.11)
  for(let i=0;i<11;i++){
   let X=(i-5)*.244,c=i%2?tint:0xffedbf
-  box(p,c,X,2.2,.42,.247,.084,1.016).rotation.x=.42
+  box(p,c,X,2.2,.42,.244,.084,1.016).rotation.x=.42
   stone(p,c,X,1.95,.86,.15,.18,.066)
   stone(p,snow,X,2.39,.06,.22,.135,.34)
   if(i%2)ball(p,gold,X,1.748,.72,.054)
@@ -1215,7 +1216,14 @@ function rail(x,y,z,n,angle){
   }
  }
 }
+const fineGold=railFinish(gold)
+function fineBeam(parent,color,a,b,width){
+ const m=beam(parent,renderer.isWebGLRenderer?fineGold:color,a,b,width)
+ if(renderer.isWebGLRenderer)m.userData.railWidth=width
+ return m
+}
 buildAreas({
+  fineBeam,
   texturedStage:!!renderer.isWebGLRenderer,
   terrace, surface, twinkle, glow, hot, rail, land, snow, stone, ball, cone, pine, r, ledge, basin, fall, walk, lamp, garland, wood, resident, world, group, gold, dark, beam, box, parcel, snowman, pool, crystal, crystalLight, interactions
 })
@@ -1553,6 +1561,7 @@ let batches=new Map,remove=[]
 land.traverse(m=>{if(!m.isMesh)return
 let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()
 if(!m.material.map)g.deleteAttribute('uv')
+if(m.userData.railWidth)railSection(g,m.matrixWorld,m.userData.railWidth)
 g.applyMatrix4(m.matrixWorld)
 if(renderer.isWebGLRenderer)reflectStatic(g,m.material)
 if(!batches.has(m.material))batches.set(m.material,[])
@@ -1604,7 +1613,10 @@ for(let i=0;i<diameters.length;i++){
  drift[i]=.37+diameters[i]*.142+.27*((i*.31997)%1)
 }
 geo.setAttribute('diameter',new T.BufferAttribute(diameters,1))
-function snowfall(t){
+function snowfall(t,overview){
+ // At village scale a single bright flake can cover an entire railing.
+ // Fade continuous coverage instead of switching off particles at a threshold.
+ snowWide.value=overview
  const n=Math.round(diameters.length*season.snow)
  geo.setDrawRange(0,n)
  flakes.position.x=.48*sin(t*.35)
@@ -1620,11 +1632,11 @@ function snowfall(t){
  geo.attributes.position.needsUpdate=true
 }
 // Pixel-sized snow with a narrow antialiased edge. Keep the near field clear.
-const snowDpr={value:1},snowClock=new T.Vector3()
+const snowWide={value:0},snowDpr={value:1},snowClock=new T.Vector3()
 geo.setAttribute('drift',new T.BufferAttribute(drift,1))
 const flakes=new T.Points(geo,new T.ShaderMaterial({
- uniforms:{dpr:snowDpr,snowClock:{value:snowClock}},transparent:true,depthWrite:false,
- vertexShader:`uniform vec3 snowClock;uniform float dpr;attribute float diameter,drift;varying float alpha;varying float cut;
+ uniforms:{wide:snowWide,dpr:snowDpr,snowClock:{value:snowClock}},transparent:true,depthWrite:false,
+ vertexShader:`uniform vec3 snowClock;uniform float dpr,wide;attribute float diameter,drift;varying float alpha;varying float cut;
  void main(){
   float phase=float(gl_VertexID)*2.39996,t=snowClock.x;
   vec3 point=position;
@@ -1632,9 +1644,10 @@ const flakes=new T.Points(geo,new T.ShaderMaterial({
   point.y=17.-mod(17.-point.y+snowClock.y*drift,34.);
   vec4 p=modelViewMatrix*vec4(point,1.);
   float d=-p.z;
-  gl_PointSize=dpr*diameter*clamp(25./max(d,1.),.66,1.14);
+  float size=dpr*diameter*clamp(25./max(d,1.),.66,1.14)*(1.-.19*wide);
+  gl_PointSize=max(1.,size);
   cut=smoothstep(2.5,5.8,diameter);
-  alpha=(.66+.15*cut)*smoothstep(13.,21.,d);
+  alpha=(.66+.15*cut)*smoothstep(13.,21.,d)*(1.-.51*wide)*min(1.,size*size);
   gl_Position=projectionMatrix*p;
  }`,
  fragmentShader:`varying float alpha;varying float cut;
@@ -2061,7 +2074,7 @@ for(const {glint,points,phase,length,speed} of falls){
  glint.scale.y=Math.min(length,2*L*Math.min(u,1-u))
  glint.rotation.x=-Math.atan2(dz,dy)
 }
-snowfall(t)
+snowfall(t,overview)
 renderer.render(world,cam)
 const gardenVisitor=residents.people.find(p=>p.state?.trip?.kind==='snowGarden'&&
   (navigation.current===p.id||navigation.current==='snowGarden'))
@@ -2298,8 +2311,8 @@ if(m.userData.flash>.4){
  ctx.globalAlpha=.73*m.userData.flash
  ctx.drawImage(glintMap.image,a.x-s,a.y-s,2*s,2*s)
 }
-}else{let p=m.geometry.attributes.position;ctx.fillStyle=ctx.strokeStyle='white';ctx.globalAlpha=m===motes?.88:m.isPoints?.72:.026;ctx.beginPath()
-for(let i=0,n=m===flakes?geo.drawRange.count:p.count;i<n;i++){project(a.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld));if(m.isPoints){if(a.z>.41&&a.z<1&&a.z<depth[(a.y|0)*w+(a.x|0)]){let rad=m===flakes?.5*diameters[i]*Math.min(1.14,Math.max(.66,2.5*(1-a.z))):.85
+}else{let p=m.geometry.attributes.position;ctx.fillStyle=ctx.strokeStyle='white';ctx.globalAlpha=m===motes?.88:m.isPoints?.72*(1-.51*snowWide.value):.026;ctx.beginPath()
+for(let i=0,n=m===flakes?geo.drawRange.count:p.count;i<n;i++){project(a.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld));if(m.isPoints){if(a.z>.41&&a.z<1&&a.z<depth[(a.y|0)*w+(a.x|0)]){let rad=m===flakes?.5*(1-.19*snowWide.value)*diameters[i]*Math.min(1.14,Math.max(.66,2.5*(1-a.z))):.85
 if(m===flakes&&diameters[i]>3.5){
  ctx.moveTo(a.x,a.y-rad);ctx.lineTo(a.x+rad*.88,a.y);ctx.lineTo(a.x,a.y+rad);ctx.lineTo(a.x-rad*.88,a.y);ctx.closePath()
 }else{ctx.moveTo(a.x+rad,a.y);ctx.arc(a.x,a.y,rad,0,2*pi)}}}else if(i%2)ctx.lineTo(a.x,a.y);else ctx.moveTo(a.x,a.y)}if(m.isPoints)ctx.fill();else ctx.stroke()}}

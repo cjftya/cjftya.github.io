@@ -39,12 +39,21 @@ export function clearOrbit(target,trees,previous=0){
 // Keep depth precision in overhead views without clipping the near village rim.
 // Stage close-ups still exclude foreground houses, but leave room for both
 // lighting towers, even at the most oblique angle. Release the cut on zoom-out.
-export function cameraNear(distance,height,pitch,zoom,stageView){
+export function cameraNear(distance,height,pitch,zoom,stageView,yaw=0){
   const wide=T.MathUtils.smoothstep(distance,36,49)*T.MathUtils.smoothstep(pitch,.38,.8)
   const near=1+11*wide
   if(!stageView)return near
-  const clearance=Math.max(8.5,height*.6*Math.tan(pitch)+1)
+  // Include the near stretch of the sky railway in the front shot from
+  // the start. Keep the tighter rear cutoff that hides foreground houses.
+  const front=T.MathUtils.smoothstep(Math.cos(yaw),.45,.94)
+  const clearance=Math.max(8.5+3.1*front,height*.6*Math.tan(pitch)+1)
   return T.MathUtils.lerp(near,Math.max(near,distance-clearance),T.MathUtils.smoothstep(zoom,.55,1.4))
+}
+
+// Keep vertical dragging monotonic even in the shallowest stage view.
+export function stagePitch(pitch,zoom,yaw){
+  const lift=Math.min(.14,Math.max(0,pitch-.08)*2/3)
+  return pitch-lift*T.MathUtils.smoothstep(zoom,.55,1.54)*T.MathUtils.smoothstep(Math.cos(yaw),.45,.94)
 }
 
 export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}){
@@ -181,14 +190,17 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     }
     let [x,y,z,a,b,k]=v,ratio=innerWidth/innerHeight
     const stage=views[idx].id==='stage'
+    // The front railway must enter through the top of the frame, not
+    // through the performers. Preserve manual pitch when orbiting away.
+    if(stage)b=stagePitch(b,k,a)
     const map=views[idx].id==='island'&&!$('planner').hidden&&innerHeight<=460&&ratio>=1.55
-    const H=stage?Math.max(5.3,11.5/ratio)*1.54/k:views[idx].lineup?Math.max(3.53,7.32/ratio)*2.22/k:viewHeight(k,ratio)*(map?1.28:1)
+    const H=viewHeight(k,ratio)*(map?1.28:1)
     const overview=1-T.MathUtils.smoothstep(k,.4,.91)
     closeView+=((views[idx].observed?.9:views[idx].gathering?.82:paired?.94:views[idx].close?T.MathUtils.smoothstep(k,3,5):0)-closeView)*ease
     if(closeView>.9999)closeView=1
     if(closeView<.0001)closeView=0
     const distance=watching?watchDistance:25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
-    cam.near=cameraNear(distance,H,b,k,stage||!!views[idx].lineup)
+    cam.near=cameraNear(distance,H,b,k,stage||!!views[idx].lineup,a)
     cam.fov=2*Math.atan(H/(2*distance))*180/pi
     cam.aspect=ratio;cam.updateProjectionMatrix()
     cam.position.set(x+distance*sin(a)*cos(b),y+distance*sin(b),z+distance*cos(a)*cos(b));cam.lookAt(x,y,z);cam.userData.orbit=distance

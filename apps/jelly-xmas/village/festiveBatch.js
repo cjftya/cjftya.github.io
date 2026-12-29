@@ -29,11 +29,12 @@ export function festiveBatch(land,lights,texture,glint){
   g.instanceCount=origins.length/3
   const clock=new Vector3()
   const material=new ShaderMaterial({
-    uniforms:{clock:{value:clock},halo:{value:texture},glint:{value:glint}},
+    uniforms:{pixels:{value:1},clock:{value:clock},halo:{value:texture},glint:{value:glint}},
     toneMapped:false,transparent:true,depthWrite:false,blending:AdditiveBlending,
     vertexShader:`attribute vec3 centre,tint;
       attribute vec4 cycle;
       uniform vec3 clock;
+      uniform float pixels;
       varying vec4 shade;
       varying vec2 tex;
       varying float spark;
@@ -43,7 +44,14 @@ export function festiveBatch(land,lights,texture,glint){
         float chase=clock.z*pow(max(0.,.5+.5*cos(4.*clock.x-cycle.z*.14)),4.);
         shade=vec4(tint,min(1.,cycle.y*(clock.y*(.39+.54*wave+.38*spark)+.6*chase)));
         vec4 pos=modelViewMatrix*vec4(centre,1.);
-        pos.xy+=position.xy*cycle.x*(.81+.21*wave+.35*spark+.41*chase);
+        // Keep the halo sampled across several pixels. Conserve its
+        // integrated brightness and drop star detail below readable size.
+        float size=cycle.x*(.81+.21*wave+.35*spark+.41*chase);
+        float unit=max(.001,-pos.z)/(pixels*projectionMatrix[1][1]);
+        float width=max(size,3.*unit);
+        shade.a*=size*size/(width*width);
+        spark=smoothstep(.18,.65,spark)*smoothstep(4.,12.,size/unit);
+        pos.xy+=position.xy*width;
         tex=uv;
         gl_Position=projectionMatrix*pos;
       }`,
@@ -52,7 +60,7 @@ export function festiveBatch(land,lights,texture,glint){
       varying vec2 tex;
       varying float spark;
       void main(){
-        gl_FragColor=shade*(spark>.4?texture2D(glint,tex):texture2D(halo,tex));
+        gl_FragColor=shade*mix(texture2D(halo,tex),texture2D(glint,tex),spark);
         #include <colorspace_fragment>
       }`
   })
@@ -60,5 +68,8 @@ export function festiveBatch(land,lights,texture,glint){
   mesh.name='Village lights'
   mesh.frustumCulled=false
   land.add(mesh)
-  return (t,warmth,chase)=>clock.set(t,warmth,chase)
+  return (t,warmth,chase,height=2)=>{
+    material.uniforms.pixels.value=Math.max(1,height*.5)
+    clock.set(t,warmth,chase)
+  }
 }

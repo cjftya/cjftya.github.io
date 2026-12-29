@@ -11,8 +11,8 @@ export function seating({land,group,box,ball,wood,dark,snow,gold}){
       box(g,dark,s*.9,.49,.18,.067,.22,.065)
     }
     for(const k of [-1,0,1])box(g,wood,0,.39,k*.2,1.98,.089,.184)
-    for(const y of [.65,.845])box(g,tint,0,y,-.245,1.89,.17,.077)
-    box(g,snow,0,.95,-.246,1.89,.06,.11)
+    for(const y of [.65,.845])box(g,tint,0,y,-.245,1.86,.17,.077)
+    box(g,snow,0,.95,-.246,1.92,.06,.11)
     for(const x of [-.44,.44])box(g,tint,x,.461,0,.78,.064,.5)
     box(g,gold,0,.75,-.19,.14,.14,.04).rotation.z=Math.PI/4
   }

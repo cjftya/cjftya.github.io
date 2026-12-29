@@ -4,19 +4,28 @@ export function drawingRatio(width,height,dpr,scale){
 
 // Ignore background tab gaps and use separate thresholds to avoid resize oscillation.
 export function frameBudget(){
-  let scale=1,sum=0,count=0,fast=0
+  let level=0,sum=0,count=0,fast=0,recovering=false
+  const scales=[1,.92,.84,.76,.68]
   return dt=>{
-    if(dt<=0||dt>.5){sum=count=fast=0;return scale}
+    if(dt<=0||dt>.5){sum=count=fast=0;recovering=false;return scales[level]}
     sum+=dt
     count++
-    if(sum<1.8||count<12)return scale
+    if(sum<1.8||count<12)return scales[level]
     const fps=count/sum
-    if(fps<34){scale=Math.max(.68,scale-.16);fast=0}
-    else if(fps>54){
-      if(++fast>=3){scale=Math.min(1,scale+.16);fast=0}
-    }else fast=0
+    // Avoid a 16% resize on a single slow window. Back off longer
+    // if the previous increase immediately exhausted the frame budget.
+    if(fps<34){
+      level=Math.min(scales.length-1,level+1)
+      fast=recovering?-3:0
+      recovering=false
+    }else if(fps>54&&level>0){
+      if(++fast>=3){level--;recovering=true}
+    }else{
+      fast=Math.min(0,fast+1)
+      recovering=false
+    }
     count=sum=0
-    return scale
+    return scales[level]
   }
 }
 

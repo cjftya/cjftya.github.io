@@ -24,7 +24,7 @@ export function shops({land,group,box,ball,cone,beam,stone,wood,dark,snow,gold,h
     }
     for(let j=-5;j<=5;j++){
       const X=j*.28,c=j%2?tint:0xffe6c1
-      box(p,c,X,2.34,.94,.282,.106,.8).rotation.x=.45
+      box(p,c,X,2.34,.94,.28,.106,.8).rotation.x=.45
       stone(p,c,X,2.12,1.3,.154,.173,.072)
     }
     box(p,tint,0,.427,.46,2.64,.83,.71)

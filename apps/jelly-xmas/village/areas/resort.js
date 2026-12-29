@@ -1,7 +1,7 @@
 import {slopeHeight,slopeLength} from '../winterPaths.js'
 import {rail} from '../rail.js'
 
-export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,twinkle,lamp,snow,terrace,garland}){
+export function resort({land,group,box,beam,fineBeam=beam,cone,ball,stone,wood,dark,gold,hot,twinkle,lamp,snow,terrace,garland}){
   const teal=0x147076,red=0xc02b47
   // A teal rink with a gap in the rail on the approach from the bridge.
   terrace(12.45,.45,18.43,3.83,3.62)
@@ -32,8 +32,9 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     const len=Math.hypot(slopeLength/24,next-y)+.004
     box(section,snow,0,-.061,0,3.04,.122,len)
     for(const s of [-1,1]){
-      for(const lane of [-.68,.68])box(section,0xafccf5,lane+s*.32,.001,0,.077,.007,len)
-      box(section,j%4<2?teal:red,s*1.48,.04,0,.1,.16,len)
+      for(const lane of [-.68,.68])box(section,0xafccf5,lane+s*.32,.001,0,.077,.007,len+.006)
+      const stripe=j%4<2
+      box(section,stripe?teal:red,s*1.48,.04,0,stripe?.112:.1,stripe?.17:.16,len+.012)
     }
     box(run,0x959acb,0,(y-.17)/2,slopeLength*(a+b)/2,3.0,y+.16,.17)
   }
@@ -67,7 +68,7 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     cone(fire,'#ff7e46',s*.17,.48,0,.23,.62,.021)
     const tent=group(fire,s*.75,1,-1.22)
     tent.rotation.z=s*.65
-    box(tent,s>0?red:teal,0,0,0,.142,2.55,1.87)
+    box(tent,s>0?red:teal,0,0,0,.142,2.55,1.87+s*.016)
     box(tent,gold,0,0,1,.149,2.58,.061)
   }
   cone(fire,hot,0,.63,0,.22,.99,.02)
@@ -91,7 +92,7 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     const marker=group(land,20.42+1.57*s,.45,20.14)
     box(marker,wood,0,.55,0,.043,1.1,.043)
     box(marker,red,.19*s,.92,0,.38,.22,.046)
-    box(marker,hot,.19*s,.92,.027,.053,.22,.012)
+    box(marker,hot,.19*s,.92,.031,.053,.2,.012)
     ball(marker,gold,0,1.13,0,.058)
   }
   // Narrow sky railway. The rails are scenery and are never reserved as a walking route.
@@ -111,7 +112,7 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     const left=rail(i/192),right=rail((i+1)/192)
     const yaw=Math.atan2(right[0]-left[0],right[2]-left[2])
     const point=(p,d)=>[p[0]+d*Math.cos(yaw),p[1],p[2]-d*Math.sin(yaw)]
-    for(const s of [-1,1])beam(land,gold,point(left,s*.29),point(right,s*.29),.052)
+    for(const s of [-1,1])fineBeam(land,gold,point(left,s*.29),point(right,s*.29),.052)
     beam(land,dark,point(left,-.42),point(left,.42),.097)
     // Short cantilevered ice piers float with the island. The footpaths
     // below the elevated loop remain clear even at the western landing.
