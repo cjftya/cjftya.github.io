@@ -36,6 +36,17 @@ export function clearOrbit(target,trees,previous=0){
   return result
 }
 
+// Keep depth precision in overhead views without clipping the near village rim.
+// Stage close-ups still exclude foreground houses, but leave room for both
+// lighting towers, even at the most oblique angle. Release the cut on zoom-out.
+export function cameraNear(distance,height,pitch,zoom,stageView){
+  const wide=T.MathUtils.smoothstep(distance,36,49)*T.MathUtils.smoothstep(pitch,.38,.8)
+  const near=1+11*wide
+  if(!stageView)return near
+  const clearance=Math.max(8.5,height*.6*Math.tan(pitch)+1)
+  return T.MathUtils.lerp(near,Math.max(near,distance-clearance),T.MathUtils.smoothstep(zoom,.55,1.4))
+}
+
 export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}){
   let correction=0
   const views=buildViews(landmarks,residents)
@@ -177,8 +188,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     if(closeView>.9999)closeView=1
     if(closeView<.0001)closeView=0
     const distance=watching?watchDistance:25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
-    // Keep the foreground houses out of the stage orbit, even from the rear.
-    cam.near=stage||views[idx].lineup?Math.max(1,distance-Math.max(4.1,H*.6*Math.tan(b)+1)):1
+    cam.near=cameraNear(distance,H,b,k,stage||!!views[idx].lineup)
     cam.fov=2*Math.atan(H/(2*distance))*180/pi
     cam.aspect=ratio;cam.updateProjectionMatrix()
     cam.position.set(x+distance*sin(a)*cos(b),y+distance*sin(b),z+distance*cos(a)*cos(b));cam.lookAt(x,y,z);cam.userData.orbit=distance
