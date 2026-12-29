@@ -4,8 +4,8 @@ import {route,createReservations} from './navigation.js'
 import {stops,nodes,edges} from './routes.js'
 import {landmarks} from './layout.js'
 
-test('all waypoints connected, all 306 journeys reversible and continuous',()=>{
-  assert.equal(stops.length,18)
+test('all waypoints connected, all 600 journeys reversible and continuous',()=>{
+  assert.equal(stops.length,25)
   for(const id of Object.keys(nodes))route('camp',id)
   for(const a of stops)for(const b of stops){
     const {points,length}=route(a.id,b.id)

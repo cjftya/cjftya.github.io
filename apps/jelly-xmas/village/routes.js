@@ -4,6 +4,10 @@ export const nodes={
   camp:[-2.33,.17,7.18], gate:[-1.03,.26,8.48], arch:[0,.84,11.06],
   stage:[0,.844,14.83], westStage:[-6.65,.816,14.83],eastStage:[6.65,.816,14.83],
   sw:[-16,.75,13],se:[16,.49,13],nw:[-17,1.37,-16],ne:[17,1.37,-16],
+  landing:[-24.57,1.06,11.7],
+  station:[31.18,1.06,-6.67],rinkGate:[14.23,.49,15.71],rink:[12.45,.49,18.43],slope:[20.42,1.59,16.3],
+  lodge:[23.76,.61,9.72],springs:[22.05,.61,10.69],camping:[25.96,.61,10.39],
+  fork:[-24.57,1.06,13.32],workshop:[-26.65,1.06,13.4],snowGarden:[-23.13,1.06,13.74],
   westFoot:[-22.68,1.06,8.28],west:[-23.9,1.06,4.05],piano:[-27.35,1.06,4.61],
   cafe:[-27.4,1.06,2.21],ice:[-24,1.06,2.21],flowers:[-20.6,1.06,2.21],
   westGate:[-29.68,1.06,2.21],westRim:[-29.68,1.06,.22],
@@ -47,6 +51,16 @@ link('trail','library','pondGate')
 link('existing','pondGate','pond')
 link('bridge','eastFoot','se','eastStage')
 
+link('ramp','westFoot','landing')
+link('trail','landing','fork')
+link('bridge','eastFoot','lodge')
+link('trail','springs','lodge','camping')
+link('ramp','se','slope')
+link('ramp','se','rinkGate')
+link('existingIce','rinkGate','rink')
+link('trail','eastRim','station')
+link('trail','workshop','fork','snowGarden')
+
 export function pointOn(edge,t){
   const a=nodes[edge.from],b=nodes[edge.to]
   if(t===0||t===1)return (t===0?a:b).slice()
@@ -59,6 +73,7 @@ export function pointOn(edge,t){
 // Companion positions along the front of each shop, clear of the main door.
 // Preserve the original centre position as the primary home slot.
 const companion={
+  snowGarden:[-21.77,13.74],
   cafe:[-26.04,2.05],ice:[-22.64,2.05],
   flowers:[-19.18,2.21],piano:[-25.88,4.61],market:[-13.47,3.2],
   bamboo:[-4.07,-23.86],scope:[-3.94,-25.21],tea:[3.95,-24.86],
@@ -83,6 +98,13 @@ export const stops=[
   ['stage',null,'별빛 공연 광장','공연','stage',[0,19]],
   ['market',null,'크리스마스 시장','장보기','market',[-15.86,3.68]],
   ['pond',null,'얼음 연못','얼음 구경','pond',[14.63,-1.78]],
+  ['station',null,'크리스마스 열차역','별빛 순환 열차 타기','station',[32.5,-6.67]],
+  ['rink',null,'아이스링크','빙판 위 활주','rink',[12.45,21]],
+  ['slope',null,'눈썰매장','눈썰매 타기','slope',[20.42,20]],
+  ['camping',null,'겨울 캠핑장','마시멜로 굽기','camping',[26,9.24]],
+  ['springs',null,'겨울 온천','노천 족욕','springs',[22.05,11.8]],
+  ['workshop',null,'별빛 선물 공방','선물에 리본 묶기','workshop',[-26.65,11.91]],
+  ['snowGarden',null,'눈꽃 정원','꽃 아치 앞에서 기념사진 찍기','snowGarden',[-22.45,15.5]],
   ['sled',null,'썰매 정류장','선물 배달','sled',[-1.41,-17.63]]
 ].map(([id,member,name,action,view,[x,z]])=>{
   const position=nodes[id],yaw=Math.atan2(x-position[0],z-position[2])

@@ -1,0 +1,106 @@
+import {Vector3} from 'three'
+import {trainAt,smooth} from './rail.js'
+
+// One shared set per reserved activity. Never attach a prop to the resident mesh.
+export function holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap}){
+  const red=0xb82045,teal=0x116456,gold=0xffb345,coal=0x302941,cream=0xffebcb
+  const make=name=>{const g=group(world);g.name=name;return g}
+  const train=make('Christmas Express'),sled=make('Toboggan'),stick=make('Marshmallow')
+  const gift=make('Workshop parcel'),bow=group(gift)
+  box(train,teal,0,.214,.54,.94,.22,2.37)
+  box(train,gold,0,.338,.54,.95,.043,2.38)
+  box(train,red,0,.514,-.52,.96,.34,.118)
+  box(train,red,0,.58,1.15,.8,.47,.99)
+  cone(train,coal,0,.816,1.14,.35,.97,.35,12).rotation.x=Math.PI/2
+  for(const z of [.72,1.18,1.61])cone(train,gold,0,.816,z,.365,.058,.365,12).rotation.x=Math.PI/2
+  cone(train,teal,0,1.2,1.32,.14,.42,.24)
+  cone(train,gold,0,1.43,1.32,.26,.071,.26)
+  ball(train,'#fff6ba',0,.82,1.656,.149,.149,.07)
+  for(const s of [-1,1]){
+    box(train,red,s*.44,.452,0,.075,.2,1)
+    for(const z of [-.31,.43,1.33]){
+      ball(train,coal,s*.365,.147,z,.115,.21,.21)
+      ball(train,gold,s*.47,.147,z,.022,.086,.086)
+    }
+    box(sled,red,s*.34,.191,0,.064,.152,1.05)
+    beam(sled,gold,[s*.31,.035,-.51],[s*.31,.035,.54],.06)
+    beam(sled,gold,[s*.31,.035,.54],[s*.31,.16,.69],.06)
+    box(sled,coal,s*.31,.119,0,.048,.14,.74)
+    ball(bow,gold,s*.085,.157,0,.092,.048,.048).rotation.z=s*.5
+  }
+  box(sled,0x9e5743,0,.196,0,.65,.071,1.02)
+  box(gift,red,0,0,0,.32,.241,.29)
+  box(gift,teal,0,.093,0,.34,.068,.31)
+  box(bow,gold,0,.004,0,.059,.26,.32)
+  box(bow,gold,0,.004,0,.35,.26,.055)
+  box(stick,0x985632,0,0,.309,.024,.024,.62)
+  cone(stick,cream,0,0,.574,.085,.153,.085,10).rotation.x=Math.PI/2
+  for(const g of [gift,stick,train,sled])combinePet(g)
+  const parked=trainAt(0),other=new Vector3()
+  const smoke=Array.from({length:9},(_,i)=>glow(world,'#fde9ff',0,0,0,.62,.2))
+  const parcels=Array.from({length:4},()=>{const m=gift.clone();world.add(m);return m})
+  const spots=[[-3.08,.17,6.1],[-24.71,1.06,3.24],[22.9,.61,.82],[1.1,.58,-24.64]]
+  const star=glow(world,'#fff8bf',0,0,0,1,0)
+  star.material.map=glintMap
+  return (people,visitors,time,event)=>{
+    const passenger=people.find(p=>p.state?.trip?.train)
+    const trip=passenger?.state.trip.train??parked
+    train.position.fromArray(trip.point)
+    train.rotation.y=trip.yaw
+    const rider=people.find(p=>p.state?.trip?.kind==='slope')
+    sled.visible=true
+    if(rider){
+      const {position,trip}=rider.state
+      sled.position.fromArray(position)
+      sled.position.y-=.23*trip.sit
+      sled.rotation.x=trip.pitch
+      sled.position.z+=.52*smooth((trip.t-5.6)/.7)*smooth((10.6-trip.t)/.7)
+    }else{
+      sled.position.set(20.42,1.59,16.3)
+      sled.rotation.x=0
+    }
+    for(let i=0;i<smoke.length;i++){
+      const m=smoke[i],u=(i*.372+time*.39)%1
+      if(i<6)m.position.set(22.05+.86*Math.sin(i*4+u),.81+u,11.74+.47*Math.cos(i*6.8))
+      else {
+        m.position.set(.1*Math.sin(i),1.51+u,1.32-.64*u).applyQuaternion(train.quaternion).add(train.position)
+      }
+      m.scale.setScalar(.31+u*.74)
+      m.material.opacity=.24*Math.sin(u*Math.PI)
+    }
+    for(let i=0;i<parcels.length;i++){
+      const m=parcels[i]
+      m.visible=event?.kind==='santa'
+      if(!m.visible)continue
+      const age=event.age-1-i*1.36,u=smooth(age/2.42)
+      const [x,y,z]=spots[i]
+      m.position.set(x+.58*Math.sin(3*u)*(1-u),y+.17+5.3*(1-u)+.19*Math.abs(Math.sin(age*7))*smooth((3.3-age)/.8)*u,z)
+      m.scale.setScalar(1.27*smooth(age*2)*event.w)
+      m.rotation.y=u*4.4
+    }
+    gift.visible=stick.visible=star.visible=false
+    for(const {actor,state:s,occupied} of visitors){
+      if(!s.trip)continue
+      const {kind,t}=s.trip
+      if(kind==='snowGarden'){
+        const v=1-Math.min(1,Math.abs(4.48-t)*3.2)
+        if(v>0){
+          star.visible=true
+          star.position.fromArray(s.position)
+          star.position.y+=1.65
+          star.position.x+=.51
+          star.material.opacity=.84*v
+        }
+      }
+      if(kind!=='workshop'&&kind!=='camping')continue
+      const m=kind==='camping'?stick:gift
+      m.visible=true
+      actor.palm(occupied?-occupied:1,m.position)
+      if(!occupied&&m===gift)m.position.lerp(actor.palm(-1,other),.5)
+      world.worldToLocal(m.position)
+      m.scale.setScalar(s.effectWeight)
+      m.rotation.set(m===stick?.33-1.58*smooth((t-5)/2):0,s.yaw,0,'YXZ')
+      if(m===gift)bow.scale.setScalar(Math.max(.001,smooth((t-3.35)/2.2)))
+    }
+  }
+}

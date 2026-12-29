@@ -3,7 +3,7 @@ import {deckWidth,edges,nodes,pointOn} from '../routes.js'
 export function roads({land,group,box,beam,stone,twinkle,wood,dark,snow,gold}){
   const rail=deckWidth/2-.11
   for(const edge of edges){
-    if(edge.kind==='existing'||edge.kind==='floor')continue
+    if(edge.kind==='existingIce'||edge.kind==='existing'||edge.kind==='floor')continue
     const a=nodes[edge.from],b=nodes[edge.to],dx=b[0]-a[0],dz=b[2]-a[2]
     const length=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz)
     const trail=edge.kind==='trail'

@@ -21,17 +21,18 @@ const habits={
   chaerin:['show','dance','stage']
 }
 const kinds={
-  rest:['camp','tea','spa','chapel','flowers'],
+  rest:['springs','camping','snowGarden','camp','tea','spa','chapel','flowers'],
   study:['chart','scope','library','pond'],
   show:['piano','dance','stage'],
-  play:['bamboo','fountain','sled','market','cafe','ice']
+  play:['rink','slope','station','workshop','bamboo','fountain','sled','market','cafe','ice']
 }
 const leisure={
   sit:'잠깐 앉아 쉬기',nap:'앉아서 꾸벅꾸벅 졸기',scan:'주변 풍경 구경하기',stretch:'두 팔 쭉 펴기'
 }
 const category=new Map(Object.entries(kinds).flatMap(([key,list])=>list.map(id=>[id,key])))
 const reasons={
-  camp:'손 녹이러',tea:'차 마시러',spa:'쉬러',chapel:'소원 빌러',flowers:'꽃 보러',
+  springs:'족욕하러',camping:'마시멜로 구우러',rink:'스케이트 타러',slope:'썰매 타러',station:'열차 타러',
+  snowGarden:'사진 찍으러',workshop:'선물 만들러',camp:'손 녹이러',tea:'차 마시러',spa:'쉬러',chapel:'소원 빌러',flowers:'꽃 보러',
   chart:'지도 보러',scope:'별 보러',library:'책 읽으러',pond:'얼음 구경하러',
   piano:'피아노 치러',dance:'춤추러',stage:'공연하러',bamboo:'몸 풀러',
   fountain:'물장구치러',sled:'선물 실으러',market:'선물 고르러',cafe:'디저트 나누러',ice:'간식 고르러'
@@ -108,7 +109,8 @@ export function createMind(id,profile,home,random){
       const continuation=from===trigger&&dest===follow?28:0
       // Keep the entire map accessible. Age eventually outweighs even
       // a short route to a favourite, without forcing a repeating tour.
-      const novelty=visits.has(dest)?Math.min(110,age*2.3):65+Math.min(120,turn*10)
+      // Prioritize the last three discoveries even if they are across the island.
+      const novelty=visits.has(dest)?Math.min(110,age*2.3):65+Math.min(120,turn*10)+Math.max(0,visits.size-stops.length+4)*38
       const cost=distance(from,dest)*(2.25+fatigue*.6)+load*38+
         (recent.includes(dest)?45:0)+(type===category.get(from)?8:0)
       const stageDue=dest==='stage'&&!visits.has(dest)?Math.max(0,turn-6)*12:0
@@ -119,7 +121,10 @@ export function createMind(id,profile,home,random){
       // A resident seeking company prefers occupied, reachable venues.
       // After socialising a quiet, empty stop gets a small bonus instead.
       const company=count&&count<stop.slots.length?drive*14:!count&&type==='rest'?Math.max(0,-drive)*10:0
-      const score=company+weatherScore(climate,dest)+mood+stageDue-remote+novelty+affinity+relief+continuation-cost+random()*18
+      // Visit the local spur before crossing the whole island again.
+      const spur=!count&&!visits.has(dest)&&distance(from,dest)<18&&
+        ['snowGarden','workshop','camping','springs','rink','slope','station'].includes(dest)?(dest==='station'?52:26):0
+      const score=spur+company+weatherScore(climate,dest)+mood+stageDue-remote+novelty+affinity+relief+continuation-cost+random()*18
       candidates.push({id:dest,score})
     }
     ranking=candidates.sort((a,b)=>b.score-a.score).map(c=>c.id)

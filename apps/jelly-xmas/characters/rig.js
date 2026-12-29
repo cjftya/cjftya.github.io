@@ -1,3 +1,4 @@
+import {holidayPose} from './holidayPose.js'
 import {leisureSeat,leisurePose,leisureArms} from './leisure.js'
 import {distanceControl} from './distance.js'
 import {perform,accentArms,followThrough} from './expression.js'
@@ -113,6 +114,7 @@ export function createActor(kit,design,spawn) {
     perform(design.id,pose,t,state)
     if(pose.life)pose.life.w*=recovery
     leisurePose(seat,pose,fit)
+    holidayPose(design.id,pose,travel,recovery,fit)
     const partner=travel?.ensemble?.partner
     if(partner)pose.scan+=.27*partner.glance*travel.effectWeight
     // Grounded performers absorb the upward beat with their knees.

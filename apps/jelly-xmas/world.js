@@ -1,5 +1,8 @@
 import {sightlines} from './village/sightlines.js'
 import {createPlaymates,respond} from './village/playmates.js'
+import {holidayAt} from './village/holidays.js'
+import {holidayModels} from './village/holidayModels.js'
+import {fireworks} from './village/fireworks.js'
 import {observer} from './village/observer.js'
 import {showLights} from './village/showcase.js'
 import {villageWeather,weather,winterLighting,treeStars} from './village/winter.js'
@@ -150,7 +153,7 @@ hill(-5.02,3.7,-4.6,3.57,3.12);hill(4.5,5.1,-6.2,3.35,2.8);hill(.25,4.45,-7.8,2.
 hill(-6.7,.25,1,4.9,3.5);hill(7,.28,-1.4,5.5,3.2);hill(-3.82,.12,6,4.62,3.4);hill(8,.14,6.6,3.4,3)
 hill(-11,1,5,3.8,3);hill(0,.18,11.6,12,2.4);hill(12,.15,0,4,10);hill(-12,.15,-1,4,9);hill(0,-.22,-12,15,5.5)
 for(let i=0;i<96;i++)r()
-let lightTree
+const treeLights=[]
 const treeBases=[],foundations=[]
 function pine(x,y,z,h,festive=false){
  treeBases.push([x,y,z,h])
@@ -167,7 +170,7 @@ for(let j=0;j<tiers;j++){
  surface(g,festive?0xb3bbec:snow,[tier(.77,gap-.022,.68),tier(1.018,gap-.006,.86),tier(.97,gap+.022,.8),tier(.79,gap+.068,.54),tier(.44,H*.54,.34),tier(0,H+.022,0)])
 }
 if(festive){
-lightTree=treeStars(g,glow,glintMap)
+treeLights.push(treeStars(g,glow,glintMap))
 for(let i=0;i<110;i++){let u=i/110,a=u*pi*9,b=.301-u*.214,X=b*cos(a),Y=.165+u*.74,Z=b*sin(a)
 ball(g,i%3?hot:'#ff6850',X,Y,Z,i%3?.010:.019)
 if(i%5===2){
@@ -1312,7 +1315,7 @@ function particles(t){
  sparks.attributes.position.needsUpdate=true
 }
 const domeRadius=22.8,domeCenter=new T.Vector3(0,-6.5,-4)
-const dome=new T.IcosahedronGeometry(domeRadius,8).scale(1.61,1,1.47)
+const dome=new T.IcosahedronGeometry(domeRadius,8).scale(1.88,1,1.57)
 const shellFade={value:1}
 const highlights=group(world,...domeCenter.toArray())
 const glass=mesh(world,dome,new T.ShaderMaterial({
@@ -1712,11 +1715,13 @@ ctx.restore();ring(0)
      const [alt,amp]=ribbon[(index+Math.floor(t*7))&4095]
      const [back,bright]=ribbon[(index+569-Math.floor(t*4))&4095]
      const d=y-alt-.008*sin(t*.37+index*(6*pi/4096))
-     const fold=y-.043-back*.83
+     const fold=y-.043-back*.83-.063*season.curtain
      violet=.67*bright*Math.exp(-fold*fold*918)
      violet+=.81*amp*Math.exp(-((d-.041)**2)*440)
      green=amp*Math.exp(-d*d*2350)+.31*bright*Math.exp(-fold*fold*1720)
     }
+    green*=.48+1.53*season.curtain
+    violet*=.64+.84*season.curtain
     const horizon=Math.max(0,1-Math.abs(y+.08)*2.05)
     px[i++]=base[0]+54*violet+5*green+red*horizon
     px[i++]=base[1]+43*violet+94*green+teal*horizon
@@ -1756,6 +1761,8 @@ ctx.restore();ring(0)
 // A separate transparent pass lets a meteor move without repainting the star field.
 const night=document.createElement('canvas'),trail=night.getContext('2d')
 $('sky').after(night);night.style.pointerEvents='none'
+const drawFireworks=fireworks(trail)
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
 let streak=null,cycle=-1
 function shootingStar(t,a,b,fov){
  const seq=Math.floor((t+12)/18),u=(t+12)%18/1.58
@@ -1788,7 +1795,7 @@ function shootingStar(t,a,b,fov){
 // The sleigh follows a fixed arc in the sky, so looking away lets it leave the frame.
 let flight
 function sleighPass(t,a,b,fov){
- const u=((t+77)%90)/10
+ const u=((t+227)%240)/10
  if(u>=1){
   if(flight){trail.clearRect(0,0,innerWidth,innerHeight);flight=null}
   return
@@ -1866,6 +1873,7 @@ if(duo){
   $('pairLink').textContent='기본 마을로 돌아가기 ↗'
 }
 const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},duo?.actors??placements,interactions,duo?.registry)
+const winterModels=holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap})
 const visitProps=createVisitProps({world,group,ball,box,combinePet})
 const photo=photoBooth($)
 const spotlight=showLights({world,ball})
@@ -1921,10 +1929,15 @@ if(renderer.isWebGLRenderer){
 const winterDt=Math.max(0,Math.min(.5,t-lastTime))
 winterTime+=winterDt
 season=weather(winterTime)
+const fete=holidayAt(winterTime)
+if(fete?.kind==='flurry')season.snow+=(1-season.snow)*fete.w
+if(fete?.kind==='lights')season.lights=Math.max(season.lights,fete.w)
+season.curtain=fete?.kind==='aurora'?fete.w:0
 fallTime+=winterDt*(.69+.5*season.snow)
 lastTime=t
 if(greetOnOpen){residents.greet(navigation.initialId,t);greetOnOpen=false}
 const climate=villageWeather(season)
+if(fete){climate.event=fete;climate.label=climate.period+' · '+fete.label}
 if($('climate').textContent!==climate.label)$('climate').textContent=climate.label
 residents.update(t,navigation.lineup,true,playmates,climate)
 observe(t)
@@ -1952,9 +1965,11 @@ showSpeech(navigation.current==='duo'?'ddddragon':navigation.current)
 residents.adjustDetail(cam)
 activityEffects(residents.active)
 visitProps(residents.visitors,residents.meetings,t,cam)
+winterModels(residents.people,residents.visitors,winterTime,fete)
 updateWalkMap(t)
 world.fog.near=distance-1;lighting(season,distance)
-sky(a,b,cam.fov,t);shootingStar(t,a,b,cam.fov);sleighPass(t,a,b,cam.fov)
+sky(a,b,cam.fov,t);shootingStar(t,a,b,cam.fov);sleighPass(winterTime,a,b,cam.fov)
+drawFireworks(fete,a,b,cam.fov,reduceMotion.matches)
 shellFade.value=(1-T.MathUtils.smoothstep(k,1.12,1.64))*T.MathUtils.smoothstep(cam.position.distanceTo(domeCenter),domeRadius+.5,domeRadius+3)*(1-.68*overview)
 glass.visible=shellFade.value>.001
 highlights.visible=shellFade.value>.68
@@ -1964,7 +1979,7 @@ for(const [ring,j,center] of ripples){
  ring.scale.setScalar(.41+f*.58)
  ring.visible=f<.84
 }
-lightTree?.(winterTime);sparkle(t);jewelClock.value=t
+for(const show of treeLights)show(winterTime);sparkle(t);jewelClock.value=t
 auras.forEach((m,i)=>m.material.opacity=.36+.056*sin(t*1.32+1.76*i))
 water.uniforms.time.value=t;mill.rotation.z=t*.28;const flicker=.58*sin(t*9.7)+.28*sin(t*17.4)+.14*sin(t*3.3)
 const warming=residents.active.get('camp')?.effectWeight??0
@@ -2031,7 +2046,12 @@ for(const {glint,points,phase,length,speed} of falls){
 }
 snowfall(t)
 renderer.render(world,cam)
-photo(event,navigation.current==='stage',t)})
+const gardenVisitor=residents.people.find(p=>p.state?.trip?.kind==='snowGarden'&&
+  (navigation.current===p.id||navigation.current==='snowGarden'))
+const pose=gardenVisitor?.state.trip
+photo(event,navigation.current==='stage',t,pose&&{visit:gardenVisitor.state.activity,
+  id:gardenVisitor.id,ready:pose.t>=4.48&&pose.t<5.65})
+})
 
 function software(){
 // A cached depth buffer still allows moving objects to pass behind the terrain.

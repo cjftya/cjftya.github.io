@@ -1,3 +1,4 @@
+import {visits} from './holidays.js'
 // Short visits stay on the pet's own terrace and never reserve a path.
 // A resident's underlying plan continues, including invitations and meetings.
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -21,6 +22,7 @@ export function petBeat(kind,index,t){
 }
 function available(p){
   const s=p.state
+  if(visits[s?.at])return false
   if((s?.at==='market'||s?.at==='sled')&&s.activity?.duration>=10&&s.age<s.activity.duration*.66)return false
   return s?.at&&s.at!=='stage'&&!s.moving&&!s.craft&&!s.pause&&!s.social&&!s.companion&&
     !p.invited&&!p.date&&!s.waiting&&s.age>.45

@@ -1,3 +1,4 @@
+import {visits as resortVisits} from './holidays.js'
 import {taskLabel} from './facilities.js'
 import {stageLimit} from './autonomy.js'
 import {route} from './navigation.js'
@@ -83,7 +84,7 @@ export function createRoutine(id,config,seats,random=Math.random){
     elapsed+=dt
     let yaw
     if(!trip){
-      const time=row!=null?onStage()?Infinity:Math.min(3,state.activity.duration):state.activity.duration
+      const time=row!=null&&!resortVisits[state.at]?onStage()?Infinity:Math.min(3,state.activity.duration):state.activity.duration
       state.age=elapsed
       const moment=row==null&&state.activity.moment
       if(moment&&elapsed<4)state.pause={...moment,age:elapsed,impulse:true}
@@ -120,7 +121,8 @@ export function createRoutine(id,config,seats,random=Math.random){
       state.amount=ease(d/.19)*ease((trip.length-d)/.19)
       if(d>=trip.length-1e-6){
         visits.set(current,(visits.get(current)??0)+1)
-        const activity=mind?.arrive(current,trip.length,activities[current],friendship?.joy(),friendship?.climate())??activities[current]
+        const arrival=mind?.arrive(current,trip.length,activities[current],friendship?.joy(),friendship?.climate())??activities[current]
+        const activity=resortVisits[current]?{...arrival,duration:resortVisits[current][0],moment:null}:arrival
         trip=null
         elapsed=0
         Object.assign(state,{moving:false,at:current,activity,position:slot.position,slope:0,amount:0,age:0,stride:0,steps:0})

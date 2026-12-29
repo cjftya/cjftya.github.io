@@ -1,3 +1,4 @@
+import {directWinter} from './holidays.js'
 import {poseDue,poseRate} from './renderBudget.js'
 import {occupiedHand} from './facilities.js'
 import {createCompany} from './company.js'
@@ -59,6 +60,10 @@ export function placeResidents(kit,placements,interactions,registry=characters){
     },
     speaker(id){
       const person=routines.get(id)?.person
+      if(person?.state?.fete?.line){
+        const {view,offset}=routines.get(id)
+        return {id,name:view.name,position:person.state.position,height:offset*2,line:person.state.fete.line}
+      }
       if(person?.state?.pet?.line){
         const {view,offset}=routines.get(id)
         return {id,name:view.name,position:person.position,height:offset*2,line:person.state.pet.line}
@@ -109,6 +114,7 @@ export function placeResidents(kit,placements,interactions,registry=characters){
       meetings.length=visitors.length=0
       if(!lineup)company.update(dt,climate)
       playmates?.(company.people,t,lineup)
+      if(!lineup)directWinter(company.people,climate?.event)
       let i=0
       for(const [id,actor] of residents){
         const memberGroup=registry.get(id).profile?.group??'honeyz'
@@ -139,6 +145,11 @@ export function placeResidents(kit,placements,interactions,registry=characters){
         if(state.moving&&registry.get(id).profile){
           view.camera[3]=state.yaw+.67
           view.camera[4]=.27
+        }
+        if(state.trip){
+          view.camera[3]=state.at==='station'?1.12:state.at==='slope'?.81:state.at==='workshop'?1.23:state.at==='camping'?1.57:.28
+          view.camera[4]=.39
+          view.camera[5]=state.at==='station'?1.9:3.2
         }
         view.observed=false
         view.gathering=!!state.social?.radius

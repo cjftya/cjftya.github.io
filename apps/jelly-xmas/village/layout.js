@@ -1,4 +1,4 @@
-export const bounds={x:[-31,31],y:[-1,11],z:[-30,21],zoom:[.20,5]}
+export const bounds={x:[-35,35],y:[-1,12],z:[-31,25],zoom:[.20,5]}
 
 // Camera tuple: focus x/y/z, yaw, pitch, zoom. First entry is home.
 export const landmarks=[
@@ -12,6 +12,13 @@ export const landmarks=[
   {id:'campfire',name:'모닥불',camera:[-2.4,1,5.4,-.05,.427,2.89]},
   {id:'market',name:'크리스마스 시장',camera:[-13.48,2.22,3.22,-.218,.569,1.78]},
   {id:'cabins',name:'오두막 길',camera:[-13.51,4.79,-3.29,-.47,.426,1.93]},
+  {id:'station',name:'크리스마스 열차역',camera:[31.6,2.12,-6.67,1.29,.36,2.85]},
+  {id:'rink',name:'아이스링크',camera:[12.45,1.26,18.43,.27,.51,2.22]},
+  {id:'slope',name:'눈썰매장',camera:[20.42,1.39,18.1,.78,.41,2.28]},
+  {id:'camping',name:'겨울 캠핑장',camera:[26,1.52,9.84,-1.43,.36,4.35]},
+  {id:'springs',name:'겨울 온천',camera:[22.05,1.56,11.11,-.93,.33,4.11]},
+  {id:'workshop',name:'별빛 선물 공방',camera:[-26.65,2.17,13.05,-1.14,.31,4.4]},
+  {id:'snowGarden',name:'눈꽃 정원',camera:[-22.45,2.25,13.44,-.12,.31,3.45]},
   {id:'pond',name:'얼음 연못',camera:[14.23,1.34,-1.53,-.98,.751,1.69]},
   {id:'lookout',name:'별빛 전망대',camera:[13.68,3.69,-8.32,.59,.38,1.82]},
   {id:'forest',name:'눈꽃 숲',camera:[-1.84,1.65,-14.52,3.11,.55,1.24]},

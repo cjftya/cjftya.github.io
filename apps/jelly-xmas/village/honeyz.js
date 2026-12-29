@@ -17,6 +17,9 @@ const activities={
   chapel:['눈 감고 소원 빌기','wish'],spa:['따뜻한 김 쐬기','warm'],library:['책장 넘기기','read'],
   fountain:['물장구치기','splash'],bamboo:['팔 뻗어 기지개','stretch'],dance:['박자 맞춰 춤추기','dance'],
   scope:['별자리 가리키기','stars'],tea:['차 향기 맡기','drink'],stage:['공연','dance'],
+  station:['별빛 순환 열차 타기','look'],rink:['빙판 위 활주','stretch'],slope:['눈썰매 타기','look'],
+  camping:['마시멜로 굽기','offer'],springs:['노천 족욕','warm'],
+  workshop:['선물에 리본 묶기','choose'],snowGarden:['눈꽃 정원에서 사진 찍기','stretch'],
   market:['선물 고르기','choose'],pond:['얼음 들여다보기','peek'],sled:['선물 싣는 시늉','parcel']
 }
 export function withVillageLife(design){

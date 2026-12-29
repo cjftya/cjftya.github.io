@@ -6,6 +6,8 @@ function priority(s){
     if(m.radius)return 12
     return m.activity==='snow'?11:9
   }
+  if(s.trip)return s.trip.u<.8?9:2
+  if(s.fete&&!s.moving)return 7
   if(s.pet)return s.pet.age<1.75?10:1
   if(s.craft)return s.craft.progress<.74?10:3
   if(s.companion)return 7
@@ -56,6 +58,8 @@ export function frameShot(view,s,ratio){
       view.walkShot={peer:s.companion.peer,age:s.companion.age,angle:c[3]}
       c[4]=.36
     }
+  }else if(s.trip){
+    if(s.trip.kind==='station')c[5]=Math.min(c[5],1.7)
   }else if(s.pet){
     const side=Math.atan2(s.pet.px-s.position[0],s.pet.pz-s.position[2])+Math.PI/2
     c[3]=side+(Math.cos(side-c[3])<0?Math.PI:0)
@@ -85,6 +89,7 @@ export function observer($,navigation,residents,score=()=>0){
   const recent=[]
   const cast=new Map(residents.people.map(p=>[p.id,p]))
   const views=new Map(residents.views.map(v=>[v.id,v]))
+  const candidates=()=>reduced.matches?residents.people.filter(p=>!p.state?.trip?.train):residents.people
   function remember(t){
     next=t+pending.duration+(pending.id==='stage'?0:reduced.matches?6:3)
     if(pending.id!=='stage'){
@@ -107,7 +112,10 @@ export function observer($,navigation,residents,score=()=>0){
       clearShot(c,s,score)
       shot={camera:c.slice(),time:t,check:t+.12,ratio,blocked:0}
     }else{
-      followShot(c,shot.camera,t-shot.time,reduced.matches)
+      if(s.trip?.train){
+        // Track the carriage without rotating around the passenger.
+        for(let i=3;i<6;i++)c[i]=shot.camera[i]
+      }else followShot(c,shot.camera,t-shot.time,reduced.matches)
       shot.time=t
       for(let i=0;i<3;i++)shot.camera[i]=c[i]
       if(t>=shot.check){
@@ -149,7 +157,7 @@ export function observer($,navigation,residents,score=()=>0){
     const stage=event?.age>0&&event.age<32
     if(!pending){
       if(!hidden&&t<next&&!(stage&&navigation.current!=='stage'))return
-      pending=chooseShot(residents.people,event,recent)
+      pending=chooseShot(candidates(),event,recent)
       if(!pending)return
       if(!hidden&&pending.id===navigation.current&&(shot||pending.id==='stage')){
         remember(t)
@@ -167,7 +175,7 @@ export function observer($,navigation,residents,score=()=>0){
       // A low arch can hide every angle. Skip it rather than repeatedly cutting back.
       const excluded=new Set()
       // Re-evaluate under the veil in case a tap, finale or performance changed the cast.
-      pending=chooseShot(residents.people,residents.event,recent)??pending
+      pending=chooseShot(candidates(),residents.event,recent)??pending
       while(pending.id!=='stage'){
         const state=cast.get(pending.id)?.state
         if(state&&!state.ensemble){
@@ -175,7 +183,7 @@ export function observer($,navigation,residents,score=()=>0){
           if(score(shot.camera,state)<5)break
         }
         excluded.add(pending.id)
-        pending=chooseShot(residents.people.filter(p=>!excluded.has(p.id)),residents.event,recent)
+        pending=chooseShot(candidates().filter(p=>!excluded.has(p.id)),residents.event,recent)
           ??{id:'stage',duration:6}
       }
       if(pending.id==='stage')shot=null

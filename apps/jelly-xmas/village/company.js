@@ -1,4 +1,5 @@
 import {craftAt} from './snowPlay.js'
+import {visits as resortVisits} from './holidays.js'
 import {temperament,socialDrive} from './temperament.js'
 import {gathering,groupCue} from './gathering.js'
 import {pairPlay} from './pairPlay.js'
@@ -156,7 +157,7 @@ export function createCompany(seats,storage){
       const visitor=(a.base.moving&&b.base.at&&a.base.target!==b.base.at&&u>.53)||(b.base.moving&&a.base.at&&b.base.target!==a.base.at&&v>.53)
       const approaching=a.base.moving&&b.base.moving&&u>.45&&v>.45
       const date=a.date?.peer===b
-      const ready=!a.base.pause?.life&&!b.base.pause?.life&&(!a.date&&!b.date||date)&&!a.invited&&!b.invited&&!a.near.has(b)&&!a.meeting&&!b.meeting&&!a.walk&&!b.walk&&now>=Math.max(a.ready,b.ready)
+      const ready=(!resortVisits[a.base.at]||a.base.at==='snowGarden')&&(!resortVisits[b.base.at]||b.base.at==='snowGarden')&&!a.base.pause?.life&&!b.base.pause?.life&&(!a.date&&!b.date||date)&&!a.invited&&!b.invited&&!a.near.has(b)&&!a.meeting&&!b.meeting&&!a.walk&&!b.walk&&now>=Math.max(a.ready,b.ready)
       if(ready&&a.design.profile&&b.design.profile&&d<2.85&&canWalk(a,b)){
         bonds?.release(a)
         const walk={pair:[a,b],start:now}

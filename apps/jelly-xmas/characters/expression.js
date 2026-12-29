@@ -448,6 +448,10 @@ export function accentArms(id,part,p){
   const to=blendArm(s,arm,elbow,wrist,w)
   const open=p.gameOpen
   switch(p.game){
+    case 'rink':return to(-.33,1.29+.19*s*p.pulse,-.23,.06,.19)
+    case 'sled':return to(-1.12,.32,-.44,-.16,.1)
+    case 'camping':return to(-.92+.45*open,.25,-.34-1.12*open,-.19,.13)
+    case 'workshop':return to(-.77-.4*open+.12*s*p.pulse,.23,-.66,-.29,.12)
     case 'snow':return s===p.gameSide?to(-.58-1.04*p.throwCue.swing,.64,-1.5+1.19*p.throwCue.swing,-.18,.14):to(-.41,.92,-.47,.14,.15)
     case 'mirror':return s===p.gameSide?to(-.55,.51,-1.71,-.27,.25):to(-.14,.42,-.69,-.41,.11)
     case 'warm':return to(-.69,.21,-.97+.12*s*p.pulse,-.52,.08)

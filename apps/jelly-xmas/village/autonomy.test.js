@@ -12,7 +12,7 @@ test('personal preferences distinguish residents and retries keep the same goal'
     const {home,createMind}=d.routine
     const mind=createMind(()=>.5),visits=new Map([[home,1]])
     const list=mind.rank(home,visits,seats)
-    assert.equal(list.length,17)
+    assert.equal(list.length,24)
     assert.ok(!list.includes(home))
     assert.deepEqual(mind.rank(home,visits,seats),list)
     preferred.add(list[0])
