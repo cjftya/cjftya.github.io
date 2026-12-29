@@ -202,8 +202,10 @@ export function placeResidents(kit,placements,interactions,registry=characters){
           if(peer){
             const blend=state.trip.w
             for(let i=0;i<3;i++)view.camera[i]+=(peer.state.position[i]-state.position[i])*.5*blend
-            view.camera[3]=state.at==='workshop'?.12:.31
-            view.camera[5]=2.9
+            if(state.at!=='station'){
+              view.camera[3]=state.at==='workshop'?.12:.31
+              view.camera[5]=2.9
+            }
           }
         }
         if(state.ensemble)view.camera.splice(0,6,.29,1.91,15.78,0,.15,2.03)

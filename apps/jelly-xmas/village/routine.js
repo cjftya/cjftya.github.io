@@ -144,6 +144,11 @@ export function createRoutine(id,config,seats,random=Math.random){
     connect(hooks){friendship=hooks},
     get fatigue(){return mind?.fatigue},
     get eta(){return trip?(trip.length-d)/speed:0},
+    skipTrain(){
+      if(state.at!=='station'||state.activity.departed)return
+      state.activity.cancelled=true
+      state.age=elapsed=state.activity.duration
+    },
     invite(i){row=i;retry=0;seats.cancelQueue(id)},
     dismiss(){
       seats.cancelQueue(id)

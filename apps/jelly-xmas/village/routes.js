@@ -117,6 +117,10 @@ export const stops=[
   if(id==='pond')slots.push({position:[position[0],position[1],position[2]+1.36],yaw:yaw+.32})
   const half={slope:.68,rink:.7,workshop:.69}[id]
   if(half)slots[0]={position:[position[0]-half,position[1],position[2]],yaw}
+  if(id==='station'){
+    slots[0]={position:[31.18,1.06,-5.88],yaw}
+    slots.push({position:[31.04,1.06,-7.46],yaw})
+  }
   if(companion[id]){
     const [sx,sz]=companion[id]
     slots.push({position:[sx,position[1],sz],yaw:half?yaw:Math.atan2(x-sx,z-sz)})

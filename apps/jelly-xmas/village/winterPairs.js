@@ -1,5 +1,6 @@
 // The second bay is real and reserved. A partner never teleports to catch up.
 export const games={
+  station:['별빛 열차 동행','같이 한 바퀴 돌자!','저기 트리 보여?'],
   slope:['눈썰매 경주','셋 하면 출발이야!','이번엔 내가 앞설 거야!'],
   rink:['짝 스케이팅','우리 박자 맞춰 볼까?','하나, 둘, 같이!'],
   workshop:['선물 교환','이건 너한테 줄게.','나도 준비했어!'],
@@ -7,7 +8,7 @@ export const games={
 }
 const favorites={
   roar:['slope','rink'],mirror:['snowGarden','slope'],beat:['rink','slope'],
-  warm:['workshop','snowGarden'],wish:['snowGarden','workshop'],stars:['rink','workshop']
+  warm:['workshop','station'],wish:['snowGarden','workshop'],stars:['station','rink']
 }
 export function winterInterest(p,id){
   const i=favorites[p.style?.gesture]?.indexOf(id)??-1
@@ -27,6 +28,7 @@ export function preparePairs(people,bonds,now){
       }
       continue
     }
+    if(at==='station')continue
     if(s.age>.04||p.invited||p.meeting||p.walk||s.waiting)continue
     const q=people.find(q=>q!==p&&q.base.target===at&&!q.invited&&!q.meeting&&!q.walk)
     if(!q)continue
@@ -38,13 +40,17 @@ export function preparePairs(people,bonds,now){
       continue
     }
     if(q.base.at!==at||q.base.waiting||q.base.age>.04||q.base.activity.duo)continue
-    const players=s.activity.lane===0?[p,q]:[q,p]
-    const memory=bonds.get(p,q)
-    const duo={ids:players.map(m=>m.id),names:players.map(m=>m.design.name),first:(memory?.count??0)%2,close:memory?.score>=25}
-    for(const member of players){
-      bonds.release(member)
-      member.base.activity.duo=duo
-      member.hold=false
-    }
+    startDuo(p,q,bonds)
+  }
+}
+
+export function startDuo(p,q,bonds){
+  const players=p.base.activity.lane===0?[p,q]:[q,p]
+  const memory=bonds?.get(p,q)
+  const duo={ids:players.map(m=>m.id),names:players.map(m=>m.design.name),first:(memory?.count??0)%2,close:memory?.score>=25}
+  for(const member of players){
+    bonds?.release(member)
+    member.base.activity.duo=duo
+    member.hold=false
   }
 }

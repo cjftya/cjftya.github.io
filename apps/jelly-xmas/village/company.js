@@ -1,3 +1,4 @@
+import {dispatch} from './rail.js'
 import {preparePairs} from './winterPairs.js'
 import {craftAt} from './snowPlay.js'
 import {visits as resortVisits} from './holidays.js'
@@ -175,10 +176,11 @@ export function createCompany(seats,storage){
       }
     }
     if(bonds)preparePairs(people,bonds,now)
+    dispatch(people,now,bonds)
     const decay=Math.exp(-dt*3),blend=clamp(dt*10)
     for(const p of people){
       p.pace+=blend*(p.limit-p.pace)
-      if(p.base.activity?.duo)p.pace=1
+      if(p.base.activity?.duo||p.base.at==='station')p.pace=1
       if(!p.hold&&!p.meeting&&!(p.walk?.target&&p.base.at))p.plan.update(dt*p.pace)
       const [x,y,z]=p.base.position
       p.position=[x+p.offset[0]*decay,y,z+p.offset[1]*decay]

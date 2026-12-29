@@ -87,7 +87,7 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     ball(tree,hot,0,1.14,0,.06)
   }
   for(const s of [-1,1]){
-    const marker=group(land,20.42+1.28*s,.45,20.14)
+    const marker=group(land,20.42+1.57*s,.45,20.14)
     box(marker,wood,0,.55,0,.043,1.1,.043)
     box(marker,red,.19*s,.92,0,.38,.22,.046)
     box(marker,hot,.19*s,.92,.027,.053,.22,.012)
@@ -112,6 +112,21 @@ export function resort({land,group,box,beam,cone,ball,stone,wood,dark,gold,hot,t
     const point=(p,d)=>[p[0]+d*Math.cos(yaw),p[1],p[2]-d*Math.sin(yaw)]
     for(const s of [-1,1])beam(land,gold,point(left,s*.29),point(right,s*.29),.052)
     beam(land,dark,point(left,-.42),point(left,.42),.097)
+    // Short cantilevered ice piers float with the island. The footpaths
+    // below the elevated loop remain clear even at the western landing.
+    if(i%12===0&&i!==0){
+      const pier=group(land,...left)
+      pier.rotation.y=yaw
+      box(pier,teal,0,-.15,0,1.15,.23,.33)
+      for(const side of [-1,1]){
+        beam(pier,wood,[side*.36,-.21,0],[side*.36,-.83,side*1.02],.084)
+        beam(pier,gold,[0,-.8,0],[side*.44,-.19,0],.068)
+      }
+      cone(pier,teal,0,-.65,0,.22,.92,.17,6)
+      cone(pier,gold,0,-1.06,0,.3,.12,.32,6)
+      cone(pier,0x8cbde4,0,-1.45,0,.013,.72,.28,6)
+      ball(pier,hot,0,-1.82,0,.084)
+    }
     if(i%6===0)ball(land,hot,...left,.083)
   }
 }

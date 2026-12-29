@@ -80,7 +80,7 @@ test('twenty minutes of social visits with three performing groups',()=>{
     }
   }
   console.log({outings:outings.size,breaks,visits,cross,completed,reunions,modes,withMemory:team.people.filter(p=>team.describe(p).score).length})
-  assert.deepEqual(games,new Set(['snowGarden','workshop','rink','slope']))
+  assert.deepEqual(games,new Set(['snowGarden','workshop','rink','slope','station']))
   assert.ok(outings.size>0)
   assert.deepEqual(breaks,new Set(['stretch','sit','nap','scan']))
   assert.ok(visits&&cross&&completed&&reunions)

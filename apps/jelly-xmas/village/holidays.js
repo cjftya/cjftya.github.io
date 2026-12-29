@@ -1,3 +1,4 @@
+import {skatePath} from './resortEffects.js'
 import {games} from './winterPairs.js'
 import {smooth,trainAt} from './rail.js'
 import {slopeHeight} from './areas/resort.js'
@@ -47,7 +48,7 @@ export function excursion(s){
   const side=lane?1:-1
   const [x,y,z]=s.position
   if(kind==='station'){
-    const train=e.train=trainAt(t)
+    const train=e.train=trainAt(t,lane)
     const {point,board}=train
     e.label=t<3?'열차에 올라타기':t<41?'별빛 순환 열차로 한 바퀴':'승강장에 내리기'
     // Two small steps over the gap. Feet settle before the carriage moves.
@@ -60,14 +61,10 @@ export function excursion(s){
     const exit=smooth((t-40.5)/.93)*smooth((44-t)/1.08)
     s.yaw+=Math.atan2(Math.sin(-Math.PI/2-s.yaw),Math.cos(-Math.PI/2-s.yaw))*exit
   }else if(kind==='rink'){
-    const u=smooth((t-1)/12),a=u*2*Math.PI,r=1.53*Math.sin(Math.PI*u)
-    // Two solo tracks never cross. Friends orbit around a shared moving centre.
-    if(duo){
-      const dx=side*.7*Math.cos(a),dz=-side*.7*Math.sin(a)
-      s.position=[12.45+dx+.84*Math.sin(2*a),y,18.43+dz+1.1*Math.sin(a)]
-    }else{
-      s.position=[x+side*.83*r*Math.sin(a)**2,y,z+r*Math.cos(a)]
-    }
+    e.originX=x
+    e.originZ=z
+    s.position=[x,y,z]
+    const a=skatePath(t,lane,duo,x,z,s.position)
     s.yaw+=a
     e.lean=.18*Math.sin(a*2)
   }else if(kind==='slope'){
@@ -93,7 +90,7 @@ export function excursion(s){
   if(duo){
     const [name,call,reply]=games[kind],lead=lane===duo.first
     e.label=duo.names[1-lane]+' · '+name
-    const cue=t-(kind==='workshop'?4.7:0)
+    const cue=t-(kind==='workshop'?4.7:kind==='station'?3:0)
     if(lead?cue>.28&&cue<1.64:cue>1.7&&cue<3.18)e.line=lead?call:reply
     if(kind==='slope'&&t>5.45&&t<6.8)e.line=lead?'아깝다! 한 번 더!':'먼저 도착했어!'
     e.glance=-side*(duo.close?.48:.3)*smooth(t/.55)*smooth((2.3-t)/.6)
@@ -104,6 +101,10 @@ export function directWinter(people,event){
   let i=0
   for(const p of people){
     const s=p.state,delay=p.design.profile?.lead?0:.21+(i++%5)*.23
+    if(s.at==='station'&&!s.activity?.departed){
+      if(!s.activity?.cancelled)p.label='승강장에서 열차 기다리기'
+      continue
+    }
     if(s.hold){p.label='같이 놀 친구 기다리기';continue}
     const trip=excursion(s)
     if(trip){
