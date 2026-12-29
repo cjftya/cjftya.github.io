@@ -31,14 +31,15 @@ function journey(from,to,start,end){
 }
 
 // The destination is reserved before leaving. Busy stops never displace a resident.
-export function createRoutine(id,config,seats,random=Math.random){
+export function createRoutine(id,config,seats,random=Math.random,start){
   const {home,choices,activities,speed=1.14}=config
-  let current=home,slot=seats.claim(id,home),trip,previous,elapsed=0,index=0,d=0,retry=0
-  if(!slot)throw new Error('Occupied home: '+home)
-  const state={position:slot.position,yaw:config.yaw??slot.yaw,at:home,target:home,
-    age:0,weight:0,moving:false,stride:0,amount:0,slope:0,activity:activities[home]}
-  const mind=config.createMind?.(random)
-  const visits=new Map([[home,1]])
+  let current=start?.at??home,slot=seats.claim(id,current),trip,previous,elapsed=start?.age??0,index=0,d=0,retry=0
+  if(!slot)throw new Error('Occupied start: '+current)
+  const state={position:slot.position,yaw:start?slot.yaw:config.yaw??slot.yaw,at:current,target:current,
+    age:elapsed,weight:0,moving:false,stride:0,amount:0,slope:0,
+    activity:start?{...activities[current],duration:start.length,lane:places.get(current).slots.indexOf(slot)}:activities[home]}
+  const mind=config.createMind?.(random,start)
+  const visits=new Map([[current,1]])
   const onStage=()=>row!=null&&state.at==='stage'&&slot===places.get('stage').slots[7+row]
   let row,friendship
   function startTrip(target,next){

@@ -1883,7 +1883,7 @@ function sleighPass(t,a,b,fov){
 }
 
 const sky=makeSky(),lighting=winterLighting(world)
-let season=weather(0),winterTime=0,fallTime=0
+let winterTime=location.hash==="#duo"?0:Math.random()*240,season=weather(winterTime),fallTime=0
 // Gentle fill light for the small face in the blue night palette.
 const actorMat=coatMat.clone()
 actorMat.userData.actor=true
@@ -1902,7 +1902,10 @@ if(duo){
   $('pairLink').href='./'
   $('pairLink').textContent='기본 마을로 돌아가기 ↗'
 }
-const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},duo?.actors??placements,interactions,duo?.registry)
+const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},duo?.actors??placements,interactions,duo?.registry,
+  duo?undefined:{random:Math.random,climate:villageWeather(season)})
+// Resolve deep links against the live position before the camera takes a snapshot.
+if(!duo)residents.update(0,false,true,null,villageWeather(season))
 const winterModels=holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap})
 const visitProps=createVisitProps({world,group,ball,box,combinePet})
 const photo=photoBooth($)

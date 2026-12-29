@@ -1,3 +1,4 @@
+import {planOpening} from './opening.js'
 import {directWinter} from './holidays.js'
 import {poseDue,poseRate} from './renderBudget.js'
 import {occupiedHand} from './facilities.js'
@@ -9,11 +10,11 @@ import {createActor} from '../characters/rig.js'
 import {softForms} from '../characters/forms.js'
 import {characters} from '../characters/registry.js'
 
-export function placeResidents(kit,placements,interactions,registry=characters){
+export function placeResidents(kit,placements,interactions,registry=characters,session){
   const residents=new Map(),views=[]
   let storage
   try{storage=globalThis.localStorage}catch{}
-  const enabled=placements.length>=14,seats=createReservations(enabled),company=createCompany(enabled?seats:null,storage),routines=new Map(),active=new Map(),meetings=[],visitors=[]
+  const enabled=placements.length>=14,seats=createReservations(enabled),company=createCompany(enabled?seats:null,storage,session?.random),routines=new Map(),active=new Map(),meetings=[],visitors=[]
   const frustum=new Frustum(),vp=new Matrix4(),bounds=new Sphere()
   let lastTime
   function draw(entry,t,sample=true){
@@ -28,6 +29,7 @@ export function placeResidents(kit,placements,interactions,registry=characters){
         active.set(state.at,state)
     }
   }
+  const starts=enabled&&session?planOpening(placements.map(p=>registry.get(p.id)),company.affinity,session.climate,session.random):null
   const forms={...kit,...softForms(kit.mesh)}
   for(const {id,x,y,z,yaw=0,scale=1,pitch=.075,zoom=4.85,radius=1.04} of placements){
     const design=registry.get(id)
@@ -40,11 +42,18 @@ export function placeResidents(kit,placements,interactions,registry=characters){
     views.push(view)
     let person
     if(design.routine){
-      person=company.add(id,createRoutine(id,design.routine,seats),design,actor)
+      const start=starts?.get(id)
+      person=company.add(id,createRoutine(id,design.routine,seats,session?.random,start),design,actor,start)
       routines.set(id,{actor,person,view,yaw,zoom,phase:(routines.size*.618)%1,offset:actor.height*scale*.54})
     }
     interactions.add({type:'friend',node:actor.root,local:new Vector3(0,actor.height*.55,0),
       radius,onTap:t=>person?company.touch(person,t):actor.touch(t)})
+  }
+  // Advance only the simulation, before the first draw. This gives walkers
+  // a real route and a valid stride without synthesizing poses or memories.
+  if(starts){
+    company.update(.9,session.climate)
+    company.update(.9,session.climate)
   }
   return {
     views,

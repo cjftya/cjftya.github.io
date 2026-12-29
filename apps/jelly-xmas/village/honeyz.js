@@ -35,7 +35,7 @@ export function withVillageLife(design){
   // Reserve the first few seconds for the initial individual view.
   extra[original.home].duration=5.5+(profile.order??profilesOrder(design.id))*.86
   extra.stage.duration=profile.lead?12:10
-  return {...design,profile,routine:{...original,activities:extra,createMind:random=>createMind(design.id,profile,original.home,random)},
+  return {...design,profile,routine:{...original,activities:extra,createMind:(random,start)=>createMind(design.id,profile,start?.at??original.home,random,start)},
     outingPose(p,state){
       p.visit=null
       p.rehearsing=!!state.pause&&state.at==='stage'

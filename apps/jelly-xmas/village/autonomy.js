@@ -46,10 +46,10 @@ function distance(a,b){
 }
 const clamp=x=>Math.max(0,Math.min(1,x))
 
-export function createMind(id,profile,home,random){
+export function createMind(id,profile,home,random,start){
   const [interest,trigger,follow]=habits[id]??['play',home,profile.favorites[0]]
   const recent=[home],last=new Map([[home,0]])
-  let fatigue=.14,boredom=.2,turn=0,ranking
+  let fatigue=start?.fatigue??.14,boredom=start?.boredom??.2,turn=0,ranking
   // Decide once, independently of frame rate and queue retries.
   function impulse(tired,at,joy,length,climate){
     if(climate&&at!=='stage'&&turn%2){

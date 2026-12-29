@@ -1,3 +1,4 @@
+import {shuffled} from './opening.js'
 import {handoff} from './handoff.js'
 import {soloAt,performanceCue} from './showcase.js'
 import {encore,encorePose} from './encore.js'
@@ -8,15 +9,26 @@ const shows=[
   ['acaxia','아카시아','별빛 소원','저 별 보여?','다 같이 소원을 빌자!','우리 소원, 꼭 이뤄지길!'],
   ['lymslt','라임솔트','겨울 연무','왼쪽부터 차례로!','자, 이번엔 반대로!','다 같이 마무리!']
 ]
-export function festival(people,seats,onPhoto){
-  let next=4,index=0,event,round=0
+export function festival(people,seats,onPhoto,random){
+  let order=random?shuffled(shows,random):shows
+  let next=random?19+random()*20:4,index=0,event,round=0
+  function advance(){
+    const previous=order[index]
+    index=(index+1)%order.length
+    if(index)return
+    round++
+    if(random){
+      order=shuffled(shows,random)
+      if(order[0]===previous)order.push(order.shift())
+    }
+  }
   function step(now){
     if(!event){
       if(now<next)return
-      const [group,name,title,...lines]=shows[index]
+      const [group,name,title,...lines]=order[index]
       const cast=people.filter(p=>(p.design.profile?.group??'honeyz')===group)
       const leader=cast.find(p=>p.design.profile?.lead)
-      if(!leader||cast.length<3){next=now+5;index=(index+1)%shows.length;return}
+      if(!leader||cast.length<3){next=now+5;advance();return}
       // Never redirect somebody mid-bridge or displace a solo performer.
       if(!seats.frontFree()){next=now+2;return}
       cast.splice(cast.indexOf(leader),1)
@@ -26,8 +38,7 @@ export function festival(people,seats,onPhoto){
         p.invited=true
         p.plan.invite(i+Math.floor((7-cast.length)/2))
       })
-      index=(index+1)%shows.length
-      if(!index)round++
+      advance()
     }
     const e=event
     e.count=e.cast.filter(p=>p.plan.onStage()).length
@@ -44,7 +55,7 @@ export function festival(people,seats,onPhoto){
         p.ready=Math.max(p.ready,now+4)
       }
       event=null
-      next=now+60
+      next=now+(random?46+random()*28:60)
     }
   }
   function render(){
@@ -98,7 +109,7 @@ export function festival(people,seats,onPhoto){
   }
   // Keep short games out of the next cast's call window.
   function calledSoon(person,until){
-    return !event&&next<=until&&(person.design.profile?.group??'honeyz')===shows[index][0]
+    return !event&&next<=until&&(person.design.profile?.group??'honeyz')===order[index][0]
   }
   return {step,render,calledSoon,get current(){return event}}
 }

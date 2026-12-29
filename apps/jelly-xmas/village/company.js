@@ -1,7 +1,7 @@
 import {dispatch} from './rail.js'
 import {preparePairs} from './winterPairs.js'
 import {craftAt} from './snowPlay.js'
-import {visits as resortVisits} from './holidays.js'
+import {excursion,visits as resortVisits} from './holidays.js'
 import {temperament,socialDrive} from './temperament.js'
 import {gathering,groupCue} from './gathering.js'
 import {pairPlay} from './pairPlay.js'
@@ -14,14 +14,15 @@ const clamp=x=>Math.min(1,Math.max(0,x))
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // Neighbouring counters share an unobstructed forecourt.
 const plazaPairs=new Set(['cafe/piano','cafe/ice','flowers/ice','chart/fountain','bamboo/scope','library/pond'])
-export function createCompany(seats,storage){
+export function createCompany(seats,storage,random){
   const people=[],meetings=new Set(),walks=new Set()
   const bonds=seats&&createBonds(people,seats,storage)
-  const events=seats&&festival(people,seats,(cast,t)=>bonds.photo(cast,t))
+  const events=seats&&festival(people,seats,(cast,t)=>bonds.photo(cast,t),random)
   let now=0,climate,nextGroup=3.05,round=0
-  function add(id,plan,design,actor){
+  function add(id,plan,design,actor,start){
     const person={id,style:temperament(id),plan,design,actor,base:plan.state,position:plan.state.position.slice(),
       yaw:plan.state.yaw,ready:design.profile?3.05:1.15,meeting:null,pace:1,offset:[0,0],near:new Set()}
+    if(start){person.ready=start.ready;person.lastCompany=-start.alone}
     people.push(person)
     if(bonds&&design.profile)plan.connect({
       climate:()=>climate,
@@ -184,9 +185,28 @@ export function createCompany(seats,storage){
       if(!p.hold&&!p.meeting&&!(p.walk?.target&&p.base.at))p.plan.update(dt*p.pace)
       const [x,y,z]=p.base.position
       p.position=[x+p.offset[0]*decay,y,z+p.offset[1]*decay]
+      // Resolve entrance traffic against the visible ride, not the
+      // starting mark. Keep the simulation origin for the render pass.
+      const s=p.base
+      const boarding=s.at==='station'&&s.activity?.departed
+      if(seats&&(boarding||s.at==='slope'||s.at==='rink')&&!s.waiting&&!p.hold&&!p.meeting&&!p.walk){
+        const ride={...s,position:p.position}
+        if(excursion(ride)){
+          p.rideOrigin=p.position
+          p.rideX=ride.position[0]
+          p.rideZ=ride.position[2]
+          p.position=ride.position
+        }
+      }
     }
     separate(people,dt)
     for(const p of people){
+      if(p.rideOrigin){
+        p.rideOrigin[0]+=p.position[0]-p.rideX
+        p.rideOrigin[2]+=p.position[2]-p.rideZ
+        p.position=p.rideOrigin
+        p.rideOrigin=null
+      }
       p.offset[0]=p.position[0]-p.base.position[0]
       p.offset[1]=p.position[2]-p.base.position[2]
       let target=p.base.yaw
@@ -242,7 +262,7 @@ export function createCompany(seats,storage){
     for(const p of people)if(p.date)p.label=p.date.peer.design.name+(p.base.moving?' 만나러 가는 중':' 기다리는 중')
     events?.render()
   }
-  return {add,touch,update,people,describe:p=>bonds?.describe(p,now),get event(){return events?.current}}
+  return {add,touch,update,people,affinity:(a,b)=>bonds?.get(a,b)?.score??0,describe:p=>bonds?.describe(p,now),get event(){return events?.current}}
 }
 
 function separate(people,dt){
@@ -258,6 +278,12 @@ function separate(people,dt){
       const square=dx*dx+dz*dz
       if(square>2.1*2.1||Math.abs(p[1]-q[1])>.65)continue
       if(pass&&square>=spacing*spacing)continue
+      // A passenger follows a fixed boarding arc. Give the passing
+      // walker the full correction instead of moving the passenger.
+      const lockedA=a.rideOrigin&&a.base.at==='station'
+      const lockedB=b.rideOrigin&&b.base.at==='station'
+      if(lockedA&&lockedB)continue
+      const shareA=lockedA?0:lockedB?2:1,shareB=2-shareA
       if(!pass&&!a.meeting&&!b.meeting&&(a.base.moving||b.base.moving)){
         const moving=a.base.moving?a:b,sign=moving===a?1:-1
         const x=Math.sin(moving.base.yaw)*sign,z=Math.cos(moving.base.yaw)*sign
@@ -266,7 +292,7 @@ function separate(people,dt){
           (!a.base.moving||!b.base.moving||Math.cos(a.base.yaw-b.base.yaw)<-.35)){
           const push=(side>0?-1:1)*Math.min(dt*1.85,(spacing-Math.abs(side))*.5)
           corrected=true
-          p[0]+=z*push;p[2]-=x*push;q[0]-=z*push;q[2]+=x*push
+          p[0]+=z*push*shareA;p[2]-=x*push*shareA;q[0]-=z*push*shareB;q[2]+=x*push*shareB
         }
       }
       const gap=distance(p,q)
@@ -274,7 +300,7 @@ function separate(people,dt){
         corrected=true
         const k=(spacing-gap)*.5
         const vx=gap?(q[0]-p[0])/gap:1,vz=gap?(q[2]-p[2])/gap:0
-        p[0]-=vx*k;p[2]-=vz*k;q[0]+=vx*k;q[2]+=vz*k
+        p[0]-=vx*k*shareA;p[2]-=vz*k*shareA;q[0]+=vx*k*shareB;q[2]+=vz*k*shareB
       }
     }
     if(!corrected)break
