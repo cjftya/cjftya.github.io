@@ -1,5 +1,8 @@
-// Keep simulation time independent of the drawing budget. Ignore background
-// tab gaps and use different recovery thresholds to avoid repeated resizes.
+export function drawingRatio(width,height,dpr,scale){
+  return scale*Math.min(dpr,1.65,Math.sqrt(2400000/Math.max(1,width*height)))
+}
+
+// Ignore background tab gaps and use separate thresholds to avoid resize oscillation.
 export function frameBudget(){
   let scale=1,sum=0,count=0,fast=0
   return dt=>{
@@ -38,7 +41,12 @@ export function districts(pieces,cell){
 // Keep movement at the simulation rate. Only sample small, distant poses.
 // Different phases spread the rig work evenly, even on the first wide shot.
 export function poseRate(state,screenHeight){
-  if(screenHeight>=.13||state.ensemble||state.trip)return 0
+  if(screenHeight>=.13||state.ensemble)return 0
+  if(state.trip){
+    // Hand-held items track the animated palm. Never decimate those poses.
+    if(screenHeight>=.075||['camping','workshop'].includes(state.trip.kind))return 0
+    return screenHeight<.045?20:30
+  }
   // Tiny figures still move every frame. Only the skeleton and face are sampled.
   if(screenHeight<.045&&!state.pet&&!state.social&&!state.craft)return state.moving?20:12
   if(state.social||state.pet||state.craft)return 0

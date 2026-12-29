@@ -200,6 +200,7 @@ export function placeResidents(kit,placements,interactions,registry=characters){
         if(state.trip?.duo){
           const peer=company.people.find(p=>p!==person&&p.state.trip?.duo===state.trip.duo)
           if(peer){
+            state.trip.other=peer.state.position
             const blend=state.trip.w
             for(let i=0;i<3;i++)view.camera[i]+=(peer.state.position[i]-state.position[i])*.5*blend
             if(state.at!=='station'){

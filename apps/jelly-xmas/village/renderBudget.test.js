@@ -46,3 +46,36 @@ test('only tiny background poses use the lowest sampling rate',()=>{
   for(const key of ['pet','social','ensemble','craft'])assert.equal(poseRate({[key]:{}},.04),0)
   assert.equal(poseRate({},.045),20)
 })
+
+import {drawingRatio} from './renderBudget.js'
+import {Group,Sprite,SpriteMaterial,Texture} from 'three'
+import {festiveBatch} from './festiveBatch.js'
+
+test('large displays have a pixel ceiling without shrinking a phone viewport unnecessarily',()=>{
+  assert.equal(drawingRatio(412,850,3,1),1.65)
+  const ratio=drawingRatio(3840,2160,2,1)
+  assert.ok(Math.abs(3840*2160*ratio**2-2400000)<1)
+  assert.equal(drawingRatio(3840,2160,2,.68),ratio*.68)
+})
+test('fixed lamps share a draw, moving sprites stay animated locally',()=>{
+  const root=new Group(),pole=new Group(),moving=new Group()
+  const lamp=new Sprite(new SpriteMaterial()),other=new Sprite(new SpriteMaterial())
+  root.add(pole);pole.add(lamp);moving.add(other)
+  pole.scale.setScalar(2);lamp.position.x=1.5
+  root.updateMatrixWorld(true)
+  const lights=[lamp,other].map(m=>({m,speed:1,phase:.5,opacity:.9}))
+  const update=festiveBatch(root,lights,new Texture(),new Texture())
+  update(5,.8,.2)
+  const batch=root.children.at(-1)
+  assert.equal(batch.geometry.instanceCount,1)
+  assert.equal(batch.geometry.attributes.centre.getX(0),3)
+  assert.equal(batch.geometry.attributes.cycle.getX(0),2)
+  assert.deepEqual(batch.material.uniforms.clock.value.toArray(),[5,.8,.2])
+  assert.equal(lights.length,1)
+  assert.equal(other.parent,moving)
+})
+test('background ride poses can be sampled while faces and palm props stay live',()=>{
+  assert.equal(poseRate({trip:{kind:'slope'}},.04),20)
+  for(const kind of ['camping','workshop'])assert.equal(poseRate({trip:{kind}},.03),0)
+  assert.equal(poseRate({trip:{kind:'rink'}},.15),0)
+})

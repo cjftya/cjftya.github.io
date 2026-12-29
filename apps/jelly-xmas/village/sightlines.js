@@ -43,8 +43,13 @@ export function sightlines(){
       for(const point of s.social.positions)total+=check(point)
       return total
     }
-    const peer=(s.social??s.companion)?.other
-    const cost=check(s.position)+(peer?check(peer):0)
+    const peer=(s.social??s.companion??s.trip)?.other
+    let cost=check(s.position)+(peer?check(peer):0)
+    // Both faces may be clear of buildings yet line up behind each other.
+    if(s.trip&&peer){
+      const lateral=(peer[0]-s.position[0])*Math.cos(a)-(peer[2]-s.position[2])*Math.sin(a)
+      if(Math.abs(lateral)<.91)cost+=2
+    }
     if(s.pet)return cost+5*blocked(s.pet.px,s.position[1]+.48,s.pet.pz)
     if(s.craft?.point){
       const [cx,cy,cz]=s.craft.point

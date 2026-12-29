@@ -1,4 +1,8 @@
+import {landmarks} from './layout.js'
 import {clearShot} from './sightlines.js'
+// Frame the whole course rather than tracing every curve or carriage.
+const courses=new Map(landmarks.filter(v=>['rink','slope','station'].includes(v.id)).map(v=>[v.id,v.camera]))
+const inTransit=s=>s.trip?.kind==='station'&&s.trip.t>3.8&&s.trip.t<39.4
 function priority(s){
   const m=s.social
   if(m){
@@ -6,7 +10,12 @@ function priority(s){
     if(m.radius)return 12
     return m.activity==='snow'?11:9
   }
-  if(s.trip)return s.trip.u<.8?(s.trip.duo?12:9):2
+  if(s.trip){
+    const e=s.trip
+    if(e.kind==='station')return e.t<2.4||e.t>=39.4&&e.t<42?13:1
+    if(e.kind==='slope'&&e.t>5.7||e.kind==='snowGarden'&&e.t>5.5)return 2
+    return e.u<.79?(e.duo?13:10):1
+  }
   if(s.fete&&!s.moving)return 7
   if(s.pet)return s.pet.age<1.75?10:1
   if(s.craft)return s.craft.progress<.74?10:3
@@ -16,14 +25,14 @@ function priority(s){
 }
 
 // Rank only at shot boundaries. Avoid cutting back to the other speaker.
-export function chooseShot(people,event,recent){
+export function chooseShot(people,event,recent,venues=[]){
   if(event?.age>0&&event.age<32)return {id:'stage',duration:33-event.age}
   let best
   for(const {id,state:s} of people){
-    if(!s||s.ensemble)continue
+    if(!s||s.ensemble||inTransit(s))continue
     const m=s.social
     const peer=m?.peerId??s.trip?.duo?.ids?.find(other=>other!==id)
-    const rank=priority(s)-(recent.includes(id)||recent.includes(peer)?6:0)
+    const rank=priority(s)-(s.trip&&venues.includes(s.trip.kind)?4:0)-(recent.includes(id)||recent.includes(peer)?6:0)
     if(!best||rank>best.rank)best={id,rank,peer,duration:s.companion?10:8}
   }
   return best
@@ -60,7 +69,17 @@ export function frameShot(view,s,ratio){
       c[4]=.36
     }
   }else if(s.trip){
-    if(s.trip.kind==='station')c[5]=Math.min(c[5],1.7)
+    const preset=courses.get(s.trip.kind)
+    if(preset){
+      for(let i=0;i<5;i++)c[i]=preset[i]
+      c[5]=Math.min(c[5],s.trip.kind==='rink'?2.22:2.39)
+    }else if(s.trip.other){
+      const p=s.trip.other
+      c[0]=(s.position[0]+p[0])/2
+      c[2]=(s.position[2]+p[2])/2
+      c[3]=.08
+      c[5]=Math.min(c[5],ratio*3.35)
+    }
   }else if(s.pet){
     const side=Math.atan2(s.pet.px-s.position[0],s.pet.pz-s.position[2])+Math.PI/2
     c[3]=side+(Math.cos(side-c[3])<0?Math.PI:0)
@@ -87,13 +106,15 @@ export function observer($,navigation,residents,score=()=>0){
   const button=$('observe'),veil=$('cut')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let enabled=false,next=0,pending,fadeStart=0
-  const recent=[]
+  const recent=[],venues=[]
   const cast=new Map(residents.people.map(p=>[p.id,p]))
   const views=new Map(residents.views.map(v=>[v.id,v]))
-  const candidates=()=>reduced.matches?residents.people.filter(p=>!p.state?.trip?.train):residents.people
+  const candidates=()=>reduced.matches?residents.people.filter(p=>p.state?.trip?.kind!=='station'):residents.people
   function remember(t){
     next=t+pending.duration+(pending.id==='stage'?0:reduced.matches?6:3)
     if(pending.id!=='stage'){
+      const kind=cast.get(pending.id)?.state?.trip?.kind
+      if(kind){venues.unshift(kind);venues.length=Math.min(2,venues.length)}
       recent.unshift(pending.id)
       if(pending.peer)recent.unshift(pending.peer)
       recent.length=Math.min(5,recent.length)
@@ -104,6 +125,13 @@ export function observer($,navigation,residents,score=()=>0){
     const view=views.get(id),s=cast.get(id)?.state
     if(!view||!s){shot=null;return false}
     if(!start&&!shot)return false
+    if(!start&&shot&&((shot.course&&shot.course!==s.trip?.kind)||inTransit(s)||
+        (s.trip?.kind==='station'&&shot.course!=='station'))){
+      // Hold the previous composition through the cut, even on a long frame.
+      view.camera.splice(0,6,...shot.camera)
+      view.observed=true
+      return true
+    }
     const c=view.camera,ratio=innerWidth/innerHeight
     if(!s.ensemble)frameShot(view,s,ratio)
     else if(!start){c.splice(0,6,...shot.camera);view.observed=true;return true}
@@ -111,17 +139,30 @@ export function observer($,navigation,residents,score=()=>0){
     if(start||shot.ratio!==ratio){
       c[5]=Math.min(c[5],reduced.matches?2.45:2.82,ratio*3.7)
       clearShot(c,s,score)
-      shot={camera:c.slice(),time:t,check:t+.12,ratio,blocked:0}
+      shot={camera:c.slice(),time:t,check:t+.08,ratio,blocked:0,last:s.position.slice(),sample:t,
+        course:courses.has(s.trip?.kind)?s.trip.kind:null}
     }else{
-      if(s.trip?.train){
-        // Track the carriage without rotating around the passenger.
-        for(let i=3;i<6;i++)c[i]=shot.camera[i]
+      if(shot.course){
+        for(let i=0;i<6;i++)c[i]=shot.camera[i]
       }else followShot(c,shot.camera,t-shot.time,reduced.matches)
       shot.time=t
       for(let i=0;i<3;i++)shot.camera[i]=c[i]
       if(t>=shot.check){
-        shot.check=t+(s.moving?.08:.16)
-        shot.blocked=score(c,s)>=5?shot.blocked+1:0
+        // Check just ahead of a moving subject, before it steps behind a wall.
+        shot.check=t+((s.moving||s.trip?.duo||shot.course) ? .075 : .14)
+        const prev=shot.last,pos=s.position
+        const ahead=Math.min(4,.27/Math.max(.01,t-shot.sample))
+        const dx=(pos[0]-prev[0])*ahead,dz=(pos[2]-prev[2])*ahead
+        const travel=dx*dx+dz*dz
+        let risk=false
+        if(s.moving&&travel>.005&&travel<.49){
+          const dy=(pos[1]-prev[1])*ahead
+          const future=[c[0]+dx,c[1]+dy,c[2]+dz,c[3],c[4],c[5]]
+          risk=score(future,{position:[pos[0]+dx,pos[1]+dy,pos[2]+dz]})>=5
+        }
+        shot.blocked=score(c,s)>=5?2:risk?shot.blocked+1:0
+        shot.sample=t
+        for(let i=0;i<3;i++)prev[i]=pos[i]
       }
     }
     return shot.blocked>=2
@@ -158,8 +199,11 @@ export function observer($,navigation,residents,score=()=>0){
     const stage=event?.age>0&&event.age<32
     if(!pending){
       if(!hidden&&t<next&&!(stage&&navigation.current!=='stage'))return
-      pending=chooseShot(candidates(),event,recent)
-      if(!pending)return
+      pending=chooseShot(candidates(),event,recent,venues)
+      if(!pending){
+        if(!hidden)return
+        pending={id:'stage',duration:6}
+      }
       if(!hidden&&pending.id===navigation.current&&(shot||pending.id==='stage')){
         remember(t)
         pending=null
@@ -176,7 +220,7 @@ export function observer($,navigation,residents,score=()=>0){
       // A low arch can hide every angle. Skip it rather than repeatedly cutting back.
       const excluded=new Set()
       // Re-evaluate under the veil in case a tap, finale or performance changed the cast.
-      pending=chooseShot(candidates(),residents.event,recent)??pending
+      pending=chooseShot(candidates(),residents.event,recent,venues)??{id:'stage',duration:6}
       while(pending.id!=='stage'){
         const state=cast.get(pending.id)?.state
         if(state&&!state.ensemble){
@@ -184,7 +228,7 @@ export function observer($,navigation,residents,score=()=>0){
           if(score(shot.camera,state)<5)break
         }
         excluded.add(pending.id)
-        pending=chooseShot(candidates().filter(p=>!excluded.has(p.id)),residents.event,recent)
+        pending=chooseShot(candidates().filter(p=>!excluded.has(p.id)),residents.event,recent,venues)
           ??{id:'stage',duration:6}
       }
       if(pending.id==='stage')shot=null

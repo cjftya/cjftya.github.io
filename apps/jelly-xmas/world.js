@@ -7,7 +7,8 @@ import {observer} from './village/observer.js'
 import {showLights} from './village/showcase.js'
 import {villageWeather,weather,winterLighting,treeStars} from './village/winter.js'
 import {photoBooth} from "./village/photo.js"
-import {frameBudget,reflectionDue,districts} from './village/renderBudget.js'
+import {festiveBatch} from './village/festiveBatch.js'
+import {drawingRatio,frameBudget,reflectionDue,districts} from './village/renderBudget.js'
 import {deckWidth} from './village/routes.js'
 import {createEncoreEffects} from './village/encore.js'
 import {journal} from './village/journal.js'
@@ -69,6 +70,7 @@ function twinkle(p,c,x,y,z,size,opacity=.6){
 }
 function sparkle(t){
  const warmth=.98+.13*season.night-.13*season.dawn
+ updateLamps?.(t,warmth,season.lights)
  for(const {m,size,opacity,phase,speed} of festiveLights){
   const wave=.5+.5*sin(t*speed+phase),flash=wave**16
   const chase=season.lights*(.5+.5*cos(4*t-phase*.14))**4
@@ -1553,7 +1555,7 @@ if(!m.material.transparent){g.computeBoundingBox();sight.add(g.boundingBox)}
 batches.get(m.material).push(g);remove.push(m)})
 remove.forEach(m=>m.removeFromParent());for(let [mat,arr] of batches){
  const surfaceMat=winterSurface(mat)
- for(const chunk of districts(arr,renderer.isWebGLRenderer?16:7)){
+ for(const chunk of districts(arr,renderer.isWebGLRenderer?11:7)){
   const m=new T.Mesh(mergeGeometries(chunk),surfaceMat)
   m.userData.fixed=true
   m.matrixAutoUpdate=false
@@ -1572,6 +1574,7 @@ function prune(node){
   if(!child.children.length)node.remove(child)
  }
 }
+const updateLamps=renderer.isWebGLRenderer?festiveBatch(land,festiveLights,texture,glintMap):null
 prune(land)
 if(reflected.length){
  const vertices=new T.Float32BufferAttribute(reflected,3),colors=new T.Float32BufferAttribute(tints,3)
@@ -1599,21 +1602,30 @@ geo.setAttribute('diameter',new T.BufferAttribute(diameters,1))
 function snowfall(t){
  const n=Math.round(diameters.length*season.snow)
  geo.setDrawRange(0,n)
+ flakes.position.x=.48*sin(t*.35)
+ if(renderer.isWebGLRenderer){
+  snowClock.set(t,fallTime,season.wind)
+  return
+ }
  for(let i=0;i<n;i++){
   const j=i*3,phase=i*2.39996
   pos[j]=origin[j]+season.wind*(1.1+.18*diameters[i]+.56*sin(.84*t+phase))+.24*sin(.91*t+phase)+.072*diameters[i]*sin(.41*t+phase)
   pos[j+1]=17-((17-origin[j+1]+fallTime*drift[i])%34)
  }
  geo.attributes.position.needsUpdate=true
- flakes.position.x=.48*sin(t*.35)
 }
 // Pixel-sized snow with a narrow antialiased edge. Keep the near field clear.
-const snowDpr={value:1}
+const snowDpr={value:1},snowClock=new T.Vector3()
+geo.setAttribute('drift',new T.BufferAttribute(drift,1))
 const flakes=new T.Points(geo,new T.ShaderMaterial({
- uniforms:{dpr:snowDpr},transparent:true,depthWrite:false,
- vertexShader:`uniform float dpr;attribute float diameter;varying float alpha;varying float cut;
+ uniforms:{dpr:snowDpr,snowClock:{value:snowClock}},transparent:true,depthWrite:false,
+ vertexShader:`uniform vec3 snowClock;uniform float dpr;attribute float diameter,drift;varying float alpha;varying float cut;
  void main(){
-  vec4 p=modelViewMatrix*vec4(position,1.);
+  float phase=float(gl_VertexID)*2.39996,t=snowClock.x;
+  vec3 point=position;
+  point.x+=snowClock.z*(1.1+.18*diameter+.56*sin(.84*t+phase))+.24*sin(.91*t+phase)+.072*diameter*sin(.41*t+phase);
+  point.y=17.-mod(17.-point.y+snowClock.y*drift,34.);
+  vec4 p=modelViewMatrix*vec4(point,1.);
   float d=-p.z;
   gl_PointSize=dpr*diameter*clamp(25./max(d,1.),.66,1.14);
   cut=smoothstep(2.5,5.8,diameter);
@@ -1690,7 +1702,7 @@ ctx.restore();ring(0)
  })
  let prevA,prevB,prevF,pixels,prevT=-1
  return (a,b,fov,t)=>{
-  const scale=Math.min(devicePixelRatio,1.65,2048/Math.max(innerWidth,innerHeight))
+  const scale=Math.min(snowDpr.value,2048/Math.max(innerWidth,innerHeight))
   const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale)
   const same=prevA===a&&prevB===b&&prevF===fov&&canvas.width===w&&canvas.height===h
   if(canvas.width!==w||canvas.height!==h||!pixels){
@@ -1913,7 +1925,7 @@ showtime.onclick=()=>navigation.focus('stage')
 const updateWalkMap=createWalkMap($,cam,navigation,residents)
 const budget=frameBudget()
 let renderScale=1
-onresize=()=>{snowDpr.value=Math.min(devicePixelRatio,1.65)*renderScale;renderer.setPixelRatio(snowDpr.value);renderer.setSize(innerWidth,innerHeight,false)};onresize()
+onresize=()=>{snowDpr.value=drawingRatio(innerWidth,innerHeight,devicePixelRatio,renderScale);renderer.setPixelRatio(snowDpr.value);renderer.setSize(innerWidth,innerHeight,false)};onresize()
 let greetOnOpen=true,lastTime=0,lastFrame
 // Suspend village time while the tab is hidden, including the pose clocks.
 document.addEventListener('visibilitychange',()=>{lastFrame=undefined})

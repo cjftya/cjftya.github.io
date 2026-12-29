@@ -159,3 +159,33 @@ test('the last angle can look beneath an arch without lowering ordinary shots',(
   clearShot(camera,{},()=>0)
   assert.equal(camera[4],.48)
 })
+
+test('automatic view parks at the station and skips high-speed travel',()=>{
+  const train={id:'ride',state:{trip:{kind:'station',t:1}}}
+  const other={id:'walk',state:{moving:true}}
+  const pick=()=>chooseShot([train,other],null,[])?.id
+  assert.equal(pick(),'ride')
+  train.state.trip.t=9
+  assert.equal(pick(),'walk')
+  assert.equal(chooseShot([train],null,[]),undefined)
+  train.state.trip.t=40
+  assert.equal(pick(),'ride')
+})
+test('course views keep both ends in the same fixed frame on portrait screens',()=>{
+  for(const kind of ['station','slope','rink']){
+    const a={camera:[1,1,1,0,.2,3]},b={camera:[4,2,5,2,.3,3]}
+    for(const v of [a,b])frameShot(v,{position:v.camera.slice(0,3),trip:{kind}},.48)
+    assert.deepEqual(a.camera,b.camera)
+  }
+})
+test('winter framing checks the partner and distributes consecutive cuts',()=>{
+  const scene=sightlines(),partner=[1.5,0,0],camera=[0,1,0,0,.48,2]
+  scene.add(new Box3(new Vector3(.8,.1,1),new Vector3(2,4,2)))
+  const state={position:[-1,0,0],trip:{kind:'rink',u:.25,other:partner,duo:{ids:['a','b']}}}
+  assert.ok(scene.score(camera,state)>=5)
+  clearShot(camera,state,scene.score)
+  assert.ok(scene.score(camera,state)<5)
+  const people=[{id:'a',state},{id:'c',state:{trip:{kind:'camping',u:.33}}}]
+  assert.equal(chooseShot(people,null,[]).peer,'b')
+  assert.equal(chooseShot(people,null,[],['rink']).id,'c')
+})
