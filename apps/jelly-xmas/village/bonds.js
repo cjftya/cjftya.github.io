@@ -1,3 +1,4 @@
+import {dialogue} from './address.js'
 import {games,winterInterest} from './winterPairs.js'
 import {socialDrive} from './temperament.js'
 import {stops} from './routes.js'
@@ -5,16 +6,16 @@ import {route} from './navigation.js'
 
 const places=new Map(stops.map(s=>[s.id,s]))
 const memories={
-  winter:['겨울 놀이','우리 같이 놀던 날 기억나?','응! 다음엔 내가 먼저 갈게.'],
-  circle:['함께한 모임','다 같이 했던 동작 기억나?','응, 이번엔 둘이 맞춰 볼까?'],
-  relay:['서로 배운 포즈','저번에 배운 포즈 기억나?','응, 거울 보고 연습했어!'],
-  outing:['둘이 다녀온 나들이','우리 같이 갔던 곳 기억나?','응! 다음엔 내가 길을 안내할게.'],
-  photo:['단체 사진','우리 사진 봤어?','응, 다들 활짝 웃더라!'],
-  greet:['첫인사','처음 만났던 날 기억나?','응, 먼저 인사해 줬잖아!'],
-  chat:['이야기','우리 어디까지 얘기했더라?','다음에 같이 갈 곳!'],
-  prank:['눈밭 장난','이번에도 속을 줄 알았지?','아직 시작도 안 했는데!'],
-  duet:['둘이 춘 춤','지난번에 춘 춤 기억나?','그럼! 이번엔 내가 먼저 할게.'],
-  walk:['함께한 산책','우리 걷던 길 또 갈까?','좋아, 이번엔 멀리 가 보자!']
+  winter:['겨울 놀이',['우리 같이 놀던 날 기억나?','우리 같이 놀던 날 기억나요?'],['응! 다음엔 내가 먼저 갈게.','네! 다음엔 제가 먼저 갈게요.']],
+  circle:['함께한 모임',['다 같이 했던 동작 기억나?','다 같이 했던 동작 기억나요?'],['응, 이번엔 둘이 맞춰 볼까?','네, 이번엔 둘이 맞춰 볼까요?']],
+  relay:['서로 배운 포즈',['저번에 배운 포즈 기억나?','저번에 배운 포즈 기억나요?'],['응, 거울 보고 연습했어!','네, 거울 보고 연습했어요!']],
+  outing:['둘이 다녀온 나들이',['우리 같이 갔던 곳 기억나?','우리 같이 갔던 곳 기억나요?'],['응! 다음엔 내가 길을 안내할게.','네! 다음엔 제가 길을 안내할게요.']],
+  photo:['단체 사진',['우리 사진 봤어?','우리 사진 보셨어요?'],['응, 다들 활짝 웃더라!','네, 다들 활짝 웃더라고요!']],
+  greet:['첫인사',['처음 만났던 날 기억나?','처음 만났던 날 기억나요?'],['응, 먼저 인사해 줬잖아!','네, 먼저 인사해 주셨잖아요!']],
+  chat:['이야기',['우리 어디까지 얘기했더라?','우리 어디까지 얘기했죠?'],['다음에 같이 갈 곳!','다음에 같이 갈 곳이요!']],
+  prank:['눈밭 장난',['이번에도 속을 줄 알았지?','이번에도 속을 줄 아셨죠?'],['아직 시작도 안 했는데!','아직 시작도 안 했는데요!']],
+  duet:['둘이 춘 춤',['지난번에 춘 춤 기억나?','지난번에 춘 춤 기억나요?'],['그럼! 이번엔 내가 먼저 할게.','그럼요! 이번엔 제가 먼저 할게요.']],
+  walk:['함께한 산책',['우리 걷던 길 또 갈까?','우리 걷던 길 또 갈까요?'],['좋아, 이번엔 멀리 가 보자!','좋아요, 이번엔 멀리 가 봐요!']]
 }
 function history(m){
   if(!m)return []
@@ -73,16 +74,23 @@ export function createBonds(people,seats,storage){
   function recall(a,b,now){
     const m=get(a,b)
     if(!m)return
+    const lines=recallLines(a,b,now,m)
+    if(lines)return {mode:'chat',lines:dialogue(a.id,b.id,lines,m.count)}
+  }
+  function recallLines(a,b,now,m){
     if(mood(a,now).tired>.5||mood(b,now).tired>.5)
-      return {mode:'chat',lines:['조금 쉬었다 갈까?','응, 잠깐 숨 좀 돌리자.']}
-    if(m.mode==='winter'&&games[m.place])return {mode:'chat',lines:[games[m.place][0]+' 또 할까?','좋아, 이번에는 내가 먼저!']}
+      return [['조금 쉬었다 갈까?','조금 쉬었다 갈까요?'],['응, 잠깐 숨 좀 돌리자.','네, 잠깐 숨 좀 돌려요.']]
+    if(m.mode==='winter'&&games[m.place])return [[games[m.place][0]+' 또 할까?',games[m.place][0]+' 또 할까요?'],['좋아, 이번에는 내가 먼저!','좋아요, 이번엔 제가 먼저!']]
     const trip=history(m).find(e=>e.mode==='outing'&&places.has(e.place))
-    if(trip&&m.count%2)return {mode:'chat',lines:[places.get(trip.place).name+'에 또 갈까?','좋아! 이번엔 내가 앞장설게.']}
+    if(trip&&m.count%2)return [[places.get(trip.place).name+'에 또 갈까?',places.get(trip.place).name+'에 또 갈까요?'],['좋아! 이번엔 내가 앞장설게.','좋아요! 이번엔 제가 앞장설게요.']]
     if(m.score>=55&&m.count%2===0)
-      return {mode:'chat',lines:['어딜 가도 딱 알아보겠어!','또 내 발자국 따라왔지?','들켰다! 같이 가자.']}
-    if(m.mode==='photo')return {mode:'chat',lines:memories.photo.slice(1)}
+      return [
+        ['어딜 가도 딱 알아보겠어!','어딜 가도 딱 알아보겠어요!'],
+        ['또 내 발자국 따라왔지?','또 제 발자국 따라오셨죠?'],
+        ['들켰다! 같이 가자.','들켰네요! 같이 가요.']]
+    if(m.mode==='photo')return memories.photo.slice(1)
     if(m.count%2&&(!playful.has(a.id)||m.score>=30))
-      return {mode:'chat',lines:memories[m.mode].slice(1)}
+      return memories[m.mode].slice(1)
   }
   function release(p){
     if(!p.date)return

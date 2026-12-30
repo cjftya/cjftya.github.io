@@ -1,3 +1,4 @@
+import {addressFor} from './address.js'
 // These landing areas have continuous floors. Never form a group through a
 // building, across a bridge or by moving a resident out of a reserved slot.
 const plazas=[['cafe','piano','ice','flowers'],['chart','library','fountain','spa','chapel'],
@@ -5,8 +6,8 @@ const plazas=[['cafe','piano','ice','flowers'],['chart','library','fountain','sp
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 const slot=1.25
 const themes=[
-  ['포즈 이어 달리기','다 같이 해 볼까?','mirror'],
-  ['별빛을 따라','마지막은 저 별이야!','stars'],
+  ['포즈 이어 달리기','다 같이 해 볼까요?','mirror'],
+  ['별빛을 따라','마지막은 저 별이에요!','stars'],
   ['눈꽃 박자 놀이','한 박자에 다 같이!','beat']
 ]
 // Pick the orientation once, so a moving arm never rotates the camera.
@@ -51,7 +52,10 @@ export function gathering(people,now,events,round){
   const center=[0,1,2].map(i=>best.reduce((sum,p)=>sum+p.position[i],0)/best.length)
   const radius=Math.max(...best.map(p=>distance(center,p.position)))
   const [label,finale,gesture]=themes[round%themes.length]
-  return {members:best,positions:best.map(p=>p.position),yaw:openSide(best),start:now,mode:'circle',label,center,radius,finale,gesture,duration:.5+slot*best.length+1.9}
+  // A group turn addresses the whole circle, not the next animation target.
+  const lines=best.map(p=>best.some(q=>p!==q&&addressFor(p.id,q.id).polite)
+    ?p.style.politeLine??p.style.line:p.style.line)
+  return {lines,members:best,positions:best.map(p=>p.position),yaw:openSide(best),start:now,mode:'circle',label,center,radius,finale,gesture,duration:.5+slot*best.length+1.9}
 }
 export function groupCue(m,p,age){
   const {members,center,radius,duration}=m
@@ -64,5 +68,5 @@ export function groupCue(m,p,age){
   const u=Math.max(0,Math.min(1,age/.48,(duration-age)/.48))
   return {age,role,positions:m.positions,yaw:m.yaw,duration,local,end,radius,mode:'circle',activity:end<0?p.style.gesture:m.gesture,
     blend:u*u*(3-2*u),other:center,action:'wave',peerId:peer.id,peer:peer.design.name,
-    speaking,line:speaking?(end>=0?m.finale:p.style.line):''}
+    speaking,line:speaking?(end>=0?m.finale:m.lines?.[role]??p.style.line):''}
 }

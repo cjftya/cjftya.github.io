@@ -87,11 +87,12 @@ export function excursion(s){
     e.label=t<6?'불 위에 마시멜로 굽기':'노릇해진 마시멜로 맛보기'
   }
   if(duo){
-    const [name,call,reply]=games[kind],lead=lane===duo.first
+    const [name]=games[kind],lead=lane===duo.first
+    const lines=duo.lines??games[kind].slice(1).map(line=>Array.isArray(line)?line[1]:line)
     e.label=duo.names[1-lane]+' · '+name
     const cue=t-(kind==='workshop'?4.7:kind==='station'?3:0)
-    if(lead?cue>.28&&cue<1.64:cue>1.7&&cue<3.18)e.line=lead?call:reply
-    if(kind==='slope'&&t>5.45&&t<6.8)e.line=lead?'아깝다! 한 번 더!':'먼저 도착했어!'
+    if(lead?cue>.28&&cue<1.64:cue>1.7&&cue<3.18)e.line=lines[lead?0:1]
+    if(kind==='slope'&&t>5.45&&t<6.8)e.line=lines[lead?2:3]??'도착!'
     e.glance=-side*(duo.close?.48:.3)*smooth(t/.55)*smooth((2.3-t)/.6)
   }
   return e

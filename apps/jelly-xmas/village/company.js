@@ -1,3 +1,4 @@
+import {dialogue} from './address.js'
 import {dispatch} from './rail.js'
 import {preparePairs} from './winterPairs.js'
 import {craftAt} from './snowPlay.js'
@@ -53,7 +54,11 @@ export function createCompany(seats,storage,random){
       bonds.remember(a,b,m.mode,now)
       const target=bonds.outing(a,b,now)
       if(target){
-        const walk={pair:m.pair,start:now,target}
+        const lines=dialogue(a.id,b.id,[
+          [target.name+'까지 같이 갈까?',target.name+'까지 같이 가실래요?'],
+          ['좋아! 같이 가자.','좋아요! 같이 가요.']
+        ],bonds.get(a,b)?.count??0)
+        const walk={pair:m.pair,start:now,target,lines}
         walks.add(walk)
         a.walk=b.walk=walk
       }
@@ -85,7 +90,7 @@ export function createCompany(seats,storage,random){
     const scripted=trick||greeting.mode==='duet'||greeting.mode==='relay'
     const recall=scripted?null:bonds?.recall(a,b,now)
     const call=events&&(events.calledSoon(a,now+4.3)||events.calledSoon(b,now+4.3))
-    const play=!call&&!recall&&!scripted&&pairPlay(a,b,greeting,lastPlay.get(key))
+    const play=!call&&!recall&&!scripted&&pairPlay(a,b,greeting,lastPlay.get(key),count)
     if(play)lastPlay.set(key,play.activity)
     const m={pair:[a,b],start:now,trick,closeness:memory?.score??0,...(recall??greeting),...play}
     if(key==='hasiyo/popo')lastTrick=trick
@@ -244,8 +249,8 @@ export function createCompany(seats,storage,random){
       if(companion&&p.walk.target){
         const {age}=companion
         const first=p.walk.pair[0]===p
-        if(first&&age<1.8)companion.line=p.walk.target.name+'까지 같이 갈까?'
-        if(!first&&age>1.95&&age<3.65)companion.line='좋아! 같이 가자.'
+        if(first&&age<1.8)companion.line=p.walk.lines[0]
+        if(!first&&age>1.95&&age<3.65)companion.line=p.walk.lines[1]
         companion.leading=first
       }
       p.state={...s,hold:p.hold,position:p.position,yaw:p.yaw,amount:m?0:s.amount*p.pace,

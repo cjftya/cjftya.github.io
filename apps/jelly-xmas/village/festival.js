@@ -1,3 +1,4 @@
+import {say} from './address.js'
 import {shuffled} from './opening.js'
 import {handoff} from './handoff.js'
 import {soloAt,performanceCue} from './showcase.js'
@@ -8,6 +9,10 @@ const shows=[
   ['honeyz','허니즈','눈꽃 댄스','우리 박자 맞춰 볼까?','하나, 둘, 셋!','마지막은 같이 윙크!'],
   ['acaxia','아카시아','별빛 소원','저 별 보여?','다 같이 소원을 빌자!','우리 소원, 꼭 이뤄지길!'],
   ['lymslt','라임솔트','겨울 연무','왼쪽부터 차례로!','자, 이번엔 반대로!','다 같이 마무리!']
+]
+const snowLines=[
+  ['간다!','갑니다!'],['나도 받아라!','저도 던질게요!'],
+  ['이번엔 나야!','이번엔 저예요!'],'마지막 한 발!'
 ]
 export function festival(people,seats,onPhoto,random){
   let order=random?shuffled(shows,random):shows
@@ -81,7 +86,8 @@ export function festival(people,seats,onPhoto,random){
     if(e.extra){
       const {kind,age}=e.extra
       e.speaker=kind==='snow'?e.cast[e.extra.from]:e.leader
-      e.line=kind==='snow'?['간다!','나도 받아라!','이번엔 나야!','마지막 한 발!'][Math.floor((t-19)/1.5)]:
+      e.line=kind==='snow'?say(e.speaker.id,e.cast[e.extra.to].id,
+        snowLines[Math.floor((t-19)/1.5)],e.extra.from===0):
         kind==='photo'?(age<2?'하나, 둘, 셋!':'찰칵!'):'우리 마을에서 또 만나!'
     }
     e.cast.forEach((p,i)=>{
