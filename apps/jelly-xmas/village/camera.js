@@ -61,6 +61,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
   const views=buildViews(landmarks,residents)
   let idx=0,v=views[0].camera.slice(),goal=v.slice()
   let anchor=goal.slice(),manual=false
+  let orbit=null,referenceZoom=0
   const places=$('places')
   views.forEach(({name},i)=>places.add(new Option(name,i)))
   places.onchange=()=>select(places.selectedIndex)
@@ -68,6 +69,7 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
    goal=views[idx].camera.slice()
    anchor=goal.slice()
    manual=false
+   orbit=null
    correction=0
    goal[3]+=Math.round((v[3]-goal[3])/(2*pi))*2*pi
    $('jump').querySelector('span').textContent=views[idx].name}
@@ -101,7 +103,16 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
    goal[2]=clamp(z+unit*(dx*sin(a)-dy*cos(a)*sin(b)),...bounds.z)
   }
   function takeControl(){
-    if(!manual&&correction){goal[3]+=correction;if(gesture)gesture.origin[3]+=correction}
+    if(!manual&&cam.userData.orbit){
+      // Keep the rendered shot, including any tree avoidance or pair framing.
+      // The preset may still be easing toward a very different view.
+      orbit=cam.userData.orbit
+      referenceZoom=v[5]
+      for(let i=0;i<6;i++){
+        goal[i]=v[i]
+        if(gesture)gesture.origin[i]=v[i]
+      }
+    }
     manual=true
     correction=0
   }
@@ -192,14 +203,23 @@ export function createCamera({$,cam,tap,landmarks,residents,bounds,treeBases=[]}
     const stage=views[idx].id==='stage'
     // The front railway must enter through the top of the frame, not
     // through the performers. Preserve manual pitch when orbiting away.
-    if(stage)b=stagePitch(b,k,a)
+    if(stage)b=stagePitch(b,orbit===null?k:referenceZoom,a)
     const map=views[idx].id==='island'&&!$('planner').hidden&&innerHeight<=460&&ratio>=1.55
     const H=viewHeight(k,ratio)*(map?1.28:1)
     const overview=1-T.MathUtils.smoothstep(k,.4,.91)
     closeView+=((views[idx].observed?.9:views[idx].gathering?.82:paired?.94:views[idx].close?T.MathUtils.smoothstep(k,3,5):0)-closeView)*ease
     if(closeView>.9999)closeView=1
     if(closeView<.0001)closeView=0
-    const distance=watching?watchDistance:25-22.65*closeView+overview*24+Math.max(0,Math.hypot(x,z)-6)*.87*(1-closeView)
+    const outer=Math.max(0,Math.hypot(x,z)-6)*.87
+    let distance=watching?watchDistance:25-22.65*closeView+overview*24+outer*(1-closeView)
+    if(orbit!==null){
+      // Optical zoom preserves relative sizes at different depths. Back out
+      // only once the view would become very wide, easing into the limit.
+      const span=16.4/k
+      const limit=Math.max(orbit*1.65,16.4/referenceZoom)
+      const extra=Math.max(0,span-limit)
+      distance=orbit+extra*extra/(extra+.24*limit)*.62
+    }
     cam.near=cameraNear(distance,H,b,k,stage||!!views[idx].lineup,a)
     cam.fov=2*Math.atan(H/(2*distance))*180/pi
     cam.aspect=ratio;cam.updateProjectionMatrix()

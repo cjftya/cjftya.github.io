@@ -1,8 +1,9 @@
+import {PerspectiveCamera,Vector3} from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {rail} from './rail.js'
-import {cameraNear,stagePitch} from './camera.js'
-import {landmarks} from './layout.js'
+import {createCamera,cameraNear,stagePitch} from './camera.js'
+import {landmarks,bounds} from './layout.js'
 
 test('stage and all three lineups retain floor, towers and lamps during a full orbit',()=>{
   const views=landmarks.filter(v=>v.id==='stage'||v.lineup)
@@ -47,4 +48,62 @@ test('zooming out from the front stage keeps the sky railway behind the near pla
     }
   }
   for(let b=.08;b<1.18;b+=.005)assert.ok(stagePitch(b+.005,1.54,0)>stagePitch(b,1.54,0))
+})
+
+function cameraFixture(t,view,width=1280,height=720){
+  for(const [key,value] of Object.entries({innerWidth:width,innerHeight:height,
+    document:{fullscreenEnabled:true},location:{hash:'#'+view.id},Option:class {}})){
+    const previous=Object.getOwnPropertyDescriptor(globalThis,key)
+    Object.defineProperty(globalThis,key,{value,configurable:true})
+    t.after(()=>previous?Object.defineProperty(globalThis,key,previous):delete globalThis[key])
+  }
+  const nodes={},$=id=>nodes[id]??={add(){},setPointerCapture(){},querySelector(){return {}},hidden:true}
+  const cam=new PerspectiveCamera()
+  const nav=createCamera({$,cam,landmarks:[view],residents:[],bounds})
+  function frame(){
+    const result=nav.update(1)
+    cam.updateMatrixWorld()
+    return result
+  }
+  function wheel(k){
+    $('scene').onwheel({preventDefault(){},deltaY:-1000*Math.log(k)})
+    return frame()
+  }
+  return {cam,frame,wheel,scene:$('scene')}
+}
+
+for(const id of ['stage','island','overview','friend','pair']){
+  test('wheel keeps perspective and pitch when enlarging '+id,t=>{
+    const view=landmarks.find(v=>v.id===id)??{id,close:true,paired:id==='pair',camera:[20,1,4,.2,.25,3.8]}
+    const {cam,frame,wheel}=cameraFixture(t,view)
+    frame()
+    const origin=cam.position.clone(),angle=cam.quaternion.clone()
+    const points=[-1,1].map(z=>new Vector3(.3,.1,z-cam.userData.orbit).applyMatrix4(cam.matrixWorld))
+    const ratio=()=>points[0].clone().project(cam).x/points[1].clone().project(cam).x
+    const before=ratio(),fov=cam.fov
+    wheel(1.3)
+    assert.ok(cam.fov<fov)
+    assert.ok(origin.distanceTo(cam.position)<1e-8)
+    assert.ok(Math.abs(angle.dot(cam.quaternion))>1-1e-10)
+    assert.ok(Math.abs(ratio()-before)<1e-8)
+  })
+}
+
+test('centered portrait pinch stays on axis and wide pullback is reversible',t=>{
+  const {cam,frame,wheel,scene}=cameraFixture(t,{id:'portrait',close:true,camera:[12,1,3,0,.2,4]},400,800)
+  const start=frame()
+  const at=cam.position.clone()
+  const point=(pointerId,clientX)=>({pointerId,clientX,clientY:400,button:0})
+  scene.onpointerdown(point(1,100))
+  scene.onpointerdown(point(2,300))
+  scene.onpointermove(point(1,80))
+  scene.onpointermove(point(2,320))
+  const zoomed=frame()
+  assert.ok(Math.abs(zoomed.k-4.8)<1e-8)
+  assert.ok(at.distanceTo(cam.position)<1e-8)
+  scene.onpointerup(point(1,80))
+  scene.onpointerup(point(2,320))
+  assert.ok(wheel(.01).distance>40)
+  assert.ok(Math.abs(wheel(20).distance-start.distance)<1e-8)
+  assert.ok(at.distanceTo(cam.position)<1e-8)
 })
