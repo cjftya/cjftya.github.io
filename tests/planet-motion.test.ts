@@ -1,4 +1,5 @@
 import { Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Orbit } from '../src/solar-system/Orbit';
 import { expect, it } from 'vitest';
 import { PlanetBuilder } from '../src/planets/PlanetBuilder';
 import { createSatellite } from '../src/planets/companions';
@@ -41,4 +42,28 @@ it('uses a lit, colored and uneven moon surface', () => {
   expect(Math.max(...radii) / Math.min(...radii)).toBeGreaterThan(1.1);
   moon.geometry.dispose();
   moon.material.dispose();
+});
+
+it('keeps a moving planet on the inclined orbit at every quarter turn', () => {
+  const project = createValidProjectCollection().projects[0]!;
+  const settings = project.planet.orbit;
+  settings.inclination = 18;
+  settings.startAngle = 0;
+  settings.speed = Math.PI / 2;
+  const planet = new PlanetBuilder().build(project);
+  const orbit = new Orbit(settings, '#bbccff');
+  for (let i = 0; i < 4; i++) {
+    planet.update(1);
+    const position = orbit.object.worldToLocal(
+      planet.bodyAnchor.getWorldPosition(new Vector3()),
+    );
+    expect(position.y).toBeCloseTo(0, 6);
+    expect(position.length()).toBeCloseTo(settings.radius, 6);
+    expect(position.z).toBeCloseTo(
+      -settings.radius * Math.sin(planet.orbitPlane.rotation.y),
+      6,
+    );
+  }
+  planet.dispose();
+  orbit.dispose();
 });

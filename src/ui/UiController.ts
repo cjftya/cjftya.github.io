@@ -196,8 +196,8 @@ export class UiController {
     }
   }
 
-  updatePlanetLabel(projectId: string, x: number, y: number, visible: boolean): void {
-    this.planetLabels.update(projectId, x, y, visible);
+  updatePlanetLabels(...args: Parameters<PlanetLabels['update']>): void {
+    this.planetLabels.update(...args);
   }
 
   setHoveredProject(projectId: string | null): void {

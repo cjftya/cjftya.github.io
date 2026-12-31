@@ -64,6 +64,8 @@ export class Planet {
         ? createSatellite(definition.planet)
         : null;
 
+    // Apply the spin before the fixed tilt so the body follows its orbit line.
+    this.orbitPlane.rotation.order = 'ZYX';
     this.orbitPlane.rotation.z = MathUtils.degToRad(
       definition.planet.orbit.inclination,
     );

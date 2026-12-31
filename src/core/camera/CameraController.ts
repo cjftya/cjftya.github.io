@@ -39,6 +39,7 @@ export class CameraController {
 
   constructor(canvas: HTMLCanvasElement, aspect: number) {
     this.camera = new PerspectiveCamera(48, aspect, 0.1, CAMERA_FAR_PLANE);
+    this.fitHome(aspect);
     this.camera.position.copy(this.homePosition);
 
     this.controls = new OrbitControls(this.camera, canvas);
@@ -51,7 +52,25 @@ export class CameraController {
     this.controls.update();
   }
 
+  private fitHome(aspect: number): void {
+    // Reserve enough horizontal space to see the inner planets on portrait screens.
+    const halfWidth = 5.6;
+    const distance = halfWidth / (Math.tan((this.camera.fov * Math.PI) / 360) * aspect);
+    this.homePosition.set(0, 7, 13);
+    this.homePosition.setLength(
+      Math.min(36, Math.max(this.homePosition.length(), distance)),
+    );
+  }
+
   resize(aspect: number): void {
+    const atHome =
+      !this.transition &&
+      !this.focusTargetResolver &&
+      this.camera.position.distanceToSquared(this.homePosition) < 1e-6;
+    this.fitHome(aspect);
+    if (atHome) this.camera.position.copy(this.homePosition);
+    if (this.transition?.focusedPlanetRadius === null)
+      this.transition.endPosition.copy(this.homePosition);
     this.camera.aspect = aspect;
     this.updateProjection();
   }

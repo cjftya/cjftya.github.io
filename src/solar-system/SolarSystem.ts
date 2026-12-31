@@ -44,6 +44,7 @@ export class SolarSystem {
   private ensureGalaxy(galaxyId: string): void {
     if (this.cosmicGardenByGalaxyId.has(galaxyId)) return;
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const planets: Planet[] = [];
     for (const project of this.projects) {
       if (project.galaxyId !== galaxyId) continue;
@@ -53,6 +54,8 @@ export class SolarSystem {
       const orbit = new Orbit(
         planet.project.planet.orbit,
         planet.project.planet.surface.baseColor,
+        project.parentProjectId !== undefined,
+        reducedMotion,
       );
       this.orbits.push(orbit);
       this.labelAnchors.push({
@@ -79,9 +82,7 @@ export class SolarSystem {
       }
     }
 
-    const reducedEffects =
-      (navigator.hardwareConcurrency ?? 8) <= 4 ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedEffects = (navigator.hardwareConcurrency ?? 8) <= 4 || reducedMotion;
     const garden = new CosmicGarden(
       planets.filter((planet) => planet.project.parentProjectId === undefined),
       reducedEffects,
@@ -102,7 +103,15 @@ export class SolarSystem {
       const selected = projectId === this.selectedProjectId;
       const hovered = projectId === this.hoveredProjectId;
       planet.update(deltaSeconds);
-      this.orbitByProjectId.get(projectId)?.update(deltaSeconds, selected, hovered);
+      this.orbitByProjectId
+        .get(projectId)
+        ?.update(
+          deltaSeconds,
+          selected,
+          hovered,
+          planet.orbitPlane.rotation.y,
+          this.selectedProjectId !== null && !selected,
+        );
     }
 
     if (this.activeGalaxyId !== null) {

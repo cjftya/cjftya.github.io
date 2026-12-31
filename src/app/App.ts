@@ -1,4 +1,4 @@
-import { Clock, Vector3 } from 'three';
+import { Clock } from 'three';
 import { CameraController } from '../core/camera/CameraController';
 import { PlanetPicker } from '../core/interaction/PlanetPicker';
 import { RendererManager } from '../shared/rendering/RendererManager';
@@ -25,7 +25,6 @@ export class App {
   private readonly galaxyById = new Map<string, Galaxy>();
   private projects: Project[] = [];
   private activeGalaxyId: string | null = null;
-  private readonly projectedLabelPosition = new Vector3();
   private readonly minimumFrameIntervalMs = window.matchMedia('(pointer: coarse)')
     .matches
     ? MOBILE_FRAME_INTERVAL_MS
@@ -317,22 +316,14 @@ export class App {
   }
 
   private updatePlanetLabels(): void {
-    for (const anchor of this.solarSystem.getLabelAnchors()) {
-      this.projectedLabelPosition
-        .copy(anchor.position)
-        .addScaledVector(this.cameraController.camera.up, anchor.radius * 1.55)
-        .project(this.cameraController.camera);
-
-      const { x, y, z } = this.projectedLabelPosition;
-      const visible = z >= -1 && z <= 1 && Math.abs(x) <= 1.08 && Math.abs(y) <= 1.08;
-
-      this.ui.updatePlanetLabel(
-        anchor.id,
-        (x * 0.5 + 0.5) * this.viewportWidth,
-        (-y * 0.5 + 0.5) * this.viewportHeight,
-        visible,
-      );
-    }
+    const camera = this.cameraController.camera;
+    camera.updateMatrixWorld();
+    this.ui.updatePlanetLabels(
+      this.solarSystem.getLabelAnchors(),
+      camera,
+      this.viewportWidth,
+      this.viewportHeight,
+    );
   }
 
   private getProjectsForGalaxy(galaxyId: string): Project[] {

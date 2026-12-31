@@ -101,10 +101,11 @@ const fragmentShader = /* glsl */ `
 `;
 
 export class Sun {
+  static readonly radius = 1.15;
   readonly object = new Group();
 
   private layers?: StarLayers;
-  private readonly geometry = new SphereGeometry(1.15, 32, 24);
+  private readonly geometry = new SphereGeometry(Sun.radius, 32, 24);
   private readonly timeUniform = { value: 0 };
   private readonly seedUniform = { value: 0 };
   private readonly patternScaleUniform = { value: 4 };
