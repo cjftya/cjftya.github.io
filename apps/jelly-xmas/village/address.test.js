@@ -63,3 +63,17 @@ test('gift exchange follows lane order even when the initiator switches',()=>{
     assert.equal(line,count?'포포 선배님, 저도 준비했어요!':'포포 선배님, 이거 선물이에요.')
   }
 })
+
+test('familiar calls are directional in greetings and games',()=>{
+  const p=member('popo'),h=member('churros'),d=member('ddddragon')
+  assert.match(exchange(p,h).lines[0],/^허츄 언니, /)
+  assert.match(pairPlay(p,d,exchange(p,d),null).lines[0],/^띠용 언니, /)
+  assert.equal(addressFor(d.id,p.id).address,'')
+})
+
+test('repeat conversations can drop the generic title while keeping polite speech',()=>{
+  const lines=[['같이 가자!','같이 가요!'],'출발!']
+  assert.equal(dialogue('chaerin','aya',lines,0)[0],'선배님, 같이 가요!')
+  assert.equal(dialogue('chaerin','aya',lines,3)[0],'같이 가요!')
+  assert.equal(dialogue('popo','aya',lines,3)[0],'아야 언니, 같이 가요!')
+})

@@ -18,7 +18,7 @@ for(const [team,tiers] of Object.entries(teams))
 // Broadcast titles and interview examples. Do not infer the reverse direction.
 const sisters={
   aya:{ddddragon:'띠용',hasiyo:'하시요',siho:'시호'},
-  popo:{ohwayo:'화요',aya:'아야'},
+  popo:{ohwayo:'화요',churros:'허츄',ddddragon:'띠용',aya:'아야'},
   mone:{aya:'아야',hasiyo:'시요'},
   kaya:{youngyoung:'영'}
 }
@@ -73,5 +73,7 @@ export function dialogue(a,b,lines,count=0){
   const turn=count%3
   let call=turn===2?-1:turn
   if(call===0&&!addressFor(a,b).address)call=1
+  // Let the conversation carry familiar encounters without repeating a title.
+  if(call>=0&&count>=3&&count%6!==0&&addressFor(call?b:a,call?a:b).address==='선배님')call=-1
   return lines.map((line,i)=>i%2?say(b,a,line,i===call):say(a,b,line,i===call))
 }

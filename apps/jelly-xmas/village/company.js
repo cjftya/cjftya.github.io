@@ -55,8 +55,8 @@ export function createCompany(seats,storage,random){
       const target=bonds.outing(a,b,now)
       if(target){
         const lines=dialogue(a.id,b.id,[
-          [target.name+'까지 같이 갈까?',target.name+'까지 같이 가실래요?'],
-          ['좋아! 같이 가자.','좋아요! 같이 가요.']
+          [target.name+'까지 같이 갈까?',target.name+'까지 같이 가요!'],
+          ['좋아! 나도 데려가!','좋아요! 옆에 딱 붙어 갈게요!']
         ],bonds.get(a,b)?.count??0)
         const walk={pair:m.pair,start:now,target,lines}
         walks.add(walk)
