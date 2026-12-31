@@ -2,6 +2,7 @@ import { Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseProjectCollection } from '../src/data/validation';
 import { SolarSystem } from '../src/solar-system/SolarSystem';
+import { PlanetBuilder } from '../src/planets/PlanetBuilder';
 import { createValidProjectCollection } from './fixtures';
 
 function satelliteCollection() {
@@ -79,4 +80,28 @@ describe('project satellites', () => {
     expect(geometryDispose).toHaveBeenCalledTimes(1);
     expect(scene.children).toHaveLength(0);
   });
+});
+
+it('builds only the requested galaxy and reuses its meshes after a round trip', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  const { galaxies, projects } = satelliteCollection();
+  const first = galaxies[0]!;
+  const second = { ...first, id: 'other-galaxy' };
+  const other = { ...projects[1]!, id: 'other', galaxyId: second.id };
+  const builder = new PlanetBuilder();
+  const build = vi.spyOn(builder, 'build');
+  const scene = new Scene();
+  const system = new SolarSystem(scene, builder);
+  system.load([...projects, other], second);
+  expect(build).toHaveBeenCalledTimes(1);
+  expect(build).toHaveBeenCalledWith(other);
+  const mesh = system.getSelectableMeshes()[0]!;
+  system.setActiveGalaxy(first);
+  expect(system.getSelectableMeshes()).toHaveLength(2);
+  expect(system.getLabelAnchors().map((a) => a.id)).toEqual(projects.map((p) => p.id));
+  system.setActiveGalaxy(second);
+  expect(system.getSelectableMeshes()[0]).toBe(mesh);
+  expect(build).toHaveBeenCalledTimes(3);
+  system.dispose();
+  expect(scene.children).toHaveLength(0);
 });

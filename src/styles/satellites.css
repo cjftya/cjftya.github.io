@@ -1,0 +1,26 @@
+.satellite-label {
+  font-size: 0.68rem;
+  border-style: dashed;
+}
+
+.project-family {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.project-family[hidden] {
+  display: none;
+}
+
+.project-family button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.project-family [aria-pressed='true'] {
+  border-color: var(--project-color);
+  background: #d4f0e8;
+}

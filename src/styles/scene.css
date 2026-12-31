@@ -1,0 +1,181 @@
+:root {
+  color: #f7f8ff;
+  background: #050711;
+  font-family:
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+button,
+a {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+.app-shell,
+.scene-viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-viewport {
+  --galaxy-color: #ffd28a;
+  --project-color: #9ce6db;
+
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 50% 45%, rgb(52 57 91 / 34%), transparent 34%),
+    radial-gradient(circle at 15% 85%, rgb(55 38 82 / 18%), transparent 35%), #050711;
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.scene-canvas.is-hovering-planet {
+  cursor: pointer;
+}
+
+.travel-streaks {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  contain: strict;
+}
+
+.travel-streaks span {
+  --streak-angle: 0deg;
+  --streak-delay: 0ms;
+
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(8rem, 26vw, 26rem);
+  height: 1px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgb(201 229 255 / 78%));
+  box-shadow: 0 0 0.35rem rgb(139 193 255 / 58%);
+  opacity: 0;
+  transform: rotate(var(--streak-angle)) translateX(2rem) scaleX(0.15);
+  transform-origin: left center;
+  will-change: transform, opacity;
+}
+
+.travel-streaks span:nth-child(2) {
+  --streak-angle: 42deg;
+  --streak-delay: 35ms;
+}
+
+.travel-streaks span:nth-child(3) {
+  --streak-angle: 114deg;
+  --streak-delay: 70ms;
+}
+
+.travel-streaks span:nth-child(4) {
+  --streak-angle: 178deg;
+  --streak-delay: 20ms;
+}
+
+.travel-streaks span:nth-child(5) {
+  --streak-angle: 226deg;
+  --streak-delay: 85ms;
+}
+
+.travel-streaks span:nth-child(6) {
+  --streak-angle: 306deg;
+  --streak-delay: 50ms;
+}
+
+.scene-viewport.is-traveling .travel-streaks {
+  opacity: 1;
+}
+
+.scene-viewport.is-traveling .travel-streaks span {
+  animation: garden-travel 680ms cubic-bezier(0.16, 1, 0.3, 1) var(--streak-delay) both;
+}
+
+.planet-label-layer {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.planet-label {
+  --planet-color: #b6ddff;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.28rem 0.48rem;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 999px;
+  color: rgb(220 227 246 / 72%);
+  background: rgb(7 10 22 / 52%);
+  box-shadow: 0 0.35rem 1.2rem rgb(0 0 0 / 20%);
+  cursor: pointer;
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.015em;
+  line-height: 1.1;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) translate(-50%, calc(-100% - 0.35rem));
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background 160ms ease,
+    opacity 160ms ease;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.planet-label:hover,
+.planet-label:focus-visible,
+.planet-label.is-hovered,
+.planet-label.is-selected {
+  border-color: color-mix(in srgb, var(--planet-color) 42%, transparent);
+  color: #f7f9ff;
+  background: color-mix(in srgb, var(--planet-color) 11%, rgb(18 24 46 / 88%));
+}
+
+.planet-label.is-selected {
+  box-shadow:
+    0 0.35rem 1.2rem rgb(0 0 0 / 22%),
+    0 0 1.2rem color-mix(in srgb, var(--planet-color) 24%, transparent);
+}
+
+.planet-label[hidden] {
+  display: none;
+}

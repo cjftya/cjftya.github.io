@@ -8,10 +8,10 @@ import type { Galaxy, Project } from '../data/Project';
 import type { ProjectRepository } from '../data/ProjectRepository';
 import { SolarSystem } from '../solar-system/SolarSystem';
 import { UiController } from '../ui/UiController';
+import { readNavigation, writeNavigation } from './navigation';
+import { renderWebGlFallback } from '../ui/renderWebGlFallback';
 
 const MOBILE_FRAME_INTERVAL_MS = 1000 / 30;
-const HISTORY_PROJECT_KEY = 'jellyPlantsProjectId';
-const HISTORY_GALAXY_KEY = 'jellyPlantsGalaxyId';
 
 export class App {
   private readonly ui: UiController;
@@ -39,7 +39,7 @@ export class App {
   private disposed = false;
 
   constructor(
-    root: HTMLElement,
+    private readonly root: HTMLElement,
     private readonly projectRepository: ProjectRepository = new JsonProjectRepository(),
   ) {
     this.ui = new UiController(root, {
@@ -53,25 +53,31 @@ export class App {
     const { width, height } = this.ui.viewport.getBoundingClientRect();
     const safeHeight = Math.max(height, 1);
 
-    this.rendererManager = new RendererManager(this.ui.canvas);
-    this.cameraController = new CameraController(
-      this.ui.canvas,
-      Math.max(width, 1) / safeHeight,
-    );
-    this.solarSystem = new SolarSystem(this.sceneManager.scene);
-    this.resizeObserver = new ResizeObserver(this.handleResize);
-    this.resizeObserver.observe(this.ui.viewport);
-    this.handleResize();
+    try {
+      this.rendererManager = new RendererManager(this.ui.canvas);
+      this.cameraController = new CameraController(
+        this.ui.canvas,
+        Math.max(width, 1) / safeHeight,
+      );
+      this.solarSystem = new SolarSystem(this.sceneManager.scene);
+      this.resizeObserver = new ResizeObserver(this.handleResize);
+      this.resizeObserver.observe(this.ui.viewport);
+      this.handleResize();
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
 
   async start(): Promise<void> {
-    document.addEventListener('visibilitychange', this.handleVisibilityChange);
-    window.addEventListener('popstate', this.handlePopState);
-    this.syncRenderLoopWithVisibility();
-
     try {
+      document.addEventListener('visibilitychange', this.handleVisibilityChange);
+      window.addEventListener('popstate', this.handlePopState);
+      this.syncRenderLoopWithVisibility();
       const { galaxies, projects } = await this.projectRepository.getCollection();
-      const initialGalaxy = galaxies[0];
+      const { galaxyId } = readNavigation(window.history.state);
+      const initialGalaxy =
+        galaxies.find((galaxy) => galaxy.id === galaxyId) ?? galaxies[0];
 
       if (initialGalaxy === undefined) {
         throw new Error('At least one galaxy is required.');
@@ -80,7 +86,7 @@ export class App {
       this.projects = projects;
       galaxies.forEach((galaxy) => this.galaxyById.set(galaxy.id, galaxy));
       projects.forEach((project) => this.projectById.set(project.id, project));
-      await this.solarSystem.load(projects, initialGalaxy);
+      this.solarSystem.load(projects, initialGalaxy);
       this.sceneManager.setGalaxy(initialGalaxy);
       this.activeGalaxyId = initialGalaxy.id;
       this.ui.showGalaxies(galaxies);
@@ -96,8 +102,17 @@ export class App {
       this.initializeHistoryState();
       this.ui.showReady();
     } catch (error) {
+      this.handleFailure(error);
+    }
+  }
+
+  private handleFailure(error: unknown): void {
+    this.dispose();
+    if (this.galaxyById.size === 0) {
       this.ui.showError(error);
-      this.dispose();
+    } else {
+      console.error('Galaxy initialization failed.', error);
+      renderWebGlFallback(this.root, [...this.galaxyById.values()], this.projects);
     }
   }
 
@@ -109,13 +124,13 @@ export class App {
     this.disposed = true;
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
     window.removeEventListener('popstate', this.handlePopState);
-    this.resizeObserver.disconnect();
+    this.resizeObserver?.disconnect();
     this.picker?.dispose();
     this.ui.dispose();
-    this.solarSystem.dispose();
+    this.solarSystem?.dispose();
     this.sceneManager.dispose();
-    this.cameraController.dispose();
-    this.rendererManager.dispose();
+    this.cameraController?.dispose();
+    this.rendererManager?.dispose();
   }
 
   pause(): void {
@@ -168,17 +183,11 @@ export class App {
       return;
     }
 
-    const historyState = {
-      ...this.getCurrentHistoryState(),
-      [HISTORY_PROJECT_KEY]: project.id,
-    };
-
-    if (this.selectedProjectId === null) {
-      window.history.pushState(historyState, '');
-    } else {
-      window.history.replaceState(historyState, '');
-    }
-
+    writeNavigation(
+      this.activeGalaxyId,
+      project.id,
+      this.selectedProjectId === null ? 'push' : 'replace',
+    );
     this.applySelection(project);
   };
 
@@ -193,15 +202,7 @@ export class App {
       return;
     }
 
-    window.history.pushState(
-      {
-        ...this.getCurrentHistoryState(),
-        [HISTORY_GALAXY_KEY]: galaxy.id,
-        [HISTORY_PROJECT_KEY]: null,
-      },
-      '',
-    );
-    this.applyGalaxy(galaxy, true);
+    if (this.applyGalaxy(galaxy, true)) writeNavigation(galaxy.id, null, 'push');
   };
 
   private readonly handleLabelSelection = (projectId: string): void => {
@@ -227,16 +228,15 @@ export class App {
   };
 
   private restoreHistoryState(state: unknown, animate: boolean): void {
-    const galaxyId = this.readStringFromHistory(state, HISTORY_GALAXY_KEY);
+    const { galaxyId, projectId } = readNavigation(state);
     const galaxy =
       (galaxyId === null ? undefined : this.galaxyById.get(galaxyId)) ??
       this.galaxyById.values().next().value;
 
     if (galaxy !== undefined && galaxy.id !== this.activeGalaxyId) {
-      this.applyGalaxy(galaxy, animate);
+      if (!this.applyGalaxy(galaxy, animate)) return;
     }
 
-    const projectId = this.readStringFromHistory(state, HISTORY_PROJECT_KEY);
     const candidate =
       projectId === null ? null : (this.projectById.get(projectId) ?? null);
     const project = candidate?.galaxyId === this.activeGalaxyId ? candidate : null;
@@ -267,16 +267,8 @@ export class App {
   };
 
   private initializeHistoryState(): void {
-    const state = this.getCurrentHistoryState();
-    this.restoreHistoryState(state, false);
-    window.history.replaceState(
-      {
-        ...state,
-        [HISTORY_GALAXY_KEY]: this.activeGalaxyId,
-        [HISTORY_PROJECT_KEY]: this.selectedProjectId,
-      },
-      '',
-    );
+    this.restoreHistoryState(window.history.state, false);
+    writeNavigation(this.activeGalaxyId, this.selectedProjectId, 'replace');
   }
 
   private applySelection(project: Project | null): void {
@@ -296,16 +288,22 @@ export class App {
     );
   }
 
-  private applyGalaxy(galaxy: Galaxy, animate: boolean): void {
+  private applyGalaxy(galaxy: Galaxy, animate: boolean): boolean {
+    try {
+      this.solarSystem.setActiveGalaxy(galaxy);
+    } catch (error) {
+      this.handleFailure(error);
+      return false;
+    }
     this.activeGalaxyId = galaxy.id;
     this.selectedProjectId = null;
     this.applyHover(null);
-    this.solarSystem.setActiveGalaxy(galaxy);
     this.sceneManager.setGalaxy(galaxy);
     this.ui.showSelection(null);
     this.ui.showGalaxy(galaxy, animate);
     this.ui.showProjects(this.getProjectsForGalaxy(galaxy.id));
     this.cameraController.resetFocus();
+    return true;
   }
 
   private applyHover(projectId: string | null): void {
@@ -335,22 +333,6 @@ export class App {
         visible,
       );
     }
-  }
-
-  private getCurrentHistoryState(): Record<string, unknown> {
-    const state: unknown = window.history.state;
-    return typeof state === 'object' && state !== null
-      ? (state as Record<string, unknown>)
-      : {};
-  }
-
-  private readStringFromHistory(state: unknown, key: string): string | null {
-    if (typeof state !== 'object' || state === null) {
-      return null;
-    }
-
-    const value = (state as Record<string, unknown>)[key];
-    return typeof value === 'string' ? value : null;
   }
 
   private getProjectsForGalaxy(galaxyId: string): Project[] {

@@ -1,0 +1,96 @@
+@keyframes loading-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem) scale(0.985);
+  }
+}
+
+@keyframes garden-travel {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--streak-angle)) translateX(1rem) scaleX(0.08);
+  }
+
+  32% {
+    opacity: 0.86;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--streak-angle)) translateX(36vw) scaleX(1.45);
+  }
+}
+
+@keyframes panel-scan {
+  0%,
+  100% {
+    opacity: 0;
+    background-position: 50% 0;
+  }
+
+  18%,
+  74% {
+    opacity: 0.7;
+  }
+
+  88% {
+    opacity: 0;
+    background-position: 50% 100%;
+  }
+}
+
+@keyframes galaxy-option-orbit {
+  to {
+    rotate: 338deg;
+  }
+}
+
+@keyframes galaxy-transit-fade {
+  0%,
+  100% {
+    opacity: 0;
+  }
+
+  26%,
+  58% {
+    opacity: 1;
+  }
+}
+
+@keyframes galaxy-transit-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.18);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes galaxy-transit-ring {
+  0% {
+    opacity: 0;
+    transform: scale(0.12);
+  }
+
+  34% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}

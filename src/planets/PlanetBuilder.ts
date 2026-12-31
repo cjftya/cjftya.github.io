@@ -13,7 +13,7 @@ import { sampleSeededNoise } from './generators/seededNoise';
 import { sampleSurfacePattern } from './generators/surfacePattern';
 
 export class PlanetBuilder {
-  async build(definition: PlanetDefinition): Promise<Planet> {
+  build(definition: PlanetDefinition): Planet {
     const geometry =
       buildRelief(definition.planet) ?? this.buildDefaultGeometry(definition);
     const material = new MeshStandardMaterial({

@@ -1,0 +1,82 @@
+.fallback-view {
+  min-height: 100%;
+  padding: clamp(1.25rem, 5vw, 4rem);
+  overflow-y: auto;
+  background:
+    radial-gradient(circle at 75% 18%, rgb(64 69 113 / 30%), transparent 32%),
+    radial-gradient(circle at 15% 80%, rgb(60 40 91 / 24%), transparent 38%), #050711;
+}
+
+.fallback-card {
+  width: min(48rem, 100%);
+  margin: 0 auto;
+  padding: clamp(1.4rem, 4vw, 2.5rem);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 1.4rem;
+  background: rgb(10 14 29 / 76%);
+  box-shadow: 0 2rem 6rem rgb(0 0 0 / 25%);
+  backdrop-filter: blur(18px);
+}
+
+.fallback-card h1 {
+  margin-bottom: 1.4rem;
+}
+
+.fallback-message {
+  max-width: 38rem;
+  margin-bottom: 1.8rem;
+  color: #aeb8d1;
+  line-height: 1.65;
+}
+
+.fallback-projects {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.fallback-galaxies {
+  display: grid;
+  gap: 1.8rem;
+}
+
+.fallback-galaxies section > h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.05rem;
+}
+
+.fallback-galaxies section > p {
+  margin-bottom: 0.75rem;
+  color: #8793b2;
+  font-size: 0.75rem;
+}
+
+.fallback-projects li {
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 0.85rem;
+  background: rgb(255 255 255 / 3%);
+}
+
+.fallback-projects a,
+.fallback-projects strong {
+  display: inline-block;
+  margin-bottom: 0.3rem;
+  color: #dfe7ff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fallback-projects a:hover,
+.fallback-projects a:focus-visible {
+  color: #a6e3d6;
+}
+
+.fallback-projects span {
+  display: block;
+  color: #9ca8c6;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}

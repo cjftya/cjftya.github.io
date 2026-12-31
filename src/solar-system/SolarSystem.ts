@@ -17,7 +17,7 @@ export class SolarSystem {
   private readonly sun = new Sun();
   private readonly planets: Planet[] = [];
   private readonly orbits: Orbit[] = [];
-  private readonly selectableMeshes: Mesh[] = [];
+  private projects: readonly Project[] = [];
   private readonly activeSelectableMeshes: Mesh[] = [];
   private readonly labelAnchors: PlanetLabelAnchor[] = [];
   private readonly activeLabelAnchors: PlanetLabelAnchor[] = [];
@@ -36,19 +36,25 @@ export class SolarSystem {
     this.scene.add(this.sun.object);
   }
 
-  async load(projects: Project[], initialGalaxy: Galaxy): Promise<void> {
-    const planets = await Promise.all(
-      projects.map((project) => this.planetBuilder.build(project)),
-    );
+  load(projects: readonly Project[], initialGalaxy: Galaxy): void {
+    this.projects = projects;
+    this.setActiveGalaxy(initialGalaxy);
+  }
 
-    planets.forEach((planet) => {
+  private ensureGalaxy(galaxyId: string): void {
+    if (this.cosmicGardenByGalaxyId.has(galaxyId)) return;
+
+    const planets: Planet[] = [];
+    for (const project of this.projects) {
+      if (project.galaxyId !== galaxyId) continue;
+      const planet = this.planetBuilder.build(project);
+      planets.push(planet);
+      this.planets.push(planet);
       const orbit = new Orbit(
         planet.project.planet.orbit,
         planet.project.planet.surface.baseColor,
       );
-      this.planets.push(planet);
       this.orbits.push(orbit);
-      this.selectableMeshes.push(planet.selectableMesh);
       this.labelAnchors.push({
         id: planet.project.id,
         galaxyId: planet.project.galaxyId,
@@ -59,10 +65,10 @@ export class SolarSystem {
       this.planetByProjectId.set(planet.project.id, planet);
       this.orbitByProjectId.set(planet.project.id, orbit);
       this.scene.add(orbit.object, planet.orbitPlane);
-    });
+    }
 
     // Attach after building every project so JSON ordering does not affect parenting.
-    for (const planet of this.planets) {
+    for (const planet of planets) {
       const parentId = planet.project.parentProjectId;
       if (parentId !== undefined) {
         const parent = this.planetByProjectId.get(parentId)!;
@@ -76,20 +82,12 @@ export class SolarSystem {
     const reducedEffects =
       (navigator.hardwareConcurrency ?? 8) <= 4 ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const galaxyIds = new Set(projects.map((project) => project.galaxyId));
-
-    galaxyIds.forEach((galaxyId) => {
-      const galaxyPlanets = this.planets.filter(
-        (planet) =>
-          planet.project.galaxyId === galaxyId &&
-          planet.project.parentProjectId === undefined,
-      );
-      const cosmicGarden = new CosmicGarden(galaxyPlanets, reducedEffects);
-      this.cosmicGardenByGalaxyId.set(galaxyId, cosmicGarden);
-      this.scene.add(cosmicGarden.object);
-    });
-
-    this.setActiveGalaxy(initialGalaxy);
+    const garden = new CosmicGarden(
+      planets.filter((planet) => planet.project.parentProjectId === undefined),
+      reducedEffects,
+    );
+    this.cosmicGardenByGalaxyId.set(galaxyId, garden);
+    this.scene.add(garden.object);
   }
 
   update(deltaSeconds: number): void {
@@ -170,6 +168,7 @@ export class SolarSystem {
   }
 
   setActiveGalaxy(galaxy: Galaxy): void {
+    this.ensureGalaxy(galaxy.id);
     this.activeGalaxyId = galaxy.id;
     this.selectedProjectId = null;
     this.hoveredProjectId = null;
@@ -220,7 +219,9 @@ export class SolarSystem {
       this.scene.remove(orbit.object);
       orbit.dispose();
     });
-    this.selectableMeshes.length = 0;
+    this.projects = [];
+    this.planets.length = 0;
+    this.orbits.length = 0;
     this.activeSelectableMeshes.length = 0;
     this.labelAnchors.length = 0;
     this.activeLabelAnchors.length = 0;
