@@ -3,6 +3,7 @@ import type { PlanetSettings, ThemeId } from '../data/Project';
 
 const atmosphereColors = {
   crystal: '#ba92ff',
+  coral: '#42dccf',
   forest: '#68ffca',
   ice: '#79dcff',
   xmas: '#bdadff',

@@ -60,14 +60,15 @@ Jelly Garden의 10개 프로젝트(위성 포함)와 Pages Archive의 5개 프�
 
 | 테마 | 적용 프로젝트 | 지형 |
 | --- | --- | --- |
-| `crystal` | Veyra View, Virus Sim | 자수정 군집과 청록색 결정 |
+| `crystal` | Veyra View | 자수정 군집과 청록색 결정 |
+| `coral` | Virus Sim | 청록빛 표면과 자주색 산호 모양의 돌기 |
 | `forest` | Jelly Oasis, Storage Tracking Android | 얕은 물과 모래 해안, 설산과 침엽수 |
 | `ice` | Jelly Markdown | 바다 위에 갈라진 얼음판 |
-| `xmas` | Jelly Xmas | 눈 덮인 세 그룹의 마을, 북극 트리, 얼음 호수와 등불 |
+| `xmas` | Jelly Xmas | 세 그룹의 마을과 극지 오두막, 설산, 얼음 호수와 등불 |
 | `blossom` | Rainbow | 벚꽃나무와 흩어진 꽃잎 |
 | `lava` | Jelly Tracer | 용암 수로와 화산 분화구 |
 | `mushroom` | Jelly Sim V1 | 물방울무늬 버섯 군락 |
-| `moon` | Callisto | 운석 충돌구와 솟은 테두리 |
+| `moon` | Callisto | 넓은 충돌 분지와 작은 운석 자국, 완만한 고지대 |
 | `machine` | Jelly Keyboard | 금속 패널과 구리색 타워 |
 | `islands` | Viola, LLM Android Leak Checker | 푸른 핵 주변에 떠 있는 섬 |
 | `storage` | Storage Tracking | 층층이 쌓인 저장 장치와 민트색 회로 |

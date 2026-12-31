@@ -1,12 +1,12 @@
 import { Color, Group, MathUtils, Mesh, MeshStandardMaterial } from 'three';
 import type { PlanetSettings } from '../data/Project';
 import { Relief } from './themes/Relief';
-import { buildMoon } from './themes/moon';
+import { buildSatelliteMoon } from './themes/moon';
 
 export function createSatellite({ shape, seed, surface }: PlanetSettings) {
   const orbit = new Group();
   const relief = new Relief(seed + 361);
-  buildMoon(relief, true);
+  buildSatelliteMoon(relief);
   relief.sites(14, (p) =>
     relief.stone(p.multiplyScalar(0.976), 0.055 + 0.065 * relief.random(), '#988e95'),
   );

@@ -1,6 +1,7 @@
 import type { PlanetSettings, ThemeId } from '../../data/Project';
 import { Relief, type PlanetTheme } from './Relief';
 import { crystal } from './crystal';
+import { coral } from './coral';
 import { forest } from './forest';
 import { ice } from './ice';
 import { xmas } from './xmas';
@@ -15,6 +16,7 @@ import { desert } from './desert';
 
 const themes = {
   crystal,
+  coral,
   forest,
   ice,
   xmas,

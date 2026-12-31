@@ -1,5 +1,6 @@
 export const planetThemes = [
   'crystal',
+  'coral',
   'forest',
   'ice',
   'xmas',
