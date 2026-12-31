@@ -1,3 +1,4 @@
+import {createSpeaker} from './speech.js'
 import {planOpening} from './opening.js'
 import {directWinter} from './holidays.js'
 import {poseDue,poseRate} from './renderBudget.js'
@@ -67,36 +68,7 @@ export function placeResidents(kit,placements,interactions,registry=characters,s
       const entry=routines.get(id)
       return entry&&company.describe(entry.person)
     },
-    speaker(id){
-      const person=routines.get(id)?.person
-      const guest=person?.state?.trip?.line?person:company.people.find(p=>p.state?.at===id&&p.state.trip?.line)
-      if(guest){
-        const {view,offset}=routines.get(guest.id)
-        return {id:guest.id,name:view.name,position:guest.state.position,height:offset*2,line:guest.state.trip.line}
-      }
-      if(person?.state?.fete?.line){
-        const {view,offset}=routines.get(id)
-        return {id,name:view.name,position:person.state.position,height:offset*2,line:person.state.fete.line}
-      }
-      if(person?.state?.pet?.line){
-        const {view,offset}=routines.get(id)
-        return {id,name:view.name,position:person.position,height:offset*2,line:person.state.pet.line}
-      }
-      const e=company.event
-      if(e?.speaker&&(id==='stage'||person?.state?.ensemble)){
-        const {view,offset}=routines.get(e.speaker.id)
-        return {id:e.speaker.id,name:view.name,position:e.speaker.position,height:offset*2,line:e.line}
-      }
-      const walker=person?.walk?.pair.find(p=>p.state?.companion?.line)
-      if(walker){
-        const {view,offset}=routines.get(walker.id)
-        return {id:walker.id,name:view.name,position:walker.position,height:offset*2,line:walker.state.companion.line}
-      }
-      const speaker=(person?.meeting?.members??person?.meeting?.pair)?.find(p=>p.state?.social?.speaking)
-      if(!speaker)return
-      const {view,offset}=routines.get(speaker.id)
-      return {id:speaker.id,name:view.name,position:speaker.position,height:offset*2,line:speaker.state.social.line}
-    },
+    speaker:createSpeaker(routines,company),
     adjustDetail(camera){
       camera.updateMatrixWorld()
       frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
