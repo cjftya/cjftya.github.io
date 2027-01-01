@@ -34,10 +34,10 @@ export function softForms(mesh){
   }
   // Swept elliptical sections stay perpendicular through bends and curls.
   // Each control point gives local x,y,z, half-width and half-depth.
-  function sweep(parent,color,points,n=16){
+  function sweep(parent,color,points,n=16,subdivisions=5){
     const spine=new CatmullRomCurve3(points.map(([x,y,z])=>new Vector3(x,y,z)))
     const radii=new CatmullRomCurve3(points.map(([,,,w,d=w],i)=>new Vector3(w,d,i)))
-    const vertices=[],indices=[],steps=(points.length-1)*5
+    const vertices=[],indices=[],steps=(points.length-1)*subdivisions
     const right=new Vector3(1,0,0),up=new Vector3(),v=new Vector3()
     for(let i=0;i<=steps;i++){
       const t=i/steps,center=spine.getPoint(t),dir=spine.getTangent(t),r=radii.getPoint(t)

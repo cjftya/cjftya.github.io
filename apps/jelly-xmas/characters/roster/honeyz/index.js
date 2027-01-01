@@ -1,19 +1,18 @@
 import {defineCharacter} from '../../model.js'
 import {hair} from './hair.js'
 import {outfit,shoes,brooch} from './wardrobe.js'
-import {movement} from './motion.js'
+import {movement,ayaMovement} from './motion.js'
 
 function member(id,name,palette,face,...activity){
   return defineCharacter({
     id,name,palette:{skin:0xffdaba,...palette},face,
     parts:{hair:hair(id),outfit:outfit(id),shoes:shoes(id)},
-    textures:[brooch(id)],...movement(id,...activity)
+    textures:[brooch(id)],...(id==='aya'?ayaMovement:movement(id,...activity))
   })
 }
 export const aya=member('aya','아야',
   {hair:0xc695ee,shade:0x8d60bc,light:0xd9b6ff},
-  {jaw:.162,cheekWidth:.294,temple:.389,browWidth:.432,chinZ:.046,eyeGap:.163,eyeY:.084,fringeShade:'#ad649751',irisMid:'#853da8',ink:'#482346',iris:'#c163e9',irisLight:'#ffceef',browColor:'#955caa',eyeAngle:-.04,eyeHeight:.89,mouthWidth:.86},
-  'flowers','꽃다발 다듬기','fold',.91)
+  {jaw:.162,cheekWidth:.294,temple:.389,browWidth:.432,chinZ:.046,eyeGap:.163,eyeY:.084,fringeShade:'#ad649751',irisMid:'#853da8',ink:'#482346',iris:'#c163e9',irisLight:'#ffceef',browColor:'#955caa',eyeAngle:-.04,eyeHeight:.89,mouthWidth:.86})
 export const churros=member('churros','허니츄러스',
   {hair:0xff91b2,shade:0xe66392,light:0xffb9ce},
   {jaw:.19,cheekWidth:.328,temple:.415,browWidth:.449,depth:.458,eyeGap:.166,fringeShade:'#ea688559',irisMid:'#af2a65',ink:'#5c2435',iris:'#ef3187',irisLight:'#ffbcdb',browColor:'#d26282',eyeAngle:-.13,eyeHeight:1.14,mouthWidth:1.19},

@@ -45,8 +45,8 @@ export function detailUV(geometry,n,fabric=false){
 }
 
 export function hairTools(kit){
-  return {...kit,sweep(parent,color,points,n=16){
-    const result=kit.sweep(parent,color,points,n)
+  return {...kit,sweep(parent,color,points,n=16,subdivisions){
+    const result=kit.sweep(parent,color,points,n,subdivisions)
     if(points.some(p=>p[3]>.036))detailUV(result?.geometry,n)
     return result
   }}

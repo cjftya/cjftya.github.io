@@ -6,7 +6,7 @@ import {proportions,sdFit} from './proportions.js'
 // Builders receive actor-local pivots and can return a frame updater.
 // Only moving attachments need extra groups. Rigid pieces batch into their parent.
 const slots=['hair','outfit','shoes','headwear','ears','wings','tail','props']
-export function defineCharacter({id,name,palette,fit={},face={},parts,textures=[],motion={},routine}){
+export function defineCharacter({id,name,palette,fit={},face={},parts,shapeHand,textures=[],motion={},routine}){
   if(!id||!name||palette?.skin==null||!parts?.outfit)throw new Error('Missing character identity, skin or outfit')
   for(const [key,build] of Object.entries(parts)){
     if(!slots.includes(key)||typeof build!=='function')throw new Error('Invalid part: '+key)
@@ -16,7 +16,7 @@ export function defineCharacter({id,name,palette,fit={},face={},parts,textures=[
     throw new Error('Invalid reactions: '+id)
   const reactions=Object.freeze([...source])
   if(intro&&!reactions.includes(intro))throw new Error('Unknown intro for '+id)
-  for(const fn of [face.paint,poseArms,outingPose,movement.gesture,...textures]){
+  for(const fn of [shapeHand,face.paint,poseArms,outingPose,movement.gesture,...textures]){
     if(fn!==undefined&&typeof fn!=='function')throw new TypeError('Invalid model hook: '+id)
   }
   const builders=slots.filter(k=>parts[k])
@@ -26,7 +26,7 @@ export function defineCharacter({id,name,palette,fit={},face={},parts,textures=[
   return {
     id,name,palette:Object.freeze({...palette}),proportions:shape,
     face:Object.freeze({...face}),portrait:face.paint,
-    intro,reactions,poseArms,outingPose,routine,
+    intro,reactions,shapeHand,poseArms,outingPose,routine,
     behavior:patrol({...movement,reactions}),
     dress(kit,rig){
       const updates=[]

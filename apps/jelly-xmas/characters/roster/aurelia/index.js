@@ -1,3 +1,6 @@
+import {pattern,embroidery} from './embroidery.js'
+import {sleeve,boots,shapeHand} from './tailoring.js'
+import {motion,routine} from './motion.js'
 import {hair} from './hair.js'
 import {paintEye} from './eye.js'
 import {Color,TorusGeometry,OctahedronGeometry,BufferGeometry,Float32BufferAttribute} from 'three'
@@ -5,7 +8,26 @@ import {defineCharacter} from '../../model.js'
 
 const pearl=0xfff0e3,royal=0x503064,velvet=0x321b49,gold=0xffce81
 const jewel=new OctahedronGeometry(1)
+// Alternating facets keep the four-point stars crisp in silhouette.
+const rays=new BufferGeometry()
+const vertices=[],tones=[]
+for(let i=0;i<8;i++){
+  const point=k=>{
+    const a=k*Math.PI/4,r=k%2 ? .226 : k%4 ? .78 : 1
+    return [r*Math.sin(a),r*Math.cos(a),0]
+  }
+  vertices.push(0,0,.25,...point(i+1),...point(i))
+  for(const color of [0xfff9db,i%2?0xb77238:0xffdf99,i%2?0xf4ac57:0xffefce])
+    new Color(color).toArray(tones,tones.length)
+}
+rays.setAttribute('position',new Float32BufferAttribute(vertices,3))
+rays.setAttribute('color',new Float32BufferAttribute(tones,3))
+rays.computeVertexNormals()
 function star({mesh},parent,x,y,z,size,color=gold){
+  if(color===gold){
+    mesh(parent,rays,gold,x,y,z).scale.setScalar(size)
+    return
+  }
   for(const angle of [0,Math.PI/2]){
     const point=mesh(parent,jewel,color,x,y,z)
     point.scale.set(size*.26,size*(angle ? .79 : 1),size*.24)
@@ -22,10 +44,11 @@ function halo(kit,{head}){
   for(let i=0;i<8;i++){
     const a=i*Math.PI/4,x=Math.sin(a),y=Math.cos(a)
     if(i%2===0){
-      star(kit,ring,.795*x,.795*y,0,.119,'#ffcb75')
+      star(kit,ring,.795*x,.795*y,0,.134,'#ffbe6e')
       star(kit,ring,.795*x,.795*y,.018,.077,'#fffdec')
     }
-    kit.mesh(ring,jewel,'#ffe3ff',.683*x,.683*y,0).scale.set(.027,.042,.022)
+    kit.mesh(ring,jewel,'#f7bb72',.683*x,.683*y,0).scale.set(.034,.047,.025)
+    kit.mesh(ring,jewel,'#ffe3ff',.683*x,.683*y,.015).scale.set(.027,.041,.022)
   }
   return t=>{
     ring.rotation.z=-head.parent.rotation.z
@@ -36,16 +59,16 @@ function halo(kit,{head}){
 
 // Sample a continuous fluted panel. The double winding keeps the train lined
 // when seen from below or through the opening in front.
-function panel(kit,parent,tint,point){
+function panel(kit,parent,tint,point,mirror){
   const colors=[],base=new Color(tint),c=new Color()
   const positions=[],indices=[],rim=[],cols=80
   for(let j=0;j<=10;j++)for(let i=0;i<=cols;i++){
     const v=point((i/cols-.5)*2*Math.PI,j/10)
     positions.push(...v)
     const angle=Math.atan2(v[0],v[2]/.82)
-    const fold=Math.cos(angle*9-v[1]*.003-.56)
+    const fold=Math.cos(angle*11-v[1]*.004-.62)
     const sheen=Math.pow((1+fold)*.5,3)
-    const gain=(.88+.15*fold+.17*sheen)*(.66+.34*Math.min(1,j*.36))
+    const gain=(.82+.18*fold+.27*sheen)*(.55+.45*Math.min(1,j*.3))
     c.copy(base).multiplyScalar(gain).toArray(colors,colors.length)
     if(j===10)rim.push([...v,3.2])
     if(!j||!i)continue
@@ -59,69 +82,82 @@ function panel(kit,parent,tint,point){
   g.computeVertexNormals()
   kit.mesh(parent,g,tint,0,0,0)
   const lining=g.clone()
+  if(mirror!==undefined)pattern(g,cols,10,mirror)
   const inner=lining.attributes.color
   for(let i=0;i<inner.count;i++)inner.setXYZ(i,inner.getX(i)*.69,inner.getY(i)*.51,inner.getZ(i)*.8)
   lining.setIndex(indices.slice().reverse())
   lining.computeVertexNormals()
   kit.mesh(parent,lining,tint,0,0,0)
-  kit.sweep(parent,gold,rim.filter((_,i)=>i%2===0),6)
+  kit.sweep(parent,gold,rim,6,1)
 }
 // Garment dimensions follow the concept sheet. Use a common neck anchor so
 // shoulder pieces stay attached as the torso twists and the skirt swings.
 function outfit(kit,{body,sides,fit}){
-  const {group,lock,oval,sweep}=kit
+  const {group,lock,sweep}=kit
+  // The dress uses sheet units. Pick tessellation in scene units.
+  function oval(parent,color,x,y,z,w,h=w,d=w){
+    const node=kit.oval(parent,color,x,y,z,w/units,h/units,d/units)
+    node.scale.multiplyScalar(units)
+    return node
+  }
   const units=510
   const dress=group(body,0,.855,0)
   dress.scale.set(1/(units*.77),1/(units*fit.torsoScale),1/(units*.79))
   const skirt=group(dress,0,-200,0)
   const cloth=group(skirt,0,200,0)
+  cloth.name='aureliaTrain'
   const trim=(parent,fn,width=3,color=gold,count=24)=>{
     const samples=Array.from({length:count+1},(_,i)=>[...fn(i/count),width])
-    sweep(parent,color,samples,6)
+    sweep(parent,color,samples,6,1)
   }
   const tau=2*Math.PI
   // Inner train, angled lapels and separate falling flounces. The open
   // front leaves clearance for both knees during a stride.
   function layer(color,start,end,top,edge,radius,pleats,phase,decorate){
     const at=(u,v)=>{
-      const a=start+(end-start)*u
+      const flare=(color===0x50236a||color===0x6d3972) ? .39*v*v : 0
+      const raw=start+(end-start)*u+flare*Math.cos(u*Math.PI)
+      const a=raw+.10*(1-v)*Math.cos(raw*.5)+.057*Math.sin(v*Math.PI)*Math.cos(2*raw)
       const fold=Math.cos(pleats*a+phase+v*.68)
 
-      const y=top+(edge(a,u)-top)*v+fold*10*v*v
+      const y=top+(edge(a,u)-top)*v+fold*7*v*v
       const drop=Math.max(0,y-688)
       const spread=1-Math.exp(-drop/88)
-      const r=84+Math.min(191,drop*.375)+
-        spread*(radius-231+fold*5)+5*Math.cos(9*a+drop*.003)*spread
+      const r=84+Math.min(196,drop*.391)+
+        spread*(radius-231+fold*6)+9*Math.cos(11*a+drop*.004)*spread
       return [Math.sin(a)*r,500-y,Math.cos(a)*r*.82]
     }
-    panel(kit,cloth,color,(a,v)=>at(.5+a/tau,v))
+    panel(kit,cloth,color,(a,v)=>at(.5+a/tau,v),color===pearl?start<0:undefined)
     if(end-start<tau-.01){
       for(const u of [0,1])trim(cloth,t=>at(u,t),2.3)
     }
     decorate?.(at)
   }
-  layer(0x583268,.64,tau-.64,699,a=>1168-128*Math.cos(a),222,13,1)
-  layer(0x50236a,.24,tau-.24,706,a=>1112-95*Math.cos(a)-49*Math.sin(a),240,10,0,at=>{
-    for(const u of [.04,.906]){
-      star(kit,cloth,...at(u,.83),30)
+  layer(0x6d3972,.64,tau-.64,699,a=>1165-141*Math.cos(a)+18*Math.sin(7*a),222,13,1)
+  layer(0x50236a,.32,tau-.32,706,a=>1156-104*Math.cos(a)-44*Math.sin(a)+16*Math.sin(5*a),240,10,0,at=>{
+    for(const u of [.055,.917]){
+      const [x,y,z]=at(u,.88)
+      star(kit,cloth,x,y,z+6,28)
       trim(cloth,t=>at(u+.052*t,.93-.12*Math.sin(Math.PI*t)),2)
     }
   })
-  layer(0xffebdf,-Math.PI,Math.PI,691,a=>988-55*Math.cos(a+.7)+22*Math.sin(3*a),258,11,1)
-  layer(royal,-.14,1.44,701,(a,u)=>914+157*u,274,5,2,at=>{
-    star(kit,cloth,...at(.32,.74),27)
+  layer(0xffebdf,-Math.PI,Math.PI,691,a=>989-48*Math.cos(a+.7)+21*Math.sin(6*a),258,11,1)
+  layer(royal,-.11,1.61,701,(a,u)=>879+205*u,274,5,2,at=>{
+    const [x,y,z]=at(.32,.74)
+    star(kit,cloth,x,y,z+6,27)
     trim(cloth,t=>at(.15+.48*t,.74+.16*Math.sin(t*2.4)),1.9,0xf3c4e5)
   })
   for(const s of [-1,1]){
     const left=s<0
-    const start=left?-Math.PI:.374,end=left ? .124 : Math.PI
+    const start=left?-Math.PI:.29,end=left ? .211 : Math.PI
     layer(pearl,start,end,696,(a,u)=>{
       const side=left?1-u:u
-      return 807+302*Math.sin(Math.min(1,side*1.64)*Math.PI/2)+22*Math.sin(a*5)
+      return 800+295*Math.sin(Math.min(1,side*1.56)*Math.PI/2)+22*Math.sin(a*5)+30*Math.sin(8*a+.7)
     },291,8,left?0:2,at=>{
       const side=t=>left?1-t:t
       trim(cloth,t=>at(side(.04+.25*t),t),3.1)
-      star(kit,cloth,...at(side(.235),.82),33)
+      const [x,y,z]=at(side(.235),.82)
+      star(kit,cloth,x,y,z+7,31)
       trim(cloth,t=>at(side(.02+.105*t),.27+.48*t),2.5)
       trim(cloth,t=>at(side(.32+.08*Math.sin(t*5)),.845-.085*Math.cos(t*5)),2.1,0xac7595)
       trim(cloth,t=>at(side(.172+.04*Math.cos(5*t)*(1-.7*t)),.755-.127*Math.sin(5*t)*(1-.7*t)),2.5,0xb17597)
@@ -135,43 +171,37 @@ function outfit(kit,{body,sides,fit}){
     trim(dress,t=>[r*Math.sin(tau*t),y-(y< -100?24:0)*Math.exp(-Math.pow((t-.5)*25,2)),-r*.88*Math.cos(tau*t)],3)
   }
   const cape=(a,t)=>{
-    const r=61+145*t
-    return [r*Math.sin(a),-26-t*(110-77*Math.exp(-a*a*3.1))+28*Math.sin(Math.PI*t),(.72*r+15)*Math.cos(a)]
+    const r=60+143*t
+    return [r*Math.sin(a),-26-t*(110-77*Math.exp(-a*a*3.1))+28*Math.sin(Math.PI*t),(.72*r+15)*Math.cos(a)+Math.sin(a)**2*14]
   }
   panel(kit,dress,royal,cape)
   trim(dress,t=>cape(tau*t-Math.PI,.23),4,pearl,50)
   for(const s of [-1,1]){
+    sweep(dress,gold,[[0,-71,93,3],[s*23,-78,98,3],[s*47,-92,96,3],[s*63,-113,85,2]])
     sweep(dress,gold,[[0,-174,86,3],[s*9,-137,96,3],[s*28,-106,99,3],[s*63,-74,82,3]])
     sweep(dress,gold,[[s*42,-175,75,3],[s*49,-135,86,3],[s*72,-93,80,3]])
-    star(kit,dress,...cape(s*.91,.81),19)
+    const [x,y,z]=cape(s*.88,.82)
+    star(kit,dress,x,y,z+5,23)
+    trim(dress,t=>cape(s*(.29+1.25*t),.93-.03*Math.sin(t*11)),1.6,0xffdfaf)
+    for(let j=0;j<3;j++){
+      const [dx,dy,dz]=cape(s*(1.05+j*.086),.78-.025*j)
+      oval(dress,gold,dx,dy,dz+2,2.7-j*.45)
+    }
     trim(dress,t=>cape(s*(.56+.18*Math.sin(t*5.4)),.72+.19*Math.cos(t*5.4)*(1-t*.65)),2.5,0xefccdd)
   }
   for(const [y,z] of [[-189,102],[-60,162]]){
     oval(dress,gold,0,y,z,23,23,11)
     oval(dress,velvet,0,y,z+6,18,18,9)
-    star(kit,dress,0,y,z+15,17,'#ffdf9b')
+    kit.mesh(dress,new TorusGeometry(20,1.65,6,32),0xffedb0,0,y,z+6)
+    star(kit,dress,0,y,z+16,18)
+    for(const s of [-1,1])oval(dress,gold,s*32,y,z-8,5,5,4)
   }
-  for(const {sign:s,arm,elbow,foot,leg,knee} of sides){
-    lock(arm,pearl,[[-.27,.082,.081],[-.19,.09,.091],[-.05,.127,.124],[.046,.075,.08]])
-    lock(elbow,pearl,[[-.165,.216,.178],[-.118,.145,.131],[0,.094,.092],[.05,.066,.066]])
-    lock(elbow,gold,[[-.175,.22,.18],[-.163,.215,.177]])
-    oval(elbow,royal,0,-.169,0,.209,.014,.17)
-    star(kit,elbow,0,-.114,.151,.058)
-    trim(elbow,t=>[s*(.084+.038*Math.sin(6*t)),-.105-.075*t,.087+.029*t],.006,0xc38fa1,10)
-    const tights=0x65385e
-    lock(leg,tights,[[-fit.knee-.025,.075,.079],[-.12,.087,.089],[.021,.09,.09]])
-    lock(knee,tights,[[fit.knee-fit.hip+.115,.064,.071],[-.16,.076,.085],[0,.077,.08],[.026,.067,.072]])
-    lock(foot,pearl,[[-.335,.129,.145,.101],[-.28,.133,.152,.091],
-      [-.239,.123,.143,.082],[-.194,.10,.113,.019]])
-    lock(foot,gold,[[-.361,.122,.14,.104],[-.33,.133,.148,.102]])
-    lock(foot,0xbb865e,[[-.36,.065,.053,-.081],[-.269,.076,.075,-.074]])
-    lock(foot,pearl,[[-.276,.117,.14],[-.16,.103,.112],[.012,.132,.135]])
-    for(const d of [-1,1]){
-      sweep(foot,pearl,[[0,-.099,.069,.065],[d*.065,-.01,.048,.067],[d*.115,.064,.013,.002]])
-      sweep(foot,gold,[[0,-.136,.134,.01],[d*.06,-.028,.13,.01],[d*.12,.072,.012,.008]])
-      sweep(foot,gold,[[0,-.214,.157,.008],[d*.065,-.157,.114,.008],[d*.105,-.139,.014,.006]])
-    }
-    star(kit,foot,0,-.126,.145,.064)
+  for(const {sign:s,arm,elbow,foot} of sides){
+    lock(arm,pearl,[[-.247,.072,.073],[-.214,.086,.083],[-.188,.086,.084],
+      [-.148,.095,.092],[-.131,.091,.088],[-.052,.114,.108],[.044,.069,.07]])
+    kit.oval(elbow,pearl,0,0,0,.086,.078,.085)
+    sleeve(kit,{elbow,sign:s},star)
+    boots(kit,foot,star)
   }
   return (t,p)=>{
     skirt.rotation.set(-.022*p.walk+.08*p.step,-.32*p.trail+.026*p.swing,-.2*p.roll-.018*p.swing)
@@ -179,33 +209,13 @@ function outfit(kit,{body,sides,fit}){
 }
 export const aurelia={
   ...defineCharacter({
-    id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be},
+    id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x65305a},
     fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true},
-    face:{contour:'oval',headWidth:.92,paintEye,eyeWidth:1.05,eyeHeight:.98,eyeAngle:-.14,eyeGap:.166,eyeY:.079,blushOpacity:.6,mouthY:.215,
+    face:{contour:'oval',jaw:.164,cheekWidth:.299,temple:.395,headWidth:.93,paintEye,eyeWidth:1.085,eyeHeight:.98,eyeAngle:-.115,eyeGap:.166,eyeY:.074,blushOpacity:.6,mouthY:.215,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
-      browColor:'#845779',cheek:'#ff8f9555',mouthWidth:.82},
-    parts:{hair,outfit,headwear:halo},
-    motion:{intro:'blessing',reactions:['blessing','laugh','surprise'],gesture(p,strength){
-      p.soft=1-Math.max(p.laugh,p.surprise)
-      p.tilt=.232+.027*Math.sin(p.tilt*14)
-      p.spread=.009
-      p.legYaw=.085
-      p.brow=.02
-      p.blessing=strength('blessing')
-    },poseArms({arm,elbow,wrist,sign:s},p,t){
-      const w=(1-p.walk)*(1-Math.max(p.laugh,p.surprise))
-      const bend=s<0
-      const mix=(x,y)=>x+(y-x)*w
-      arm.scale.y=mix(arm.scale.y,1.19)
-      arm.rotation.x=mix(arm.rotation.x,bend ? -.69 : -.18)
-      arm.rotation.z=mix(arm.rotation.z,s*(bend ? .59 : .49))
-      elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .89+.19*p.blessing : .24))
-      elbow.rotation.x=mix(elbow.rotation.x,-.18)
-      wrist.rotation.y=mix(wrist.rotation.y,bend ? -.91 : 0)
-      wrist.rotation.z=mix(wrist.rotation.z,bend ? -.04+.05*Math.sin(2*t) : .06)
-      wrist.scale.set(.86,1.37,.73)
-    }},
-    routine:{home:'stage',yaw:0,activities:{stage:{label:'별빛 인사',angle:0}}}
+      browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.82},
+    shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery],
+    motion,routine
   }),
   profile:{group:'original',order:0,color:'#e9c6ff',hello:'blessing',reply:'blessing',verb:'별빛 인사',favorites:['stage','scope','snowGarden','library']}
 }

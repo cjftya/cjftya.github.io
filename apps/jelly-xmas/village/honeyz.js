@@ -41,7 +41,7 @@ export function withVillageLife(design){
       p.rehearsing=!!state.pause&&state.at==='stage'
       p.held=handling(design,state)
       const native=state.at==='stage'||(state.at===original.home&&!original.activities[state.at]?.motion)||
-        (design.id==='ddddragon'&&original.activities[state.at])
+        original.outingStops?.includes(state.at)
       if(state.ensemble){
         ensemblePose(p,state,design,visitPose)
         return

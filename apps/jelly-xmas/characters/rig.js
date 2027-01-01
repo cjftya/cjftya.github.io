@@ -41,13 +41,13 @@ export function createActor(kit,design,spawn) {
     foot.scale.set(.75,.91,.79)
     return {sign,arm,elbow,wrist,leg,knee,ankle,foot}
   })
-  const {skin,glove=skin}=design.palette
+  const {skin,glove=skin,stockings=skin}=design.palette
   neckline(kit,torso,skin,extension)
   for(const part of sides){
     const {sign:s,wrist,leg,knee}=part
-    kit.lock(leg,skin,[[-fit.knee,.073,.073],[-.12,.085,.086],[.033,.085,.085]],16)
-    ball(knee,skin,0,0,0,.074)
-    kit.lock(knee,skin,[[fit.knee-fit.hip+.12,.062,.062],[-.08,.07,.072],[0,.073,.073]],16)
+    kit.lock(leg,stockings,[[-fit.knee,.073,.073],[-.12,.085,.086],[.033,.085,.085]],16)
+    ball(knee,stockings,0,0,0,.074)
+    kit.lock(knee,stockings,[[fit.knee-fit.hip+.12,.062,.062],[-.08,.07,.072],[0,.073,.073]],16)
     const fingers=group(wrist,0,-.076,0)
     part.fingers=fingers
     // A closed grip builds its knuckles in the tool frame.
@@ -56,6 +56,10 @@ export function createActor(kit,design,spawn) {
     if(part.gripping){
       part.openPalm=palm
       ball(wrist,glove,0,-.022,.008,.054,.06,.052)
+    }
+    if(design.shapeHand){
+      design.shapeHand(kit,part,palm,glove)
+      continue
     }
     ball(palm,glove,0,-.045,.016,.085,.066,.056)
     for(let i=0;i<4;i++){

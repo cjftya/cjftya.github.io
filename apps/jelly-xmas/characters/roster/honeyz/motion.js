@@ -132,3 +132,5 @@ export function movement(kind,home,label,action,pace){
       }}
   }
 }
+
+export const ayaMovement=movement('aya','flowers','꽃다발 다듬기','fold',.91)
