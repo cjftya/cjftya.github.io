@@ -1,3 +1,4 @@
+import {originalCharacters} from './characters/registry.js'
 import {createCanvasRenderer} from './village/canvasRenderer.js'
 import {createSpeechBubble} from './village/speech.js'
 import {sightlines} from './village/sightlines.js'
@@ -21,7 +22,7 @@ import {rehearsal} from './village/duo.js'
 import {createActivityEffects} from './village/activityEffects.js'
 import {createWalkMap} from './village/walk.js'
 import {placeResidents} from './village/residents.js'
-import {placements,landmarks,bounds} from './village/layout.js'
+import {placements,landmarks as villageViews,bounds} from './village/layout.js'
 import {createInteractions} from './village/interactions.js'
 import {railSection,railFinish} from './village/fineRails.js'
 import {createCamera} from './village/camera.js'
@@ -1890,7 +1891,8 @@ function sleighPass(t,a,b,fov){
 }
 
 const sky=makeSky(),lighting=winterLighting(world)
-let winterTime=location.hash==="#duo"?0:Math.random()*240,season=weather(winterTime),fallTime=0
+const legacyCast=false
+let winterTime=legacyCast&&location.hash==="#duo"?0:Math.random()*240,season=weather(winterTime),fallTime=0
 // Gentle fill light for the small face in the blue night palette.
 const actorMat=coatMat.clone()
 actorMat.userData.actor=true
@@ -1904,12 +1906,22 @@ const texturedActorMat=actorMat.clone()
 texturedActorMat.map=detailAtlas
 texturedActorMat.onBeforeCompile=actorMat.onBeforeCompile
 texturedActorMat.customProgramCacheKey=()=> 'actor-thread'
-const duo=location.hash==='#duo'?rehearsal():null
+const landmarks=legacyCast?villageViews:villageViews.filter(v=>!v.lineup)
+const duo=legacyCast&&location.hash==='#duo'?rehearsal():null
+if(legacyCast&&!duo){
+  $('pairLink').href='?test=duo#duo'
+  $('pairLink').textContent='둘이서 산책 ↗'
+}
 if(duo){
   $('pairLink').href='./'
   $('pairLink').textContent='기본 마을로 돌아가기 ↗'
 }
-const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},duo?.actors??placements,interactions,duo?.registry,
+const cast=legacyCast?(duo?.actors??placements):[
+  {id:'aurelia',x:-.29,y:.844,z:13.88,scale:.87,zoom:4.55}
+]
+const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},
+  cast,interactions,
+  legacyCast?duo?.registry:originalCharacters,
   duo?undefined:{random:Math.random,climate:villageWeather(season)})
 // Resolve deep links against the live position before the camera takes a snapshot.
 if(!duo)residents.update(0,false,true,null,villageWeather(season))

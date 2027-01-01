@@ -1,18 +1,18 @@
 import {preparePairs,winterInterest} from './winterPairs.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {characters} from '../characters/registry.js'
+import {characters,originalCharacters} from '../characters/registry.js'
 import {stops} from './routes.js'
 import {directWinter,holidayAt,visits,reactions,excursion} from './holidays.js'
 
 test('winter calendar wraps and respects interactions and leader timing',()=>{
-  assert.deepEqual(Object.keys(reactions).sort(),[...characters.keys()].sort())
+  assert.deepEqual(Object.keys(reactions).sort(),[...characters.keys(),...originalCharacters.keys()].sort())
   for(const [at,name] of [[3,'flurry'],[13,'santa'],[56,'lights'],[86,'aurora'],[115,'fireworks']]){
     assert.equal(holidayAt(at).kind,name)
     assert.deepEqual(holidayAt(at+242),holidayAt(at+2))
     assert.equal(holidayAt(at-.01),undefined)
   }
-  const team=[...characters].map(([id,design])=>({id,design,state:{}}))
+  const team=[...characters,...originalCharacters].map(([id,design])=>({id,design,state:{}}))
   directWinter(team,holidayAt(3.1))
   for(const p of team)assert.equal(!!p.state.fete,!!p.design.profile?.lead)
   for(const p of team)p.state={social:{}}

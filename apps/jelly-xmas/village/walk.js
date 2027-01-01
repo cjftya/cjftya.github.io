@@ -48,6 +48,11 @@ export function createWalkMap($,cam,navigation,residents){
     trace.toggleAttribute('hidden',!open)
     toggle.setAttribute('aria-expanded',String(open))
   }
+  if(residents.views.length===1)$('pairLink').onclick=event=>{
+    event.preventDefault()
+    show(false)
+    navigation.focus(residents.views[0].id)
+  }
   toggle.onclick=()=>{
     if(!panel.hidden){show(false);navigation.focus(previous);return}
     previous=navigation.current

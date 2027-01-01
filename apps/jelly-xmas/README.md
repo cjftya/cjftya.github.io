@@ -2,7 +2,9 @@
 
 [마을 열기](https://cjftya.github.io/projects/jelly-xmas/) · [전체 지도 시점](https://cjftya.github.io/projects/jelly-xmas/#island) · [공연 광장](https://cjftya.github.io/projects/jelly-xmas/#stage)
 
-프로젝트 아이 세 그룹 14명이 겨울 마을을 돌아다니며 친구를 만나고 공연하는 비공식 비상업적 팬 프로젝트예요. 장소 목록에서 개인 시점을 선택하면 한 명을 따라갈 수 있어요. 캐릭터를 누르면 표정과 몸짓으로 반응해요.
+현재 마을에는 아우럴리아 한 명만 등장해요. `#aurelia`로 열면 별빛 공연 광장에서 시작해 마을을 산책하는 모습을 따라가요. 캐릭터를 누르면 표정과 몸짓으로 반응해요.
+
+기존 14명의 모델과 행동 데이터는 보존했어요. 아래 시점과 둘이서 산책 모드는 `world.js`의 `legacyCast`를 `true`로 바꾸고 다시 빌드할 때만 활성화돼요.
 
 | 그룹 | 단체 시점 | 개인 시점 |
 | --- | --- | --- |
@@ -47,7 +49,7 @@ npm run build
 ## 캐릭터 추가
 
 1. `characters/roster/<id>/index.js`에 캐릭터를 정의해요. 디디디용의 `details.js`, `texture.js`, `gestures.js`는 그 캐릭터만 사용해요.
-2. `characters/registry.js`에 정의를 등록하고 `village/layout.js`의 `placements`에 같은 ID로 좌표와 방향, 크기를 지정해요. 등록만 한 캐릭터는 생성되지 않아요.
+2. `characters/registry.js`의 `originalCharacters`에 정의를 등록하고 `world.js`의 `cast`에 배치해요. `village/holidays.js`의 `reactions`에 겨울 동작과 대사도 등록해요. 기존 모델은 `village/layout.js`의 `placements`에 같은 ID로 좌표와 방향, 크기를 지정해요. 등록만 한 캐릭터는 생성되지 않아요.
 3. `village/residents.js`가 배치된 캐릭터의 카메라와 터치 대상을 만들어요. 전용 링크는 `#<id>`예요. 장소와 캐릭터 ID는 서로 겹치지 않게 정해요.
 4. 그룹에 맞게 `village/address.js`의 이름과 호칭 순서를 등록하고, `village/address.test.js`의 전체 조합과 선후배 조합 수를 확인해요.
 

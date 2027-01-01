@@ -1,3 +1,4 @@
+import {aurelia} from './roster/aurelia/index.js'
 import {lymslt} from './roster/lymslt/index.js'
 import {acaxia} from './roster/acaxia/index.js'
 import {withVillageLife} from '../village/honeyz.js'
@@ -18,3 +19,4 @@ export function registerCharacters(definitions){
 }
 
 export const characters=registerCharacters([dragon,aya,churros,ohwayo,yui,...acaxia,...lymslt].map(withVillageLife))
+export const originalCharacters=registerCharacters([withVillageLife(aurelia)])
