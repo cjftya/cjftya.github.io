@@ -1,10 +1,14 @@
-// Dialogue policy, not a biography. Rows point from the speaker to the listener.
-// Tiers follow the supplied LYMSLT order and the groups' reported sibling roles.
-// A missing cross-group edge deliberately has no vocative.
-const teams={
-  honeyz:[['ohwayo'],['churros'],['yui'],['ddddragon'],['aya']],
-  acaxia:[['hasiyo'],['siho'],['mone','popo'],['rose']],
-  lymslt:[['youngyoung'],['chaerin'],['ziyu'],['kaya']]
+// Dialogue tiers follow the village address table, not real ages.
+const tiers=[
+  ['ohwayo'],['churros','hasiyo'],['yui','youngyoung'],['ddddragon','siho'],
+  ['aya','chaerin'],['mone','popo'],['rose'],['ziyu'],['kaya']
+]
+const juniors=new Set(['youngyoung','chaerin','ziyu','kaya'])
+const alternatives={
+  hasiyo:{popo:['포포포포야']},
+  youngyoung:{kaya:['아가','카아가']},
+  chaerin:{kaya:['카아가']},
+  ziyu:{kaya:['야']}
 }
 const names={
   ohwayo:'화요',churros:'허츄',yui:'유이',ddddragon:'디용',aya:'아야',
@@ -12,53 +16,38 @@ const names={
   youngyoung:'영영',chaerin:'채린',ziyu:'지유',kaya:'카야'
 }
 const roster=new Map()
-for(const [team,tiers] of Object.entries(teams))
-  tiers.forEach((members,tier)=>members.forEach(id=>roster.set(id,{team,tier,name:names[id]})))
-
-// Broadcast titles and interview examples. Do not infer the reverse direction.
-const sisters={
-  aya:{ddddragon:'띠용',hasiyo:'하시요',siho:'시호'},
-  popo:{ohwayo:'화요',churros:'허츄',ddddragon:'띠용',aya:'아야'},
-  mone:{aya:'아야',hasiyo:'시요'},
-  kaya:{youngyoung:'영'}
-}
+tiers.forEach((members,tier)=>members.forEach(id=>roster.set(id,tier)))
 const neutral=Object.freeze({address:'',polite:true})
 export function vocative(name){
   const offset=name.charCodeAt(name.length-1)-0xac00
   return name+(offset>=0&&offset<11172&&offset%28?'아':'야')
 }
-function relation(from,to){
-  const a=roster.get(from),b=roster.get(to)
-  if(!a||!b||from===to)return neutral
-  const sister=sisters[from]?.[to]
-  if(sister)return {address:sister+' 언니',polite:true}
-  if(a.team!==b.team){
-    if(a.team==='lymslt'){
-      const named=(to==='churros'&&(from==='youngyoung'||from==='kaya'))||
-        (from==='kaya'&&to==='popo')||(from==='ziyu'&&to==='mone')
-      return {address:named?b.name+' 선배님':'선배님',polite:true}
-    }
-    if(from==='popo'&&to==='ziyu')return {address:'지유 양',polite:true}
-    if(from==='churros'&&to==='kaya')return {address:'카야야',polite:false}
-    return neutral
-  }
-  // Yui and DDDDragon agreed to speak as friends.
-  if(a.tier>b.tier&&!(from==='ddddragon'&&to==='yui'))
-    return {address:b.name+' 언니',polite:true}
-  return {address:vocative(b.name),polite:false}
+function choices(from,to){
+  const name=names[to]
+  if(juniors.has(from)&&!juniors.has(to))return {polite:true,titles:[name+'선배','선배님','선배']}
+  if(roster.get(from)>roster.get(to)&&!(from==='ddddragon'&&to==='yui'))
+    return {polite:true,titles:[name+'언니','언니']}
+  return {polite:false,titles:[vocative(name),...(alternatives[from]?.[to]??[])]}
 }
 const pairs=new Map()
 for(const from of roster.keys()){
   const row=new Map()
-  for(const to of roster.keys())if(to!==from)row.set(to,Object.freeze(relation(from,to)))
+  for(const to of roster.keys()){
+    if(to===from)continue
+    const {titles,polite}=choices(from,to)
+    row.set(to,titles.map(address=>Object.freeze({address,polite})))
+  }
   pairs.set(from,row)
 }
-export const addressFor=(from,to)=>pairs.get(from)?.get(to)??neutral
+export function addressFor(from,to,variant=0){
+  const forms=pairs.get(from)?.get(to)
+  return forms?.[variant%forms.length]??neutral
+}
 
 // Each authored line can have casual and polite versions. A single string
 // is a shared interjection. Never conjugate by replacing Korean suffixes.
-export function say(from,to,line,call=false){
-  const {address,polite}=addressFor(from,to)
+export function say(from,to,line,call=false,variant=0){
+  const {address,polite}=addressFor(from,to,variant)
   const text=Array.isArray(line)?line[Number(polite)]:line
   if(!call||!address)return text
   const answer=/^(네|응|좋아|좋아요)[!,] (.+)$/.exec(text)
@@ -70,10 +59,9 @@ export function say(from,to,line,call=false){
 }
 export function dialogue(a,b,lines,count=0){
   // One call at most per exchange. Alternate the caller and leave pauses.
-  const turn=count%3
-  let call=turn===2?-1:turn
-  if(call===0&&!addressFor(a,b).address)call=1
-  // Let the conversation carry familiar encounters without repeating a title.
-  if(call>=0&&count>=3&&count%6!==0&&addressFor(call?b:a,call?a:b).address==='선배님')call=-1
-  return lines.map((line,i)=>i%2?say(b,a,line,i===call):say(a,b,line,i===call))
+  const call=count%3
+  const variant=Math.floor(count/3)
+  return lines.map((line,i)=>i%2
+    ?say(b,a,line,call===1&&i===1,variant)
+    :say(a,b,line,call===0&&i===0,variant))
 }

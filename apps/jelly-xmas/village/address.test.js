@@ -11,13 +11,13 @@ import {stops} from './routes.js'
 const member=(id,at='pond',lane=0)=>({id,design:characters.get(id),base:{at,activity:{lane}},plan:{fatigue:0}})
 test('direct calls use the speaker’s relationship, never the reverse by default',()=>{
   for(const [a,b,expected] of [
-    ['ddddragon','yui','유이야'],['yui','ddddragon','디용아'],['aya','ddddragon','띠용 언니'],
-    ['aya','hasiyo','하시요 언니'],['aya','siho','시호 언니'],['siho','aya',''],
-    ['popo','aya','아야 언니'],['popo','mone','모네야'],['mone','popo','포포야'],
-    ['rose','mone','모네 언니'],['mone','aya','아야 언니'],['popo','ziyu','지유 양'],
-    ['kaya','churros','허츄 선배님'],['kaya','popo','포포 선배님'],
-    ['youngyoung','chaerin','채린아'],['chaerin','youngyoung','영영 언니'],
-    ['kaya','ziyu','지유 언니'],['ziyu','chaerin','채린 언니']
+    ['ddddragon','yui','유이야'],['yui','ddddragon','디용아'],['aya','ddddragon','디용언니'],
+    ['aya','hasiyo','시요언니'],['aya','siho','시호언니'],['siho','aya','아야야'],
+    ['popo','aya','아야언니'],['popo','mone','모네야'],['mone','popo','포포야'],
+    ['rose','mone','모네언니'],['mone','aya','아야언니'],['popo','ziyu','지유야'],
+    ['kaya','churros','허츄선배'],['kaya','popo','포포선배'],
+    ['youngyoung','chaerin','채린아'],['chaerin','youngyoung','영영언니'],
+    ['kaya','ziyu','지유언니'],['ziyu','chaerin','채린언니']
   ])assert.equal(addressFor(a,b).address,expected)
   assert.equal(vocative('지유'),'지유야')
   assert.equal(say('youngyoung','ziyu',['가자!','가요!'],true),'지유야!! 가자!')
@@ -31,9 +31,9 @@ test('all directed pairs use valid single lines in greetings, games, venue chats
     if(from===to)continue
     pairs++
     const r=addressFor(from,to)
-    if(a.profile.group===b.profile.group)assert.ok(r.address)
+    assert.ok(r.address)
     if(a.profile.group==='lymslt'&&b.profile.group!=='lymslt'){
-      assert.ok(r.polite&&r.address.endsWith('선배님'))
+      assert.ok(r.polite&&r.address.endsWith('선배'))
       seniors++
     }
     const other=addressFor(to,from)
@@ -60,20 +60,33 @@ test('gift exchange follows lane order even when the initiator switches',()=>{
     const a=member('kaya','workshop',0),b=member('popo','workshop',1)
     startDuo(b,a,{get:()=>({count}),release(){}})
     const line=excursion({...a.base,position:[0,0,0],yaw:0,age:count?6.7:5.5}).line
-    assert.equal(line,count?'포포 선배님, 저도 준비했어요!':'포포 선배님, 이거 선물이에요.')
+    assert.equal(line,count?'포포선배, 저도 준비했어요!':'포포선배, 이거 선물이에요.')
   }
 })
 
 test('familiar calls are directional in greetings and games',()=>{
   const p=member('popo'),h=member('churros'),d=member('ddddragon')
-  assert.match(exchange(p,h).lines[0],/^허츄 언니, /)
-  assert.match(pairPlay(p,d,exchange(p,d),null).lines[0],/^띠용 언니, /)
-  assert.equal(addressFor(d.id,p.id).address,'')
+  assert.match(exchange(p,h).lines[0],/^허츄언니, /)
+  assert.match(pairPlay(p,d,exchange(p,d),null).lines[0],/^디용언니, /)
+  assert.equal(addressFor(d.id,p.id).address,'포포야')
 })
 
-test('repeat conversations can drop the generic title while keeping polite speech',()=>{
-  const lines=[['같이 가자!','같이 가요!'],'출발!']
-  assert.equal(dialogue('chaerin','aya',lines,0)[0],'선배님, 같이 가요!')
-  assert.equal(dialogue('chaerin','aya',lines,3)[0],'같이 가요!')
-  assert.equal(dialogue('popo','aya',lines,3)[0],'아야 언니, 같이 가요!')
+test('calls rotate for either speaker with a pause after each exchange pair',()=>{
+  for(const [a,b,titles] of [
+    ['chaerin','aya',['아야선배','선배님','선배']],
+    ['popo','aya',['아야언니','언니']],
+    ['hasiyo','popo',['포포야','포포포포야']],
+    ['youngyoung','kaya',['카야야','아가','카아가']],
+    ['chaerin','kaya',['카야야','카아가']],
+    ['ziyu','kaya',['카야야','야']]
+  ]){
+    const lines=[['가자','가요'],['가자','가요']]
+    const text=addressFor(a,b).polite?'가요':'가자'
+    for(let i=0;i<=titles.length;i++){
+      const expected=titles[i%titles.length]+', '+text
+      assert.equal(dialogue(a,b,lines,3*i)[0],expected)
+      assert.equal(dialogue(b,a,lines,3*i+1)[1],expected)
+      assert.equal(dialogue(a,b,lines,3*i+2)[0],text)
+    }
+  }
 })
