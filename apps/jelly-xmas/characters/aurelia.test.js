@@ -10,6 +10,11 @@ test('Aurelia can greet and leave the stage without an ensemble',()=>{
     originalCharacters,{random:()=>.35})
   assert.deepEqual(village.views.map(v=>v.id),['aurelia'])
   const root=village.views[0].root
+  const design=originalCharacters.get('aurelia')
+  assert.equal(design.intro,'blessing')
+  const pose={}
+  design.behavior(.45,{touched:0,reaction:design.reactions.indexOf(design.intro)},pose)
+  assert.ok(pose.blessing>.9&&pose.soft>.9&&pose.wave===0)
   assert.ok(root.getObjectByName('celestialHalo'))
   village.greet('aurelia',0)
   let walked=false
