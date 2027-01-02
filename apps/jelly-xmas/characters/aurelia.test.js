@@ -119,7 +119,7 @@ test('Silk stays pinned at the seams and follows gestures, then recovers after a
 
 test('Imported locks have separate weighted tips that settle at 30, 60 and 120 Hz',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const {Group,Mesh,BufferGeometry,BufferAttribute}=await import('three')
+  const {Group,Mesh,BufferGeometry,BufferAttribute,Vector3}=await import('three')
   const {hairMotion}=await import('./roster/aurelia/silk.js')
   const data=await readFile(new URL('../../../projects/jelly-xmas/aurelia.glb',import.meta.url))
   const length=data.readUInt32LE(12)
@@ -130,6 +130,20 @@ test('Imported locks have separate weighted tips that settle at 30, 60 and 120 H
     const offset=data.byteOffset+28+length+(view.byteOffset||0)+(a.byteOffset||0)
     const Type={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType]
     return new BufferAttribute(new Type(data.buffer,offset,a.count*size),size)
+  }
+  // Positive signed volume detects reversed winding across a whole hair mesh.
+  for(const mesh of gltf.meshes){
+    const part=mesh.primitives[0],pos=attribute(part.attributes.POSITION,3)
+    const ids=attribute(part.indices,1).array
+    const a=new Vector3(),b=new Vector3(),c=new Vector3()
+    let volume=0
+    for(let i=0;i<ids.length;i+=3){
+      a.fromBufferAttribute(pos,ids[i])
+      b.fromBufferAttribute(pos,ids[i+1])
+      c.fromBufferAttribute(pos,ids[i+2])
+      volume+=a.dot(b.cross(c))
+    }
+    assert.ok(volume>0,mesh.name+' winding')
   }
   const g=new BufferGeometry().setAttribute('position',attribute(primitive.attributes.POSITION,3))
   g.setIndex(attribute(primitive.indices,1))
@@ -177,5 +191,26 @@ test('Cuff and train respond at different rates and settle after braking',async(
   }
   assert.ok(cuffLag>.1&&hemLag>10)
   assert.ok(hem.position.length()<.1)
+  actor.root.removeFromParent()
+})
+
+test('Aurelia keeps the stance ankle planted through eight steps with shoulder follow-through',async()=>{
+  const {createActor}=await import('./rig.js')
+  const {Vector3}=await import('three')
+  const design=originalCharacters.get('aurelia')
+  let sides
+  const actor=createActor(kit,{...design,dress(k,rig){
+    sides=rig.sides
+    return design.dress(k,rig)
+  }},{x:0,y:0,z:0,yaw:0,scale:1})
+  const length=design.routine.gait.length
+  for(let k=0;k<=240;k++){
+    const stride=.5+k/30,i=Math.floor(stride)
+    const amount=Math.min(1,k/18,(240-k)/18)
+    actor.update(k/90,{position:[0,0,(stride-.5)*length],stride,steps:8,stepLength:length,amount,yaw:0,weight:0,age:0})
+    const stance=sides[i%2]
+    const foot=stance.ankle.getWorldPosition(new Vector3())
+    assert.ok(foot.distanceTo(new Vector3(stance.sign*.1,.15,i*length))<1e-5,'stance '+foot.toArray())
+  }
   actor.root.removeFromParent()
 })

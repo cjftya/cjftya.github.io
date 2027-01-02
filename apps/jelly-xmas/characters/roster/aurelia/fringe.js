@@ -13,7 +13,7 @@ export async function fitFringe(root,url){
   if(!waves||!scene.getObjectByName('Aurelia_Fringe'))throw new Error('Incomplete Aurelia hair')
   // A little reflected light keeps the silver readable under the violet stage lights.
   waves.material.emissiveMap=waves.material.map
-  waves.material.emissive.setScalar(.14)
+  waves.material.emissive.setRGB(.85,.59,.52)
   pearlFinish(waves.material)
   for(const child of back.children)child.visible=false
   waves.scale.multiplyScalar(1/back.parent.scale.x)

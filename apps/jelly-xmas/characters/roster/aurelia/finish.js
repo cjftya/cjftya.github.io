@@ -7,8 +7,10 @@ const textile= `
   float edge=1.-clamp(dot(normal,eyeDir),0.,1.);
   vec3 halfDir=normalize(eyeDir+normalize(vec3(-.48,.77,.62)));
   float shine=max(dot(normal,halfDir),0.);
-  vec3 thread=vec3(1.,.81,.58)*(pow(shine,56.)*.56+.21*edge*edge);
-  vec3 satin=vec3(.95,.76,.94)*(.16*pow(shine,13.)+.13*edge*edge);
+  vec3 thread=vec3(1.,.81,.58)*(pow(shine,56.)*.74+.24*edge*edge);
+  vec3 satin=vec3(.95,.76,.94)*(.19*pow(shine,16.)+.13*edge*edge);
+  float velvet=(1.-silkMask)*(1.-goldMask);
+  outgoingLight+=velvet*vec3(.098,.045,.11)*edge*edge;
   outgoingLight+=thread*goldMask+satin*silkMask;
 `
 const pearl= `
@@ -16,7 +18,8 @@ const pearl= `
   float rim=1.-clamp(dot(normal,eyeDir),0.,1.);
   vec3 pearlescence=mix(vec3(.99,.77,.88),vec3(.56,.74,1.),smoothstep(.04,.70,rim));
   float band=max(0.,dot(normal,normalize(eyeDir+vec3(-.32,.56,.56))));
-  outgoingLight+=pearlescence*(.19*pow(band,21.)+.18*rim*rim);
+  outgoingLight*=vec3(1.18,1.02,.88);
+  outgoingLight+=pearlescence*(.44*pow(band,22.)+.14*rim*rim);
 `
 
 function polish(material,key,code){

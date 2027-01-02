@@ -14,18 +14,29 @@ export const motion={
     p.blessing=strength('blessing')
     const rest=1-Math.max(p.signature,p.laugh,p.surprise,Math.min(1,p.wave))
     p.soft=Math.max(p.soft,rest)
-    p.tilt+=.282*rest
-    p.spread=-.005
-    p.legYaw=.025
+    p.tilt+=.306*rest
+    p.spread=0
+    p.legYaw=0
     p.brow-=.12*rest
   },
   outingPose(p,travel){
     outingBody(p,travel)
+    // Keep the shared gait and planted feet. The shoulders lag the hips.
+    const stride=travel.stride*Math.PI
+    if(p.walk>0&&Number.isFinite(stride)){
+      p.twist-=.036*Math.cos(stride-.57)*p.walk
+      p.roll+=.014*Math.sin(stride-.45)*p.walk
+      p.scan-=.025*Math.sin(stride-.36)*p.walk
+      p.tilt+=.014*Math.sin(stride-.74)*p.walk
+    }
     if(travel.at!=='stage')return
     const weight=travel.weight*(1-p.walk)
-    p.shift-=.085*weight
-    p.sway-=.045*weight
-    p.crouch+=.013*weight
+    p.shift-=.109*weight
+    p.twist+=.115*weight
+    p.scan-=.091*weight
+    p.roll+=.028*weight
+    p.sway-=.066*weight
+    p.crouch+=.018*weight
   },
   poseArms(part,p,t){
     const {arm,elbow,wrist,sign:s}=part
@@ -38,12 +49,12 @@ export const motion={
     wrist.position.y=-.204-(bend ? .073 : .008)*w
     const mix=(x,y)=>x+(y-x)*w
     arm.scale.y=mix(arm.scale.y,1.21)
-    arm.rotation.x=mix(arm.rotation.x,bend ? -.69 : -.18)
-    arm.rotation.z=mix(arm.rotation.z,s*(bend ? .49 : .39))
-    elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .80+.17*p.blessing : .24))
+    arm.rotation.x=mix(arm.rotation.x,bend ? -.59 : -.21)
+    arm.rotation.z=mix(arm.rotation.z,s*(bend ? .50 : .45))
+    elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .87+.17*p.blessing+.035*Math.sin(t*1.9) : .19))
     elbow.rotation.x=mix(elbow.rotation.x,-.18)
     wrist.rotation.y=mix(wrist.rotation.y,bend ? -.18 : 0)
-    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.42+.05*Math.sin(2*t) : .06)
+    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.33+.05*Math.sin(2*t) : .06)
     wrist.scale.set(.94,1+.16*w,.88)
     aya.poseArms(part,p,t)
     // Longer bell cuffs need more room in front of the waist clasp.

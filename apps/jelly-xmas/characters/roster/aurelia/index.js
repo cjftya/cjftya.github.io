@@ -8,7 +8,7 @@ import {paintEye} from './eye.js'
 import {Color,TorusGeometry,OctahedronGeometry,BufferGeometry,Float32BufferAttribute} from 'three'
 import {defineCharacter} from '../../model.js'
 
-const pearl=0xfff0e3,royal=0x503064,velvet=0x321b49,gold=0xffce88
+const pearl=0xffeee5,royal=0x492459,velvet=0x321b49,gold=0xffcc82
 const jewel=new OctahedronGeometry(1)
 // Alternating facets keep the four-point stars crisp in silhouette.
 const rays=new BufferGeometry()
@@ -120,13 +120,16 @@ function outfit(kit,{body,sides,fit}){
     const at=(u,v)=>{
       const flare=(color===0x562967||color===0x502663) ? .58*v*v : 0
       const raw=start+(end-start)*u+flare*Math.cos(u*Math.PI)
-      const a=raw+.10*(1-v)*Math.cos(raw*.5)+.057*Math.sin(v*Math.PI)*Math.cos(2*raw)
+      // The pale lapel curls back toward the opposite hip as it descends.
+      const wrap=color===pearl&&start<0 ? -.52*v*v*Math.pow(u,5) : 0
+      const a=raw+wrap+.10*(1-v)*Math.cos(raw*.5)+.057*Math.sin(v*Math.PI)*Math.cos(2*raw)
       const fold=Math.cos(pleats*a+phase+v*.68)
 
       const y=top+(edge(a,u)-top)*v+fold*7*v*v
       const drop=Math.max(0,y-688)
       const spread=1-Math.exp(-drop/88)
-      const r=84+Math.min(196,drop*.391)+
+      const flute=color===0xffeadd ? 8*Math.cos(14*a+.013*drop)*v*v : 0
+      const r=84+flute+Math.min(196,drop*.391)+
         spread*(radius-231+fold*(radius<=247 ? 1.5 : 5))+11*Math.cos(11*a+drop*.004)*spread
       return [Math.sin(a)*r,500-y,Math.cos(a)*r*.82]
     }
@@ -156,22 +159,24 @@ function outfit(kit,{body,sides,fit}){
       trim(cloth,t=>at(u+.042*t,.91-.08*Math.sin(Math.PI*t)),2)
     }
   })
-  layer(0xffeadd,-Math.PI,Math.PI,691,a=>1002-49*Math.cos(a+.95)+16*Math.sin(6*a),258,11,1)
-  layer(royal,-.16,1.61,701,(a,u)=>903+184*u,274,5,2,at=>{
-    const [x,y,z]=at(.32,.74)
-    star(kit,cloth,x,y,z+6,27)
+  layer(0xffeadd,-Math.PI,Math.PI,691,a=>1037-37*Math.cos(a+.75)+21*Math.sin(7*a)+11*Math.sin(14*a),263,11,1)
+  layer(royal,-.17,1.61,701,(a,u)=>860+215*Math.sqrt(u),286,5,2,at=>{
+    const [x,y,z]=at(.286,.81)
+    star(kit,cloth,x,y,z+7,31)
     trim(cloth,t=>at(.15+.48*t,.74+.16*Math.sin(t*2.4)),1.9,0xf3c4e5)
   })
   for(const s of [-1,1]){
     const left=s<0
-    const start=left?-Math.PI:.29,end=left ? .39 : Math.PI
+    const start=left?-Math.PI:.44,end=left ? .50 : Math.PI
     layer(pearl,start,end,696,(a,u)=>{
       const side=left?1-u:u
-      return 857+220*Math.sin(Math.min(1,side*1.56)*Math.PI/2)+17*Math.sin(a*5)+13*Math.sin(8*a+.7)
-    },291,8,left?0:2,at=>{
+      const arc=Math.sin(Math.min(1,side*1.42)*Math.PI/2)
+      const fall=left ? 858+238*arc : 731+365*Math.sqrt(arc)
+      return fall+13*Math.sin(a*5)+11*Math.sin(8*a+.7)
+    },307,8,left?0:2,at=>{
       const side=t=>left?1-t:t
       trim(cloth,t=>at(side(.04+.25*t),t),3.1)
-      const [x,y,z]=at(side(.235),.82)
+      const [x,y,z]=at(side(left ? .196 : .235),.83)
       star(kit,cloth,x,y,z+7,31)
       trim(cloth,t=>at(side(.02+.105*t),.27+.48*t),2.5)
       trim(cloth,t=>at(side(.32+.08*Math.sin(t*5)),.845-.085*Math.cos(t*5)),2.1,0xac7595)
@@ -186,8 +191,8 @@ function outfit(kit,{body,sides,fit}){
     trim(dress,t=>[r*Math.sin(tau*t),y-(y< -100?24:0)*Math.exp(-Math.pow((t-.5)*25,2)),-r*.88*Math.cos(tau*t)],3)
   }
   const cape=(a,t)=>{
-    const r=60+143*t
-    return [r*Math.sin(a),-26-t*(110-77*Math.exp(-a*a*3.1))+28*Math.sin(Math.PI*t),(.72*r+15)*Math.cos(a)+Math.sin(a)**2*14]
+    const r=60+147*t
+    return [r*Math.sin(a),-26-t*(111-76*Math.exp(-a*a*3.1))+28*Math.sin(Math.PI*t),(.72*r+15)*Math.cos(a)+Math.sin(a)**2*14]
   }
   const mantle=group(dress)
   mantle.name='mantle'
@@ -211,7 +216,13 @@ function outfit(kit,{body,sides,fit}){
     oval(dress,gold,0,y,z,23,23,11)
     oval(dress,velvet,0,y,z+6,18,18,9)
     kit.mesh(dress,new TorusGeometry(20,1.65,6,32),0xffedb0,0,y,z+6)
-    star(kit,dress,0,y,z+16,18)
+    star(kit,dress,0,y,z+16,y===-60?22:14)
+    if(y===-60){
+      oval(dress,0xfffaf2,0,y,z+22,5,5,3)
+      for(const s of [-1,1]){
+        sweep(dress,pearl,[[s*19,-52,155,3],[s*52,-48,143,4],[s*97,-42,100,3],[s*134,-66,76,1]])
+      }
+    }
     for(const s of [-1,1])oval(dress,gold,s*32,y,z-8,5,5,4)
   }
   for(const {sign:s,arm,elbow,foot} of sides){
@@ -238,7 +249,7 @@ export const aurelia={
   ...defineCharacter({
     id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x734260},
     fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true},
-    face:{contour:'oval',jaw:.186,cheekWidth:.29,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.12,eyeHeight:1.045,eyeAngle:-.057,eyeGap:.166,eyeY:.062,blushOpacity:.73,mouthY:.207,
+    face:{contour:'oval',jaw:.186,cheekWidth:.302,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.115,eyeHeight:1.01,eyeAngle:-.039,eyeGap:.166,eyeY:.069,blushOpacity:.63,mouthY:.218,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
       browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.89},
     shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery,dressFinish],
