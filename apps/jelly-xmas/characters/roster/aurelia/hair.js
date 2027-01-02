@@ -186,5 +186,6 @@ export function hair(kit,{skull}){
   return (t,p)=>{
     back.rotation.z=-.68*p.tilt+.024*Math.sin(t*1.7)-.1*p.trail
     back.rotation.y=-.65*p.scan
+    back.userData.animateTips?.(t,p)
   }
 }

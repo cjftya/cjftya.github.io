@@ -1,3 +1,4 @@
+import {hairMotion} from './silk.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 // Load after rigid batching so the strand texture keeps its own UVs.
@@ -15,6 +16,7 @@ export async function fitFringe(root,url){
   for(const child of back.children)child.visible=false
   waves.scale.multiplyScalar(1/back.parent.scale.x)
   back.add(waves)
+  back.userData.animateTips=hairMotion(back)
   fallback.parent.parent.add(scene)
   fallback.visible=false
 }

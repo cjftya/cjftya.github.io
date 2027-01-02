@@ -1,3 +1,4 @@
+import {garmentMotion} from './silk.js'
 import {pattern,embroidery} from './embroidery.js'
 import {sleeve,boots,shapeHand} from './tailoring.js'
 import {motion,routine} from './motion.js'
@@ -181,20 +182,23 @@ function outfit(kit,{body,sides,fit}){
     const r=60+143*t
     return [r*Math.sin(a),-26-t*(110-77*Math.exp(-a*a*3.1))+28*Math.sin(Math.PI*t),(.72*r+15)*Math.cos(a)+Math.sin(a)**2*14]
   }
-  panel(kit,dress,royal,cape)
-  trim(dress,t=>cape(tau*t-Math.PI,.23),4,pearl,50)
+  const mantle=group(dress)
+  mantle.name='mantle'
+  mantle.userData.deforming=cloth.userData.deforming=true
+  panel(kit,mantle,royal,cape)
+  trim(mantle,t=>cape(tau*t-Math.PI,.23),4,pearl,50)
   for(const s of [-1,1]){
     sweep(dress,gold,[[0,-71,93,3],[s*23,-78,98,3],[s*47,-92,96,3],[s*63,-113,85,2]])
     sweep(dress,gold,[[0,-174,86,3],[s*9,-137,96,3],[s*28,-106,99,3],[s*63,-74,82,3]])
     sweep(dress,gold,[[s*42,-175,75,3],[s*49,-135,86,3],[s*72,-93,80,3]])
     const [x,y,z]=cape(s*.88,.82)
-    star(kit,dress,x,y,z+5,23)
-    trim(dress,t=>cape(s*(.29+1.25*t),.93-.03*Math.sin(t*11)),1.6,0xffdfaf)
+    star(kit,mantle,x,y,z+5,23)
+    trim(mantle,t=>cape(s*(.29+1.25*t),.93-.03*Math.sin(t*11)),1.6,0xffdfaf)
     for(let j=0;j<3;j++){
       const [dx,dy,dz]=cape(s*(1.05+j*.086),.78-.025*j)
-      oval(dress,gold,dx,dy,dz+2,2.7-j*.45)
+      oval(mantle,gold,dx,dy,dz+2,2.7-j*.45)
     }
-    trim(dress,t=>cape(s*(.56+.18*Math.sin(t*5.4)),.72+.19*Math.cos(t*5.4)*(1-t*.65)),2.5,0xefccdd)
+    trim(mantle,t=>cape(s*(.56+.18*Math.sin(t*5.4)),.72+.19*Math.cos(t*5.4)*(1-t*.65)),2.5,0xefccdd)
   }
   for(const [y,z] of [[-189,102],[-60,162]]){
     oval(dress,gold,0,y,z,23,23,11)
@@ -204,15 +208,22 @@ function outfit(kit,{body,sides,fit}){
     for(const s of [-1,1])oval(dress,gold,s*32,y,z-8,5,5,4)
   }
   for(const {sign:s,arm,elbow,foot} of sides){
-    lock(arm,pearl,[[-.247,.072,.073],[-.214,.086,.083],[-.188,.086,.084],
+    const upper=group(arm),bell=group(elbow)
+    upper.name='upperSilk'
+    bell.name='bell'
+    upper.userData.deforming=bell.userData.deforming=true
+    lock(upper,pearl,[[-.247,.072,.073],[-.214,.086,.083],[-.188,.086,.084],
       [-.148,.095,.092],[-.131,.091,.088],[-.052,.114,.108],[.044,.069,.07]])
     kit.oval(elbow,pearl,0,0,0,.086,.078,.085)
-    sleeve(kit,{elbow,sign:s},star)
+    sleeve(kit,{elbow:bell,sign:s},star)
     foot.scale.x=.648
     foot.scale.z=.75
     boots(kit,foot,star)
   }
+  let animate
   return (t,p)=>{
+    animate??=garmentMotion(sides,mantle,cloth)
+    animate(t,p)
     skirt.rotation.set(-.022*p.walk+.08*p.step,-.32*p.trail+.026*p.swing,-.2*p.roll-.018*p.swing)
   }
 }

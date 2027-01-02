@@ -75,3 +75,44 @@ test('Blender export keeps the fringe and moving waves separate with a shared te
   const tex=doc.materials[[...materials][0]].pbrMetallicRoughness.baseColorTexture
   assert.ok(Number.isInteger(doc.images[doc.textures[tex.index].source].bufferView))
 })
+
+test('Silk stays pinned at the seams and follows gestures, then recovers after a time jump',async()=>{
+  const {createActor}=await import('./rig.js')
+  const {Vector3}=await import('three')
+  const actor=createActor(kit,originalCharacters.get('aurelia'),{x:3,y:0,z:1,yaw:.6,scale:.87})
+  const bells=[],skins=[]
+  actor.root.traverse(n=>{
+    if(n.name==='bell')bells.push(n)
+    if(!n.isSkinnedMesh)return
+    skins.push(n)
+    const {skinWeight:w,skinIndex:ids}=n.geometry.attributes
+    for(let i=0;i<w.count;i++){
+      const sum=w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)
+      assert.ok(Math.abs(sum-1)<1e-5)
+      for(let j=0;j<4;j++)assert.ok(ids.getComponent(i,j)<n.skeleton.bones.length)
+    }
+  })
+  assert.equal(bells.length,2)
+  const bell=bells[1],tip=bell.getObjectByName('bell_3')
+  const lining=bell.children.find(m=>m.isSkinnedMesh)
+  const start=tip.position.clone(),v=new Vector3()
+  const travel={position:[3,0,1],yaw:.6,weight:1,stride:0,amount:0,age:0,at:'stage'}
+  actor.touch(0,'wave')
+  let excursion=0
+  for(let frame=1;frame<=90;frame++){
+    actor.update(frame/60,travel)
+    actor.root.updateMatrixWorld(true)
+    excursion=Math.max(excursion,tip.position.distanceTo(start))
+    assert.ok(tip.position.length()<.26)
+    for(const skin of skins){
+      skin.getVertexPosition(0,v)
+      assert.ok(Number.isFinite(v.length()))
+    }
+    lining.getVertexPosition(0,v)
+    assert.ok(v.distanceTo(new Vector3().fromBufferAttribute(lining.geometry.attributes.position,0))<1e-5)
+  }
+  assert.ok(excursion>.05)
+  actor.update(18,travel)
+  assert.ok(tip.position.length()<.26)
+  actor.root.removeFromParent()
+})
