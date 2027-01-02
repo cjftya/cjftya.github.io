@@ -9,9 +9,9 @@ export const originalCast=[
 // Camera tuple: focus x/y/z, yaw, pitch, zoom. First entry is home.
 export const landmarks=[
   {id:'overview',name:'마을 전경',camera:[0,3.87,0,0,.218,1.01]},
-  {id:'lineup',lineup:'honeyz',name:'허니즈 단체',camera:[0,1.91,14.9,0,.12,2.22]},
-  {id:'acaxia-lineup',lineup:'acaxia',name:'아카시아 단체',camera:[0,1.94,14.9,0,.12,2.14]},
-  {id:'lymslt-lineup',lineup:'lymslt',name:'라임솔트 단체',camera:[0,1.94,14.9,0,.12,2.21]},
+  {id:'lineup',lineup:'honeyz',name:'눈꽃 댄스 단체 사진',camera:[0,1.91,14.9,0,.12,2.22]},
+  {id:'acaxia-lineup',lineup:'acaxia',name:'별빛 소원 단체 사진',camera:[0,1.94,14.9,0,.12,2.14]},
+  {id:'lymslt-lineup',lineup:'lymslt',name:'겨울 연무 단체 사진',camera:[0,1.94,14.9,0,.12,2.21]},
   {id:'plaza',name:'트리 광장',camera:[-4.6,6,-4,-.24,.25,1.87]},
   {id:'mill',name:'풍차 언덕',camera:[4.4,7.2,-6,.22,.26,2.1]},
   {id:'lake',name:'호숫가',camera:[2.92,.82,3.4,.13,.35,3.16]},
@@ -30,9 +30,9 @@ export const landmarks=[
   {id:'forest',name:'눈꽃 숲',camera:[-1.84,1.65,-14.52,3.11,.55,1.24]},
   {id:'sled',name:'썰매 정류장',camera:[-1.1,1.68,-16.64,3.23,.425,2.34]},
   {id:'back',name:'마을 뒤편',camera:[0,1.5,-6.2,3.36,.51,.655]},
-  {id:'honeyz',name:'허니즈 상점가',camera:[-24,2.16,3,-.13,.48,1.33]},
-  {id:'acaxia',name:'아카시아 마법 지구',camera:[24,2.21,-1,.15,.5,1.16]},
-  {id:'lymslt',name:'라임솔트 설화정',camera:[0,2.16,-23.5,3.14,.45,1.09]},
+  {id:'honeyz',name:'상점가',camera:[-24,2.16,3,-.13,.48,1.33]},
+  {id:'acaxia',name:'마법 지구',camera:[24,2.21,-1,.15,.5,1.16]},
+  {id:'lymslt',name:'설화정',camera:[0,2.16,-23.5,3.14,.45,1.09]},
   {id:'stage',name:'별빛 공연 광장',camera:[0,1.83,14.95,0,.29,1.54]},
   {id:'island',name:'마을 전체',camera:[0,-1,-3,0,1.07,.226]},
 ]

@@ -6,9 +6,9 @@ import {encore,encorePose} from './encore.js'
 import {occupiedHand} from "./facilities.js"
 // A single clock drives dialogue, choreography and lighting, even at low FPS.
 const shows=[
-  ['honeyz','허니즈','눈꽃 댄스','우리 박자 맞춰 볼까?','하나, 둘, 셋!','마지막은 같이 윙크!'],
-  ['acaxia','아카시아','별빛 소원','저 별 보여?','다 같이 소원을 빌자!','우리 소원, 꼭 이뤄지길!'],
-  ['lymslt','라임솔트','겨울 연무','왼쪽부터 차례로!','자, 이번엔 반대로!','다 같이 마무리!']
+  ['honeyz','눈꽃 댄스','우리 박자 맞춰 볼까?','하나, 둘, 셋!','마지막은 같이 윙크!'],
+  ['acaxia','별빛 소원','저 별 보여?','다 같이 소원을 빌자!','우리 소원, 꼭 이뤄지길!'],
+  ['lymslt','겨울 연무','왼쪽부터 차례로!','자, 이번엔 반대로!','다 같이 마무리!']
 ]
 const snowLines=[
   ['간다!','갑니다!'],['나도 받아라!','저도 던질게요!'],
@@ -30,7 +30,7 @@ export function festival(people,seats,onPhoto,random){
   function step(now){
     if(!event){
       if(now<next)return
-      const [group,name,title,...lines]=order[index]
+      const [group,title,...lines]=order[index]
       const cast=people.filter(p=>(p.design.profile?.group??'honeyz')===group)
       const leader=cast.find(p=>p.design.profile?.lead)
       if(!leader||cast.length<3){next=now+5;advance();return}
@@ -38,7 +38,7 @@ export function festival(people,seats,onPhoto,random){
       if(!seats.frontFree()){next=now+2;return}
       cast.splice(cast.indexOf(leader),1)
       cast.splice(Math.floor((cast.length+1)/2),0,leader)
-      event={group,alternate:!!(round%2),title:name+' · '+title,cast,leader,lines,called:now,age:0}
+      event={group,alternate:!!(round%2),title,cast,leader,lines,called:now,age:0}
       cast.forEach((p,i)=>{
         p.invited=true
         p.plan.invite(i+Math.floor((7-cast.length)/2))
