@@ -116,3 +116,66 @@ test('Silk stays pinned at the seams and follows gestures, then recovers after a
   assert.ok(tip.position.length()<.26)
   actor.root.removeFromParent()
 })
+
+test('Imported locks have separate weighted tips that settle at 30, 60 and 120 Hz',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const {Group,Mesh,BufferGeometry,BufferAttribute}=await import('three')
+  const {hairMotion}=await import('./roster/aurelia/silk.js')
+  const data=await readFile(new URL('../../../projects/jelly-xmas/aurelia.glb',import.meta.url))
+  const length=data.readUInt32LE(12)
+  const gltf=JSON.parse(data.toString('utf8',20,20+length))
+  const primitive=gltf.meshes.find(m=>m.name==='Waves').primitives[0]
+  function attribute(id,size){
+    const a=gltf.accessors[id],view=gltf.bufferViews[a.bufferView]
+    const offset=data.byteOffset+28+length+(view.byteOffset||0)+(a.byteOffset||0)
+    const Type={5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType]
+    return new BufferAttribute(new Type(data.buffer,offset,a.count*size),size)
+  }
+  const g=new BufferGeometry().setAttribute('position',attribute(primitive.attributes.POSITION,3))
+  g.setIndex(attribute(primitive.indices,1))
+  for(const fps of [30,60,120]){
+    const back=new Group(),mesh=new Mesh(g)
+    mesh.name='Aurelia_Waves'
+    mesh.scale.setScalar(395)
+    back.add(mesh)
+    const update=hairMotion(back),skin=back.getObjectByName(mesh.name)
+    const {skinIndex:id,skinWeight:w}=skin.geometry.attributes
+    const tips=new Set()
+    for(let i=0;i<id.count;i++){
+      if(w.getZ(i)>.25)tips.add(id.getZ(i))
+      if(g.attributes.position.getY(i)>0)assert.equal(w.getX(i),1)
+    }
+    assert.ok(tips.size>=10,'active tip groups '+tips.size)
+    const pose={scan:0,trail:0,swing:0,tilt:0,swayLag:0,walk:0}
+    update(0,pose)
+    const angles=()=>[...tips].map(i=>skin.skeleton.bones[i].rotation.z)
+    for(let i=1;i<=2*fps;i++){
+      const moving=i<=fps/2
+      update(i/fps,{...pose,trail:moving ? .2 : 0,swing:moving ? .8 : 0})
+      if(i===Math.round(.1*fps))assert.ok(Math.max(...angles())-Math.min(...angles())>.015)
+    }
+    assert.ok(angles().every(v=>Math.abs(v)<.01))
+  }
+})
+
+test('Cuff and train respond at different rates and settle after braking',async()=>{
+  const {createActor}=await import('./rig.js')
+  const actor=createActor(kit,originalCharacters.get('aurelia'),{x:0,y:0,z:0,yaw:0,scale:1})
+  const cuff=actor.root.getObjectsByProperty('name','bell')[1]
+  const mid=cuff.getObjectByName('bell_1'),tip=cuff.getObjectByName('bell_3')
+  const skirt=actor.root.getObjectByName('aureliaTrain')
+  const panel=skirt.getObjectByName('aureliaTrain_1'),hem=skirt.getObjectByName('aureliaTrain_4')
+  let cuffLag=0,hemLag=0
+  actor.touch(0,'wave')
+  for(let i=0;i<=240;i++){
+    const t=i/60,walk=t>1&&t<2.5
+    actor.update(t,{position:[0,0,0],yaw:0,weight:1,stride:2*t,amount:walk?1:0,
+      age:4,at:walk?null:'stage',moving:walk})
+    cuffLag=Math.max(cuffLag,Math.abs(mid.position.x/.019-tip.position.x/.148))
+    hemLag=Math.max(hemLag,Math.abs(panel.position.z-hem.position.z))
+    assert.ok(hem.position.length()<120)
+  }
+  assert.ok(cuffLag>.1&&hemLag>10)
+  assert.ok(hem.position.length()<.1)
+  actor.root.removeFromParent()
+})

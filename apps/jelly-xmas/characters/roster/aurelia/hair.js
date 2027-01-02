@@ -87,7 +87,7 @@ export function hair(kit,{skull}){
     lines.computeVertexNormals()
     kit.mesh(parent,lines,'#ffefff',0,0,0)
   }
-  kit.oval(cap,0x956d95,0,40,-42,201,166,184)
+  kit.oval(cap,0xa18aad,0,40,-42,201,166,184)
   for(const s of [-1,1]){
     kit.oval(cap,0xffc5b6,s*162,-45,49,27,36,21)
     kit.oval(cap,0xe99f98,s*164,-45,65,15,22,9)
@@ -184,8 +184,9 @@ export function hair(kit,{skull}){
   lock([[-21,232,172,4],[21,206,187,13],[85,228,195,14],[144,288,177,11],
     [204,303,127,5],[223,287,108,1]],1)
   return (t,p)=>{
-    back.rotation.z=-.68*p.tilt+.024*Math.sin(t*1.7)-.1*p.trail
-    back.rotation.y=-.65*p.scan
+    const rootFollow=back.userData.animateTips ? .19 : 1
+    back.rotation.z=rootFollow*(-.68*p.tilt+.024*Math.sin(t*1.7)-.1*p.trail)
+    back.rotation.y=-.65*p.scan*rootFollow
     back.userData.animateTips?.(t,p)
   }
 }

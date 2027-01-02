@@ -1,3 +1,4 @@
+import {dressFinish} from './finish.js'
 import {garmentMotion} from './silk.js'
 import {pattern,embroidery} from './embroidery.js'
 import {sleeve,boots,shapeHand} from './tailoring.js'
@@ -103,6 +104,7 @@ function outfit(kit,{body,sides,fit}){
   }
   const units=510
   const dress=group(body,0,.855,0)
+  dress.name='aureliaDress'
   dress.scale.set(1/(units*.77),1/(units*fit.torsoScale),1/(units*.79))
   const skirt=group(dress,0,-200,0)
   const cloth=group(skirt,0,200,0)
@@ -125,7 +127,7 @@ function outfit(kit,{body,sides,fit}){
       const drop=Math.max(0,y-688)
       const spread=1-Math.exp(-drop/88)
       const r=84+Math.min(196,drop*.391)+
-        spread*(radius-231+fold*8)+9*Math.cos(11*a+drop*.004)*spread
+        spread*(radius-231+fold*(radius<=247 ? 1.5 : 5))+11*Math.cos(11*a+drop*.004)*spread
       return [Math.sin(a)*r,500-y,Math.cos(a)*r*.82]
     }
     panel(kit,cloth,color,(a,v)=>at(.5+a/tau,v),color===pearl?start<0:undefined)
@@ -134,15 +136,20 @@ function outfit(kit,{body,sides,fit}){
     }
     decorate?.(at)
   }
-  layer(0x502663,.64,tau-.64,699,a=>1165-141*Math.cos(a)+18*Math.sin(7*a),222,13,1)
-  layer(0x562967,.48,tau-.48,706,a=>1156-104*Math.cos(a)-44*Math.sin(a)+16*Math.sin(5*a),240,10,0,at=>{
+  // Give the three rear hems a common scallop and stagger their lengths.
+  // Independent sine waves here used to swap the order of the gold piping.
+  const innerEdge=a=>1165-141*Math.cos(a)+15*Math.sin(7*a)
+  const capEdge=(a,y,limit)=>y+Math.min(0,limit-y)*Math.max(0,Math.min(1,(.45-Math.cos(a))*2))
+  const middleEdge=a=>capEdge(a,1156-104*Math.cos(a)-35*Math.sin(a)+14*Math.sin(5*a),innerEdge(a)-43)
+  layer(0x502663,.64,tau-.64,699,innerEdge,222,13,1)
+  layer(0x562967,.48,tau-.48,706,middleEdge,236,10,0,at=>{
     for(const u of [.055,.917]){
       const [x,y,z]=at(u,.88)
       star(kit,cloth,x,y,z+6,28)
       trim(cloth,t=>at(u+.052*t,.93-.12*Math.sin(Math.PI*t)),2)
     }
   })
-  layer(0x764586,.34,tau-.34,712,(a,u)=>1027+180*Math.pow(Math.sin(Math.PI*u),.57)+43*Math.sin(4*a+.5),247,12,2,at=>{
+  layer(0x764586,.34,tau-.34,712,(a,u)=>capEdge(a,1027+154*Math.pow(Math.sin(Math.PI*u),.57)+24*Math.sin(4*a+.5),middleEdge(a)-39),247,12,2,at=>{
     for(const u of [.082,.912]){
       const [x,y,z]=at(u,.88)
       star(kit,cloth,x,y,z+7,24)
@@ -234,7 +241,7 @@ export const aurelia={
     face:{contour:'oval',jaw:.186,cheekWidth:.29,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.12,eyeHeight:1.045,eyeAngle:-.057,eyeGap:.166,eyeY:.062,blushOpacity:.73,mouthY:.207,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
       browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.89},
-    shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery],
+    shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery,dressFinish],
     motion,routine
   }),
   profile:{group:'original',order:0,color:'#e9c6ff',hello:'blessing',reply:'blessing',verb:'별빛 인사',favorites:['stage','scope','snowGarden','library']}

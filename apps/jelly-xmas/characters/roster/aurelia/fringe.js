@@ -1,3 +1,4 @@
+import {pearlFinish} from './finish.js'
 import {hairMotion} from './silk.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -13,6 +14,7 @@ export async function fitFringe(root,url){
   // A little reflected light keeps the silver readable under the violet stage lights.
   waves.material.emissiveMap=waves.material.map
   waves.material.emissive.setScalar(.14)
+  pearlFinish(waves.material)
   for(const child of back.children)child.visible=false
   waves.scale.multiplyScalar(1/back.parent.scale.x)
   back.add(waves)
