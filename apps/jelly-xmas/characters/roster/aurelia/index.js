@@ -1,3 +1,4 @@
+import {radiance} from './radiance.js'
 import {dressFinish} from './finish.js'
 import {garmentMotion} from './silk.js'
 import {pattern,embroidery} from './embroidery.js'
@@ -41,21 +42,59 @@ function halo(kit,{head}){
   const ring=kit.group(head,0,.055,-1.03)
   ring.name='celestialHalo'
   ring.scale.set(1.18,1.068,1)
+  // Rotate below the oval scale so the halo never wobbles with its stars.
+  const outer=kit.group(ring),inner=kit.group(ring)
+  outer.name='haloStars'
+  inner.name='haloGems'
+  const lights=[],tau=2*Math.PI
   for(const [r,w,tint] of [[.795,.012,'#ffce82'],[.74,.005,'#f6cdff'],[.683,.004,'#ffe6ab']])
     kit.mesh(ring,new TorusGeometry(r,w,6,96),tint,0,0,0)
   for(let i=0;i<8;i++){
-    const a=i*Math.PI/4,x=Math.sin(a),y=Math.cos(a)
+    const a=i*tau/8,x=Math.sin(a),y=Math.cos(a)
     if(i%2===0){
-      star(kit,ring,.795*x,.795*y,0,.134,'#ffbe6e')
-      star(kit,ring,.795*x,.795*y,.018,.077,'#fffdec')
+      star(kit,outer,.795*x,.795*y,0,.134,'#ffbe6e')
+      for(const z of [-.018,.018])star(kit,outer,.795*x,.795*y,z,.077,'#fffdec')
     }
-    kit.mesh(ring,jewel,'#f7bb72',.683*x,.683*y,0).scale.set(.034,.047,.025)
-    kit.mesh(ring,jewel,'#ffe3ff',.683*x,.683*y,.015).scale.set(.027,.041,.022)
+    kit.mesh(inner,jewel,'#f7bb72',.683*x,.683*y,0).scale.set(.034,.047,.025)
+    for(const z of [-.015,.015])kit.mesh(inner,jewel,'#ffe3ff',.683*x,.683*y,z).scale.set(.027,.041,.022)
+    if(!kit.glow)continue
+    if(i%2===0){
+      const sun=kit.glow(outer,'#ffce80',.795*x,.795*y,.04,.41,0)
+      sun.material.map=kit.glintMap
+      const rear=kit.glow(outer,'#ffdef5',.795*x,.795*y,-.04,.39,0)
+      rear.material.map=kit.glintMap
+      lights.push({sun,rear,phase:a})
+    }
+    const gem=kit.glow(inner,i%2?'#ac99ff':'#ffb5ed',.683*x,.683*y,.035,.26,0)
+    const mote=kit.glow(ring,i%2?'#fff2cd':'#dacaff',0,0,.04,.075,0)
+    lights.push({gem,mote,phase:a})
   }
   return t=>{
     ring.rotation.z=-head.parent.rotation.z
     ring.rotation.y=-head.parent.rotation.y
     ring.position.y=.055+.013*Math.sin(t*1.5)
+    outer.rotation.z=-tau*t/24
+    inner.rotation.z=tau*t/36
+    for(const {sun,rear,gem,mote,phase} of lights){
+      if(sun){
+        const flare=(.5+.5*Math.cos(2.6*t-phase))**5
+        sun.material.opacity=.36+.52*flare
+        sun.scale.setScalar(.38+.24*flare)
+        sun.userData.flash=.74*flare
+        rear.material.opacity=.29+.38*flare
+        rear.userData.flash=.62*flare
+      }else{
+        const pulse=(.5+.5*Math.sin(2*t+phase))**3
+        gem.material.opacity=.24+.54*pulse
+        gem.scale.setScalar(.22+.18*pulse)
+        // Fade each spark out before resetting it to the rim.
+        const u=(t*.38+phase*1.618)%1
+        const angle=phase+outer.rotation.z-.28*u,r=.79+.19*u
+        mote.position.set(Math.sin(angle)*r,Math.cos(angle)*r,.04)
+        mote.material.opacity=.95*Math.sin(Math.PI*u)**2
+        mote.scale.setScalar(.058+.038*pulse)
+      }
+    }
   }
 }
 
@@ -254,7 +293,7 @@ export const aurelia={
     face:{contour:'oval',jaw:.186,cheekWidth:.302,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.115,eyeHeight:1.01,eyeAngle:-.039,eyeGap:.166,eyeY:.069,blushOpacity:.63,mouthY:.218,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
       browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.89},
-    shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery,dressFinish],
+    shapeHand,parts:{hair,outfit,headwear:halo,props:radiance},textures:[embroidery,dressFinish],
     motion,routine
   }),
   profile:{group:'original',order:0,color:'#e9c6ff',hello:'blessing',reply:'blessing',verb:'별빛 인사',favorites:['stage','scope','snowGarden','library']}

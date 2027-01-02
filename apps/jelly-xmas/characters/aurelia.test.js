@@ -324,3 +324,34 @@ test('Crown is closed and every triangle clears the inner scalp ellipsoid',async
   g.dispose()
   mesh.material.dispose()
 })
+
+test('Aurelia counter-rotates both halo layers at rest and carries the light through a walk',async()=>{
+  const {createActor}=await import('./rig.js')
+  const {Sprite,SpriteMaterial}=await import('three')
+  const glow=(parent,color,x,y,z,size,opacity)=>{
+    const node=new Sprite(new SpriteMaterial({color,opacity}))
+    parent.add(node)
+    node.position.set(x,y,z)
+    node.scale.setScalar(size)
+    return node
+  }
+  const actor=createActor({...kit,glow},originalCharacters.get('aurelia'),{x:0,y:0,z:0,yaw:0,scale:1})
+  const outer=actor.root.getObjectByName('haloStars'),inner=actor.root.getObjectByName('haloGems')
+  const aura=actor.root.getObjectByName('celestialAura'),crest=actor.root.getObjectByName('celestialCrest')
+  assert.equal(aura.parent,actor.root)
+  const initial=crest.material.opacity
+  for(let i=1;i<=48;i++){
+    const t=i/2,walking=i>24
+    const lastOuter=outer.rotation.z,lastInner=inner.rotation.z
+    actor.update(t,{position:[t,0,0],yaw:0,weight:1,stride:t*2,amount:+walking,age:t,at:walking?null:'stage',moving:walking})
+    assert.ok(outer.rotation.z<lastOuter&&inner.rotation.z>lastInner)
+    if(i===3)assert.ok(Math.abs(crest.material.opacity-initial)>.1)
+    actor.root.traverse(node=>{
+      if(!node.isSprite)return
+      assert.ok(node.material.opacity>=0&&node.material.opacity<=1)
+      assert.ok(Number.isFinite(node.position.length())&&node.scale.x>0)
+    })
+  }
+  assert.ok(Math.abs(outer.rotation.z+2*Math.PI)<1e-6)
+  actor.root.removeFromParent()
+})

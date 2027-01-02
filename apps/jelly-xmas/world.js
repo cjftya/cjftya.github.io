@@ -1921,7 +1921,7 @@ if(duo){
 const cast=legacyCast?(duo?.actors??placements):[
   {id:showIgna?'igna':'aurelia',x:-.29,y:.844,z:13.88,scale:.87,zoom:4.55}
 ]
-const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},
+const residents=placeResidents({world,group,mesh,glow,glintMap,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},
   cast,interactions,
   legacyCast?duo?.registry:originalCharacters,
   duo?undefined:{random:Math.random,climate:villageWeather(season)})
