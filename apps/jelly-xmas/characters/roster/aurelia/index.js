@@ -292,7 +292,7 @@ function outfit(kit,{body,sides,fit,palette}){
 }
 export const aurelia={
   ...defineCharacter({
-    id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x734260},
+    id:'aurelia',name:'아우렐리아',palette:{skin:0xffd3be,stockings:0x734260},
     fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true,fittedSleeves:true},
     face:{contour:'oval',jaw:.186,cheekWidth:.302,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.115,eyeHeight:1.01,eyeAngle:-.039,eyeGap:.166,eyeY:.069,blushOpacity:.63,mouthY:.218,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',

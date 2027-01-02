@@ -23,7 +23,7 @@ import {rehearsal} from './village/duo.js'
 import {createActivityEffects} from './village/activityEffects.js'
 import {createWalkMap} from './village/walk.js'
 import {placeResidents} from './village/residents.js'
-import {placements,landmarks as villageViews,bounds} from './village/layout.js'
+import {placements,originalCast,landmarks as villageViews,bounds} from './village/layout.js'
 import {createInteractions} from './village/interactions.js'
 import {railSection,railFinish} from './village/fineRails.js'
 import {createCamera} from './village/camera.js'
@@ -1893,7 +1893,8 @@ function sleighPass(t,a,b,fov){
 
 const sky=makeSky(),lighting=winterLighting(world)
 const legacyCast=false
-const showIgna=location.hash==='#igna'||new URLSearchParams(location.search).get('character')==='igna'
+const requested=new URLSearchParams(location.search).get('character')
+if(!location.hash&&originalCharacters.has(requested))history.replaceState(null,'','#'+requested)
 let winterTime=legacyCast&&location.hash==="#duo"?0:Math.random()*240,season=weather(winterTime),fallTime=0
 // Gentle fill light for the small face in the blue night palette.
 const actorMat=coatMat.clone()
@@ -1918,14 +1919,15 @@ if(duo){
   $('pairLink').href='./'
   $('pairLink').textContent='기본 마을로 돌아가기 ↗'
 }
-const cast=legacyCast?(duo?.actors??placements):[
-  {id:showIgna?'igna':'aurelia',x:-.29,y:.844,z:13.88,scale:.87,zoom:4.55}
-]
+const cast=legacyCast?(duo?.actors??placements):originalCast
 const residents=placeResidents({world,group,mesh,glow,glintMap,box,cone,combinePet,pool,actorMat,texturedActorMat,coatMat},
   cast,interactions,
   legacyCast?duo?.registry:originalCharacters,
   duo?undefined:{random:Math.random,climate:villageWeather(season)})
-if(!legacyCast)fitFringe(residents.views[0].root,showIgna?'./igna.glb':'./aurelia.glb',showIgna?'Igna':'Aurelia').catch(error=>console.warn('Using procedural fringe',error))
+if(!legacyCast)for(const {id,root} of residents.views){
+  const name=id[0].toUpperCase()+id.slice(1)
+  fitFringe(root,'./'+id+'.glb',name).catch(error=>console.warn('Using procedural fringe for '+id,error))
+}
 // Resolve deep links against the live position before the camera takes a snapshot.
 if(!duo)residents.update(0,false,true,null,villageWeather(season))
 const winterModels=holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap})

@@ -72,3 +72,24 @@ test('Igna has mirrored horns',()=>{
   }
   actor.root.removeFromParent()
 })
+
+test('Aurelia and Igna share the stage side by side, then both explore the village',async()=>{
+  const {originalCast}=await import('../village/layout.js')
+  const {placeResidents}=await import('../village/residents.js')
+  const scene=placeResidents(kit,originalCast,new Set(),originalCharacters,{random:()=>.37})
+  assert.deepEqual(scene.views.map(v=>v.id),['aurelia','igna'])
+  const walked=new Set()
+  for(let i=0;i<900;i++){
+    scene.update(i/10,false,false)
+    for(const {id,state} of scene.people){
+      if(!i){
+        const {x,y,z}=originalCast.find(p=>p.id===id)
+        assert.ok(Math.hypot(state.position[0]-x,state.position[1]-y,state.position[2]-z)<.001)
+      }
+      if(state.moving)walked.add(id)
+      assert.ok(state.position.every(Number.isFinite))
+    }
+  }
+  assert.equal(walked.size,2)
+  for(const view of scene.views)view.root.removeFromParent()
+})

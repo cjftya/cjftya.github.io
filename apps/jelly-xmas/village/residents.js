@@ -15,7 +15,8 @@ export function placeResidents(kit,placements,interactions,registry=characters,s
   const residents=new Map(),views=[]
   let storage
   try{storage=globalThis.localStorage}catch{}
-  const enabled=placements.length>=14,seats=createReservations(enabled),company=createCompany(enabled?seats:null,storage,session?.random),routines=new Map(),active=new Map(),meetings=[],visitors=[]
+  const stageMarks=new Map(placements.filter(p=>p.stageMark!=null).map(p=>[p.id,p.stageMark]))
+  const enabled=placements.length>=14,seats=createReservations(enabled,stageMarks),company=createCompany(enabled?seats:null,storage,session?.random),routines=new Map(),active=new Map(),meetings=[],visitors=[]
   const frustum=new Frustum(),vp=new Matrix4(),bounds=new Sphere()
   let lastTime
   function draw(entry,t,sample=true){

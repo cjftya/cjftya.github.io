@@ -50,7 +50,7 @@ export function route(from,to,walking=false){
   return {ids,points:[nodes[from],...parts.flat()],length:cost.get(to)}
 }
 
-export function createReservations(festival=false){
+export function createReservations(festival=false,stageMarks=new Map()){
   const held=new Map(),queues=new Map()
   function dequeue(actor){
     for(const line of queues.values())line.delete(actor)
@@ -77,7 +77,8 @@ export function createReservations(festival=false){
       const slots=festival&&id==='stage'?(row==null?stop.slots.slice(0,7):[stop.slots[7+row]]):stop.slots
       const available=slots.filter(s=>!taken.has(s))
       if(id==='stage')available.sort((a,b)=>Math.abs(a.position[0])-Math.abs(b.position[0]))
-      const slot=available[0]
+      const mark=id==='stage'&&!festival?stop.slots[stageMarks.get(actor)]:null
+      const slot=available.includes(mark)?mark:available[0]
       if(slot)held.set(actor,slot)
       return slot??null
     },

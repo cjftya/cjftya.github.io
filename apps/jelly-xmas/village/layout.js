@@ -1,5 +1,11 @@
 export const bounds={x:[-35,35],y:[-1,12],z:[-31,25],zoom:[.20,5]}
 
+// Leave the centre mark clear for the two wide silhouettes.
+export const originalCast=[
+  {id:'aurelia',x:-1.77,y:.844,z:13.88,stageMark:2,scale:.87,zoom:4.55},
+  {id:'igna',x:1.19,y:.844,z:13.88,stageMark:4,scale:.87,zoom:4.55}
+]
+
 // Camera tuple: focus x/y/z, yaw, pitch, zoom. First entry is home.
 export const landmarks=[
   {id:'overview',name:'마을 전경',camera:[0,3.87,0,0,.218,1.01]},
