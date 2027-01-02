@@ -173,27 +173,139 @@ function lockChains(geometry){
   return chains
 }
 
-export function hairMotion(back){
+// The arms and collar move in torso space. Sample their capsules in hair
+// space so that head tilt, actor scale and stage rotation cancel correctly.
+function obstacles(root,back){
+  const inv=new Matrix4(),segments=[]
+  function add(start,end,radius){
+    if(start&&end)segments.push({start,end,radius,a:new Vector3(),b:new Vector3()})
+  }
+  if(root){
+    for(const bell of root.getObjectsByProperty('name','bell')){
+      const arm=bell.parent.parent
+      add(arm,bell,.117)
+      add(bell,bell.parent.getObjectByName('aureliaWrist'),.145)
+    }
+    const collar=root.getObjectByName('mantle')
+    if(collar)add(collar,collar,.245)
+  }
+  const closest=new Vector3(),axis=new Vector3()
+  return {
+    update(){
+      if(!segments.length)return
+      back.updateWorldMatrix(true,false)
+      inv.copy(back.matrixWorld).invert()
+      const size=inv.getMaxScaleOnAxis()*root.scale.x
+      for(const s of segments){
+        s.start.getWorldPosition(s.a).applyMatrix4(inv)
+        s.end.getWorldPosition(s.b).applyMatrix4(inv)
+        s.r=s.radius*size
+      }
+    },
+    depth(point){
+      let amount=0
+      for(const {a,b,r} of segments){
+        axis.subVectors(b,a)
+        const u=MathUtils.clamp(closest.subVectors(point,a).dot(axis)/(axis.lengthSq()||1),0,1)
+        closest.copy(a).addScaledVector(axis,u)
+        amount=Math.max(amount,r+24-closest.distanceTo(point))
+      }
+      return amount
+    }
+  }
+}
+
+// Separate short wisps from the longer cheek curls. Their pivot is at
+// the temple, with no displacement above the part or through the face.
+export function fringeMotion(scene,root){
+  const hands=root?.getObjectsByProperty('name','aureliaWrist')??[]
+  const hand=new Vector3(),inv=new Matrix4()
+  const bones=bind(scene,4,({x,y,z})=>{
+    const cheek=smooth(-y,.025,.29)
+    const weight=smooth(-y,-.34,.12)*smooth(z,.07,.31)
+    const side=x<0?1:3
+    return [weight*(1-cheek),weight*cheek,0,side,side+1]
+  })
+  const locks=bones.map((bone,i)=>({bone,sign:i<2?-1:1,lag:spring(i%2?11:18),
+    cheek:i%2===1,release:spring(22),temple:new Vector3(i<2?-.43:.43,-.21,.37)}))
+  return (t,p,turnLag=0)=>{
+    scene.updateWorldMatrix(true,false)
+    inv.copy(scene.matrixWorld).invert()
+    for(const {bone,sign,lag,cheek,release,temple} of locks){
+      let pressure=0
+      if(cheek)for(const wrist of hands){
+        wrist.getWorldPosition(hand).applyMatrix4(inv)
+        pressure=Math.max(pressure,1-smooth(hand.distanceTo(temple),.19,.42))
+      }
+      const lift=release(t,pressure)
+      const target=p.scan+.42*p.tilt
+      const inertia=lag(t,target)-target
+      const angle=MathUtils.clamp(.22*inertia+.085*turnLag+.032*p.trail+.012*p.swing+
+        .006*Math.sin(1.6*t+sign),-.065,.065)
+      bone.rotation.z=angle
+      bone.position.set(-.15*angle+sign*.048*lift,.32*Math.abs(angle)-.29*sign*angle+.046*lift,.36*Math.abs(angle))
+    }
+  }
+}
+
+export function hairMotion(back,root){
   const waves=back.getObjectByName('Aurelia_Waves')
   const ids=lockChains(waves.geometry)
-  const bones=bind(back,24,({y},i)=>{
-    const first=1+ids[i]*2
-    const free=smooth(-y,110,488),tip=smooth(-y,295,655)
-    return [free*(1-tip),free*tip,0,first,first+1]
+  const collision=obstacles(root,back)
+  // Keep a small set of actual surface samples per chain for collision.
+  const probes=Array.from({length:12},()=>new Map())
+  const bones=bind(back,36,({x,y,z},i)=>{
+    const first=1+ids[i]*3
+    const free=smooth(-y,110,360),mid=smooth(-y,225,455),tip=smooth(-y,406,652)
+    if(y< -180&&y> -660){
+      const bin=Math.floor(-y/70)*32+Math.floor(x/85)
+      const samples=probes[ids[i]]
+      if(!samples.has(bin)||samples.get(bin).z<z)samples.set(bin,new Vector3(x,y,z))
+    }
+    return [free*(1-mid),free*mid*(1-tip),free*mid*tip,first,first+1,first+2]
   })
   const locks=Array.from({length:12},(_,i)=>{
     const rate=6.2+1.14*(i%6)+.43*Math.sin(i*3)
-    return {base:spring(rate+5),tip:spring(rate,.71),turn:spring(rate+1)}
+    return {base:spring(rate+9),mid:spring(rate+4),tip:spring(rate,.71),
+      turn:spring(rate+1),contact:spring(25,.91),samples:[...probes[i].values()]}
   })
+  const worldDown=new Vector3(),inv=new Matrix4(),point=new Vector3()
+  const heading=new Vector3(),follow=spring(10)
+  let lastYaw=0,continuous=0
   return (t,p)=>{
-    const drive=.24*p.trail+.063*p.swing-.44*p.tilt-.16*p.swayLag
+    collision.update()
+    back.updateWorldMatrix(true,false)
+    worldDown.set(0,-1,0).transformDirection(inv.copy(back.matrixWorld).invert())
+    // Unwrap the actual head direction, including turns across ±π.
+    heading.set(0,0,1).transformDirection(back.matrixWorld)
+    const yawNow=Math.atan2(heading.x,heading.z),delta=yawNow-lastYaw
+    continuous+=Math.atan2(Math.sin(delta),Math.cos(delta))
+    lastYaw=yawNow
+    const turnLag=MathUtils.clamp(follow(t,continuous)-continuous,-.55,.55)
+    const drive=.24*p.trail+.063*p.swing-.22*p.tilt-.16*p.swayLag+.22*worldDown.x
     for(let i=0;i<locks.length;i++){
-      const {base,tip,turn}=locks[i]
-      const flow=drive+.008*Math.sin(1.65*t+i*.93)
+      const {base,mid,tip,turn,contact,samples}=locks[i]
+      const phase=t*1.26+i*.93
+      const flow=drive+.008*Math.sin(phase)
       const lean=MathUtils.clamp(tip(t,flow),-.18,.18)
-      const yaw=turn(t,-.24*p.trail+.019*p.swing-.34*p.scan)
-      bones[2*i].rotation.set(0,.42*yaw,.53*base(t,flow))
-      bones[2*i+1].rotation.set(.013*p.walk,yaw,lean)
+      const yaw=turn(t,.32*turnLag-.24*p.trail+.019*p.swing-.34*p.scan)
+      const upper=bones[3*i],middle=bones[3*i+1],end=bones[3*i+2]
+      upper.rotation.set(0,.26*yaw,.33*base(t,flow))
+      middle.rotation.set(.008*p.walk,.64*yaw,.71*mid(t,flow))
+      end.rotation.set(.013*p.walk+.009*Math.sin(phase-.7),yaw,lean)
+      let depth=0
+      for(const sample of samples){
+        const joint=sample.y< -530?end:sample.y< -340?middle:upper
+        depth=Math.max(depth,collision.depth(point.copy(sample).applyQuaternion(joint.quaternion)))
+      }
+      // Flow around the shoulder toward the outside and back. Release
+      // pressure gradually without allowing the spring to pull inward.
+      const push=Math.min(65,Math.max(depth*.74,contact(t,depth)))
+      const side=(i<6?-1:1)*push*(i%6>=4?.78:.24)
+      upper.position.set(.45*side,0,-.42*push)
+      middle.position.set(side,0,-.82*push)
+      end.position.set(.72*side,4.5*Math.sin(phase-.8),-.6*push)
     }
+    return turnLag
   }
 }

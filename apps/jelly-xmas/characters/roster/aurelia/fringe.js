@@ -1,5 +1,5 @@
 import {pearlFinish} from './finish.js'
-import {hairMotion} from './silk.js'
+import {hairMotion,fringeMotion} from './silk.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
 // Load after rigid batching so the strand texture keeps its own UVs.
@@ -18,7 +18,8 @@ export async function fitFringe(root,url){
   for(const child of back.children)child.visible=false
   waves.scale.multiplyScalar(1/back.parent.scale.x)
   back.add(waves)
-  back.userData.animateTips=hairMotion(back)
+  const rear=hairMotion(back,root),front=fringeMotion(scene,root)
+  back.userData.animateTips=(t,p)=>front(t,p,rear(t,p))
   fallback.parent.parent.add(scene)
   fallback.visible=false
 }

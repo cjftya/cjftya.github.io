@@ -214,3 +214,47 @@ test('Aurelia keeps the stance ankle planted through eight steps with shoulder f
   }
   actor.root.removeFromParent()
 })
+
+test('Hair follows turns across the yaw seam, clears contact and resets after a time jump',async()=>{
+  const {Group,Mesh,BufferGeometry,Float32BufferAttribute}=await import('three')
+  const {hairMotion,fringeMotion}=await import('./roster/aurelia/silk.js')
+  const root=new Group(),back=new Group(),front=new Group(),hand=new Group(),collar=new Group()
+  root.add(back,front,hand,collar)
+  back.scale.setScalar(1/395)
+  collar.name='mantle'
+  hand.name='aureliaWrist'
+  function strand(parent,name,vertices){
+    const g=new BufferGeometry().setAttribute('position',new Float32BufferAttribute(vertices,3))
+    g.setIndex([0,1,2])
+    const m=new Mesh(g)
+    m.name=name
+    parent.add(m)
+  }
+  strand(back,'Aurelia_Waves',[143,0,10,180,-405,50,206,-630,40])
+  strand(front,'Aurelia_Fringe',[.13,.4,.4,.4,-.12,.4,.43,-.28,.37])
+  const rear=hairMotion(back,root),bangs=fringeMotion(front,root)
+  const fringe=front.getObjectByName('Aurelia_Fringe')
+  assert.equal(fringe.geometry.attributes.skinWeight.getX(0),1)
+  const bones=back.getObjectByName('Aurelia_Waves').skeleton.bones
+  assert.equal(bones.length,37)
+  const cheek=fringe.skeleton.bones[4]
+  const pose={scan:0,trail:0,swing:0,tilt:0,swayLag:0,walk:0}
+  function update(t,yaw){
+    root.rotation.y=yaw
+    const lag=rear(t,pose)
+    bangs(t,pose,lag)
+    return lag
+  }
+  hand.position.set(.43,-.21,.37)
+  collar.position.set(180/395,-405/395,50/395)
+  update(0,Math.PI-.02)
+  assert.ok(bones.some(b=>b.position.z< -20))
+  assert.ok(cheek.position.y>.04)
+  const lag=update(1/60,-Math.PI+.02)
+  assert.ok(lag<0&&lag>-.041)
+  hand.position.y=collar.position.y=-3
+  for(let i=2;i<=100;i++)update(i/60,-Math.PI+.02)
+  assert.ok(bones.every(b=>Math.abs(b.position.z)<.01))
+  assert.ok(cheek.position.y<.01)
+  assert.equal(update(10,0),0)
+})

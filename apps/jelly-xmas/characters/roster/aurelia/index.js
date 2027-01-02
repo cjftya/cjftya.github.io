@@ -225,10 +225,11 @@ function outfit(kit,{body,sides,fit}){
     }
     for(const s of [-1,1])oval(dress,gold,s*32,y,z-8,5,5,4)
   }
-  for(const {sign:s,arm,elbow,foot} of sides){
+  for(const {sign:s,arm,elbow,wrist,foot} of sides){
     const upper=group(arm),bell=group(elbow)
     upper.name='upperSilk'
     bell.name='bell'
+    wrist.name='aureliaWrist'
     upper.userData.deforming=bell.userData.deforming=true
     lock(upper,pearl,[[-.247,.072,.073],[-.214,.086,.083],[-.188,.086,.084],
       [-.148,.095,.092],[-.131,.091,.088],[-.052,.114,.108],[.044,.069,.07]])
