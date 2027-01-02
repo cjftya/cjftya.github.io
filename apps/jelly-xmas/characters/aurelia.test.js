@@ -258,3 +258,43 @@ test('Hair follows turns across the yaw seam, clears contact and resets after a 
   assert.ok(cheek.position.y<.01)
   assert.equal(update(10,0),0)
 })
+
+test('Both palms and fingers clear the skirt and bell cuffs throughout a walking cycle',async()=>{
+  const {createActor}=await import('./rig.js')
+  const {Vector3,Raycaster,DoubleSide}=await import('three')
+  const design=originalCharacters.get('aurelia')
+  let sides
+  const actor=createActor(kit,{...design,dress(k,rig){
+    sides=rig.sides
+    return design.dress(k,rig)
+  }},{x:0,y:0,z:0,yaw:0,scale:1})
+  const ray=new Raycaster(),meshes=[],hands=new Set()
+  for(const name of ['bell','upperSilk','aureliaTrain','aureliaWrist']){
+    for(const group of actor.root.getObjectsByProperty('name',name))group.traverse(node=>{
+      if(!node.isMesh)return
+      node.material.side=DoubleSide
+      if(name==='aureliaWrist')hands.add(node)
+      meshes.push(node)
+    })
+  }
+  for(let frame=0;frame<90;frame++){
+    const t=frame/60
+    actor.update(t,{position:[0,0,0],yaw:0,weight:1,stride:2*t,amount:1,age:4,at:null,moving:true})
+    if(frame<30||frame%3)continue
+    actor.root.updateMatrixWorld(true)
+    for(const mesh of meshes)if(mesh.isSkinnedMesh){
+      mesh.skeleton.update()
+      mesh.boundingSphere=null
+    }
+    for(const {sign,wrist,fingers} of sides){
+      const palm=wrist.localToWorld(new Vector3(0,-.055,.01))
+      const finger=fingers.localToWorld(new Vector3(sign*.017,-.05,0))
+      for(const point of [palm,finger])for(const slope of [0,.25]){
+        const dir=new Vector3(0,slope,1).normalize()
+        ray.set(point.clone().addScaledVector(dir,2),dir.negate())
+        assert.ok(hands.has(ray.intersectObjects(meshes,false)[0]?.object),'hand '+sign+' frame '+frame)
+      }
+    }
+  }
+  actor.root.removeFromParent()
+})

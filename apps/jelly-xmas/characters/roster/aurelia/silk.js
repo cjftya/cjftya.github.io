@@ -265,7 +265,7 @@ export function hairMotion(back,root){
     return [free*(1-mid),free*mid*(1-tip),free*mid*tip,first,first+1,first+2]
   })
   const locks=Array.from({length:12},(_,i)=>{
-    const rate=6.2+1.14*(i%6)+.43*Math.sin(i*3)
+    const rate=6.7+.98*(i%6)+.12*Math.sin(i*3)
     return {base:spring(rate+9),mid:spring(rate+4),tip:spring(rate,.71),
       turn:spring(rate+1),contact:spring(25,.91),samples:[...probes[i].values()]}
   })
@@ -285,14 +285,14 @@ export function hairMotion(back,root){
     const drive=.24*p.trail+.063*p.swing-.22*p.tilt-.16*p.swayLag+.22*worldDown.x
     for(let i=0;i<locks.length;i++){
       const {base,mid,tip,turn,contact,samples}=locks[i]
-      const phase=t*1.26+i*.93
-      const flow=drive+.008*Math.sin(phase)
+      const phase=t*1.12+.18*(i%6)+(i<6?0:.38)
+      const flow=drive+.004*Math.sin(phase)
       const lean=MathUtils.clamp(tip(t,flow),-.18,.18)
       const yaw=turn(t,.32*turnLag-.24*p.trail+.019*p.swing-.34*p.scan)
       const upper=bones[3*i],middle=bones[3*i+1],end=bones[3*i+2]
       upper.rotation.set(0,.26*yaw,.33*base(t,flow))
       middle.rotation.set(.008*p.walk,.64*yaw,.71*mid(t,flow))
-      end.rotation.set(.013*p.walk+.009*Math.sin(phase-.7),yaw,lean)
+      end.rotation.set(.013*p.walk+.005*Math.sin(phase-.7),yaw,lean)
       let depth=0
       for(const sample of samples){
         const joint=sample.y< -530?end:sample.y< -340?middle:upper
@@ -304,7 +304,7 @@ export function hairMotion(back,root){
       const side=(i<6?-1:1)*push*(i%6>=4?.78:.24)
       upper.position.set(.45*side,0,-.42*push)
       middle.position.set(side,0,-.82*push)
-      end.position.set(.72*side,4.5*Math.sin(phase-.8),-.6*push)
+      end.position.set(.72*side,2.7*Math.sin(phase-.8),-.6*push)
     }
     return turnLag
   }

@@ -64,6 +64,10 @@ export const motion={
     wrist.rotation.x-=.27*p.signature
     arm.scale.x*=1-.16*p.signature
     arm.scale.z*=1-.13*p.signature
+    // Swing outside the wide skirt. Give gestures control as they blend in.
+    const clearance=p.walk*(1-Math.min(1,Math.max(p.signature,p.laugh,p.surprise,p.wave,p.reach,p.playKeys,p.scoop,p.point)))
+    arm.rotation.z+=s*.15*clearance
+    arm.rotation.x-=.10*clearance
     outingArms(part,p)
   }
 }
