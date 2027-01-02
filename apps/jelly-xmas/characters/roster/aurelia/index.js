@@ -1,3 +1,4 @@
+import {celestialSeal} from './sigil.js'
 import {radiance} from './radiance.js'
 import {dressFinish} from './finish.js'
 import {garmentMotion} from './silk.js'
@@ -46,6 +47,9 @@ function halo(kit,{head}){
   const outer=kit.group(ring),inner=kit.group(ring)
   outer.name='haloStars'
   inner.name='haloGems'
+  celestialSeal(kit,outer,inner)
+  star(kit,inner,0,0,0,.145,'#ffb962')
+  for(const z of [-.02,.02])star(kit,inner,0,0,z,.084,'#fff7d3')
   const lights=[],tau=2*Math.PI
   for(const [r,w,tint] of [[.795,.012,'#ffce82'],[.74,.005,'#f6cdff'],[.683,.004,'#ffe6ab']])
     kit.mesh(ring,new TorusGeometry(r,w,6,96),tint,0,0,0)
@@ -89,7 +93,7 @@ function halo(kit,{head}){
         gem.scale.setScalar(.22+.18*pulse)
         // Fade each spark out before resetting it to the rim.
         const u=(t*.38+phase*1.618)%1
-        const angle=phase+outer.rotation.z-.28*u,r=.79+.19*u
+        const angle=phase+outer.rotation.z-.28*u,r=.87+.23*u
         mote.position.set(Math.sin(angle)*r,Math.cos(angle)*r,.04)
         mote.material.opacity=.95*Math.sin(Math.PI*u)**2
         mote.scale.setScalar(.058+.038*pulse)

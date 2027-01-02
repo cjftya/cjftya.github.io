@@ -355,3 +355,23 @@ test('Aurelia counter-rotates both halo layers at rest and carries the light thr
   assert.ok(Math.abs(outer.rotation.z+2*Math.PI)<1e-6)
   actor.root.removeFromParent()
 })
+
+test('Aurelia seal is readable from either side with two independent layers',async()=>{
+  const {createActor}=await import('./rig.js')
+  const actor=createActor(kit,originalCharacters.get('aurelia'),{x:0,y:0,z:0,yaw:0,scale:1})
+  for(const [layer,parent] of [['haloCrown','haloStars'],['haloCompass','haloGems']]){
+    const mesh=actor.root.getObjectByName(layer)
+    assert.equal(mesh.parent.name,parent)
+    const g=mesh.geometry,indices=g.index.array
+    assert.ok(g.attributes.position.array.every(Number.isFinite))
+    assert.equal(g.attributes.color.count,g.attributes.position.count)
+    for(let i=0;i<indices.length;i+=12){
+      for(let j=0;j<6;j+=3){
+        assert.equal(indices[i+j],indices[i+j+8])
+        assert.equal(indices[i+j+1],indices[i+j+7])
+        assert.equal(indices[i+j+2],indices[i+j+6])
+      }
+    }
+  }
+  actor.root.removeFromParent()
+})
