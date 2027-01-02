@@ -298,3 +298,29 @@ test('Both palms and fingers clear the skirt and bell cuffs throughout a walking
   }
   actor.root.removeFromParent()
 })
+
+test('Crown is closed and every triangle clears the inner scalp ellipsoid',async()=>{
+  const {hairCrown}=await import('./roster/aurelia/crown.js')
+  const {Vector3}=await import('three')
+  const mesh=hairCrown(),g=mesh.geometry
+  const edges=new Map(),indices=g.index.array
+  function vertex(i){
+    const v=new Vector3().fromBufferAttribute(g.attributes.position,i)
+    return v.set(v.x/201,(v.y-40)/166,(v.z+42)/184)
+  }
+  for(let i=0;i<indices.length;i+=3){
+    const [a,b,c]=indices.subarray(i,i+3)
+    for(const [u,v] of [[a,b],[b,c],[c,a]]){
+      const key=u+':'+v
+      assert.ok(!edges.has(key),'duplicate directed edge '+key)
+      edges.set(key,v+':'+u)
+    }
+    // A supporting plane outside the unit sphere keeps the entire
+    // face clear, including the middle of each triangle.
+    const p=vertex(a),normal=vertex(b).sub(p).cross(vertex(c).sub(p)).normalize()
+    assert.ok(normal.dot(p)>1,'inward or intersecting crown face '+i/3)
+  }
+  for(const reverse of edges.values())assert.ok(edges.has(reverse),'open seam '+reverse)
+  g.dispose()
+  mesh.material.dispose()
+})

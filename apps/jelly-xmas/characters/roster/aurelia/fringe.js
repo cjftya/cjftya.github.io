@@ -1,3 +1,4 @@
+import {hairCrown} from './crown.js'
 import {pearlFinish} from './finish.js'
 import {hairMotion,fringeMotion} from './silk.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -15,6 +16,7 @@ export async function fitFringe(root,url){
   waves.material.emissiveMap=waves.material.map
   waves.material.emissive.setRGB(1.03,.73,.64)
   pearlFinish(waves.material)
+  back.parent.add(hairCrown(waves.material))
   for(const child of back.children)child.visible=false
   waves.scale.multiplyScalar(1/back.parent.scale.x)
   back.add(waves)
