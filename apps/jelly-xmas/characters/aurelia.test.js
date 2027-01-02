@@ -259,10 +259,10 @@ test('Hair follows turns across the yaw seam, clears contact and resets after a 
   assert.equal(update(10,0),0)
 })
 
-test('Both palms and fingers clear the skirt and bell cuffs throughout a walking cycle',async()=>{
+for(const id of ['aurelia','igna'])test(id+' — Both palms and fingers clear the skirt and bell cuffs throughout a walking cycle',async()=>{
   const {createActor}=await import('./rig.js')
   const {Vector3,Raycaster,DoubleSide}=await import('three')
-  const design=originalCharacters.get('aurelia')
+  const design=originalCharacters.get(id)
   let sides
   const actor=createActor(kit,{...design,dress(k,rig){
     sides=rig.sides

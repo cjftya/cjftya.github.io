@@ -59,9 +59,20 @@ export function createCanvasRenderer(canvas,resources){
       const {x,y,z}=normal
       return .92+.21*(.52*x+.78*y+.35*z)+.07*Math.max(0,-.53*x+.55*y-.65*z)
     }
+    // glTF stores its UV origin at the top left. Cache the decoded atlas once.
+    function strands(mat){
+      if(mat.userData.atlas)return mat.userData.atlas
+      const image=mat.map.image,canvas=document.createElement('canvas')
+      canvas.width=image.width
+      canvas.height=image.height
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(image,0,0)
+      const pixels=new Uint32Array(ctx.getImageData(0,0,image.width,image.height).data.buffer)
+      return mat.userData.atlas={size:image.width,read:()=>pixels,hair:true}
+    }
     function raster(m){
       let g=m.geometry,p=g.attributes.position,ix=g.index?.array,n=ix?ix.length:p.count,M=m.matrixWorld,mat=m.material
-      const portrait=mat.userData.portrait,texels=portrait?.read(),uv=g.attributes.uv
+      const portrait=mat.userData.strands&&mat.map?strands(mat):mat.userData.portrait,texels=portrait?.read(),uv=g.attributes.uv
       // Static land has world-space vertices. Cache its camera-independent face
       // lighting and only shade triangles which can cover a pixel in this view.
       const baked=m.userData.fixed?(m.userData.baked??=new Uint32Array(n/3)):null
@@ -140,6 +151,12 @@ export function createCanvasRenderer(canvas,resources){
         if(left>right||top>bottom)continue
         let color=0xff000000|R|G<<8|B<<16,dx=V/D,dy=-Y/D
         let lightA=0,duLight=0,dvLight=0,ru=0,rv=0,gu=0,gv=0,bu=0,bv=0
+        if(portrait?.hair){
+          const normals=g.attributes.normal
+          lightA=softLight(normals,ix?ix[i]:i,M)
+          duLight=softLight(normals,ix?ix[i+1]:i+1,M)-lightA
+          dvLight=softLight(normals,ix?ix[i+2]:i+2,M)-lightA
+        }
         if(mat.userData.actor){
           const normals=g.attributes.normal,rgb=g.attributes.color.array,k=i*3
           // The CPU path also interpolates baked hair reflections over each triangle.
@@ -164,7 +181,11 @@ export function createCanvasRenderer(canvas,resources){
               const ia=ix?ix[i]:i,ib=ix?ix[i+1]:i+1,ic=ix?ix[i+2]:i+2,N=portrait.size
               const tx=(1-u-v)*uv.getX(ia)+u*uv.getX(ib)+v*uv.getX(ic)
               const ty=(1-u-v)*uv.getY(ia)+u*uv.getY(ib)+v*uv.getY(ic)
-              data[j]=texels[Math.min(N-1,Math.max(0,(1-ty)*N|0))*N+Math.min(N-1,Math.max(0,tx*N|0))]
+              const sample=texels[Math.min(N-1,Math.max(0,(portrait.hair?ty:1-ty)*N|0))*N+Math.min(N-1,Math.max(0,tx*N|0))]
+              if(portrait.hair){
+                const f=1.14*(lightA+u*duLight+v*dvLight)
+                data[j]=0xff000000|Math.min(255,(sample&255)*f)|Math.min(255,((sample>>8)&255)*f)<<8|Math.min(255,((sample>>16)&255)*f)<<16
+              }else data[j]=sample
             }else if(lightA){
               let f=lightA+u*duLight+v*dvLight
               if(mat.map===detailAtlas&&uv&&uv.getY(i)>0){

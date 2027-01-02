@@ -4,6 +4,7 @@ import {trainAt} from './rail.js'
 
 // Reactions are original village choreography inspired by the supplied designs.
 export const reactions={
+  igna:['stars',1,.12,.87,'내 곁에 있으면 춥지 않을 거야.'],
   aurelia:['stars',-1,.08,.84,'저 별빛이 모두에게 닿기를.'],
   ddddragon:['roar',1,.14,1.28,'크앙! 눈을 잡았다!'],
   aya:['wish',-1,.17,.77,'살포시 손에 내려왔어.'],

@@ -6,7 +6,7 @@ export function paintEye(c,curve,dot,style,h,gaze){
   c.clip(new Path2D(opening))
   c.translate(gaze,0)
   const iris=c.createLinearGradient(0,-.049,0,.055)
-  for(const [t,col] of [[0,'#250f35'],[.36,'#542475'],[.71,'#ab5bc6'],[1,'#ffcdaf']])iris.addColorStop(t,col)
+  for(const [t,col] of (style?.irisStops??[[0,'#250f35'],[.36,'#542475'],[.71,'#ab5bc6'],[1,'#ffcdaf']]))iris.addColorStop(t,col)
   dot(-.005,-.008,.069,.073,iris)
   dot(-.005,-.009,.019,.032,'#2f113d')
   for(let i=0;i<15;i++){

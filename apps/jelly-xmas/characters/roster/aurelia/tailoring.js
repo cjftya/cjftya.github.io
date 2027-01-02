@@ -2,14 +2,14 @@ import {BufferGeometry,Float32BufferAttribute,Color} from 'three'
 
 // A lined, flared sleeve anchored at the elbow. The lower edge hangs past
 // the wrist, while the inside edge recedes to leave the palm free.
-export function sleeve(kit,{elbow,sign:s},star){
+export function sleeve(kit,{elbow,sign:s},star,fire=false){
   const {mesh,sweep}=kit
   const n=32,rows=10,positions=[],indices=[],colors=[]
-  const shadow=new Color(0xb78396),light=new Color(0xfff7e9),c=new Color()
+  const shadow=new Color(fire?0x300d21:0xb78396),light=new Color(fire?0x9f2241:0xfff7e9),c=new Color()
   function at(a,t,pad=0){
     const drop=.213-.056*Math.cos(a)-.068*Math.sin(a)
     const fold=Math.sin(a*6+t)*.013*t*t
-    const r=.082+.121*t*t+fold+pad
+    const r=.082+(fire ? .064:.121)*t*t+fold+pad
     return [s*(r*Math.cos(a)-t*t*.043),.034-(drop+.034)*t,r*.98*Math.sin(a)]
   }
   for(let i=0;i<=rows;i++)for(let j=0;j<n;j++){
@@ -32,7 +32,7 @@ export function sleeve(kit,{elbow,sign:s},star){
   inside.deleteAttribute('color')
   inside.setIndex(indices.slice().reverse())
   inside.computeVertexNormals()
-  mesh(elbow,inside,0x48224c,0,0,0)
+  mesh(elbow,inside,fire?0x400e21:0x48224c,0,0,0)
   for(const [t,w,col] of [[1,.008,0xffc375],[.934,.003,0xbb8769]]){
     sweep(elbow,col,Array.from({length:25},(_,j)=>[...at(j*Math.PI/12,t,.002),w]),6,2)
   }
@@ -41,15 +41,15 @@ export function sleeve(kit,{elbow,sign:s},star){
       const a=i*.48
       return [...at(Math.PI/2+dir*(.59+.26*Math.sin(a)),.66+.19*Math.cos(a)*(.99-i/16),.004),.0045]
     })
-    sweep(elbow,0xb98c9b,path,6,2)
+    sweep(elbow,fire?0xffb45f:0xb98c9b,path,6,2)
   }
   star(kit,elbow,...at(Math.PI/2,.61,.008),.049)
 }
 
-export function boots(kit,foot,star){
+export function boots(kit,foot,star,pearl=0xffe9e3){
   const {lock,sweep}=kit
   // Rounded toe, tapered ankle, separate instep, heel and gilded sole.
-  const pearl=0xffe9e3,gold=0xf6b561
+  const gold=0xf6b561
   // A continuous shaft joins the back of the heel to the flared cuff.
   lock(foot,pearl,[[-.295,.079,.083,-.052],[-.25,.102,.109,-.031],
     [-.19,.112,.114,-.017],[-.122,.11,.11,-.009],[-.062,.11,.111]],28)
@@ -71,7 +71,7 @@ export function boots(kit,foot,star){
   }),6,2)
   for(const d of [-1,1]){
     sweep(foot,gold,[[0,-.219,.177,.009],[d*.054,-.162,.106,.009],[d*.105,-.132,.008,.006]])
-    sweep(foot,0xfffaf3,[[d*.084,-.29,.227,.001],[d*.051,-.271,.251,.004],[0,-.271,.263,.001]],6)
+    sweep(foot,pearl===0xffe9e3?0xfffaf3:0xaa3546,[[d*.084,-.29,.227,.001],[d*.051,-.271,.251,.004],[0,-.271,.263,.001]],6)
   }
   star(kit,foot,0,-.12,.148,.077)
 }

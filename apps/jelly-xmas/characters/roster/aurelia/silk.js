@@ -3,7 +3,7 @@ import {Bone,Float32BufferAttribute,MathUtils,Matrix4,Skeleton,SkinnedMesh,Uint1
 const smooth=MathUtils.smoothstep
 // Bind in the garment's local coordinates after rigid batching. The reference
 // bone anchors seams. All layers, including trim, use the same spatial weights.
-function bind(group,count,weights){
+export function bind(group,count,weights){
   const bones=Array.from({length:count+1},(_,i)=>{
     const bone=new Bone()
     bone.name=group.name+'_'+i
@@ -41,7 +41,7 @@ function bind(group,count,weights){
 
 // Exact damped response for a constant target over dt. Reset on time jumps
 // when the camera comes back to a previously unsampled resident.
-function spring(frequency,damping=.74){
+export function spring(frequency,damping=.74){
   let time,value=0,speed=0
   return (t,target)=>{
     const dt=t-time
@@ -248,8 +248,7 @@ export function fringeMotion(scene,root){
   }
 }
 
-export function hairMotion(back,root){
-  const waves=back.getObjectByName('Aurelia_Waves')
+export function hairMotion(back,root,waves=back.getObjectByName('Aurelia_Waves')){
   const ids=lockChains(waves.geometry)
   const collision=obstacles(root,back)
   // Keep a small set of actual surface samples per chain for collision.

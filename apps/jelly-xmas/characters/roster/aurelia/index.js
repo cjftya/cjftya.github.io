@@ -61,7 +61,7 @@ function halo(kit,{head}){
 
 // Sample a continuous fluted panel. The double winding keeps the train lined
 // when seen from below or through the opening in front.
-function panel(kit,parent,tint,point,mirror){
+export function panel(kit,parent,tint,point,mirror){
   const colors=[],base=new Color(tint),c=new Color()
   const positions=[],indices=[],rim=[],cols=80
   for(let j=0;j<=10;j++)for(let i=0;i<=cols;i++){
