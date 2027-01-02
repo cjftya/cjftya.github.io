@@ -1,3 +1,4 @@
+import {fitFringe} from './characters/roster/aurelia/fringe.js'
 import {originalCharacters} from './characters/registry.js'
 import {createCanvasRenderer} from './village/canvasRenderer.js'
 import {createSpeechBubble} from './village/speech.js'
@@ -1923,6 +1924,7 @@ const residents=placeResidents({world,group,mesh,box,cone,combinePet,pool,actorM
   cast,interactions,
   legacyCast?duo?.registry:originalCharacters,
   duo?undefined:{random:Math.random,climate:villageWeather(season)})
+if(!legacyCast)fitFringe(residents.views[0].root,'./aurelia.glb').catch(error=>console.warn('Using procedural fringe',error))
 // Resolve deep links against the live position before the camera takes a snapshot.
 if(!duo)residents.update(0,false,true,null,villageWeather(season))
 const winterModels=holidayModels({world,group,box,ball,cone,beam,glow,combinePet,glintMap})

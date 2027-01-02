@@ -6,12 +6,14 @@ export function hair(kit,{skull}){
   const cap=kit.group(skull)
   cap.scale.setScalar(1/395)
   const back=kit.group(cap)
+  const front=kit.group(cap)
+  front.name='fringeFallback'
   back.name='silverWaves'
   const shade=new Color(0x56375e),middle=new Color(0xc7a2ce),shine=new Color(0xfff6ff)
   // Fit the section to the projected tangent. The width follows the wave
   // instead of twisting the highlight around a tube at each inflection.
-  function lock(points,depth=.5,parent=cap){
-    const outer=parent===cap||points[1][2]>-45
+  function lock(points,depth=.5,parent=front){
+    const outer=parent===front||points[1][2]>-45
     const n=points.some(p=>p[3]>32)?(outer?24:12):12
     const {geometry:g}=kit.sweep(parent,0xffffff,points.map(([x,y,z,w,d=w*.68])=>
       [x,370-y,z,w,d]),n,outer?5:3)

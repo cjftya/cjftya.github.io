@@ -14,27 +14,36 @@ export const motion={
     p.blessing=strength('blessing')
     const rest=1-Math.max(p.signature,p.laugh,p.surprise,Math.min(1,p.wave))
     p.soft=Math.max(p.soft,rest)
-    p.tilt+=.218*rest
-    p.spread=-.006
-    p.legYaw=.143
+    p.tilt+=.282*rest
+    p.spread=-.005
+    p.legYaw=.025
     p.brow-=.12*rest
   },
-  outingPose:outingBody,
+  outingPose(p,travel){
+    outingBody(p,travel)
+    if(travel.at!=='stage')return
+    const weight=travel.weight*(1-p.walk)
+    p.shift-=.085*weight
+    p.sway-=.045*weight
+    p.crouch+=.013*weight
+  },
   poseArms(part,p,t){
     const {arm,elbow,wrist,sign:s}=part
     // Let the rig take over completely while walking, interacting or folding hands.
     const active=Math.max(p.walk,p.signature,p.laugh,p.surprise,p.wave,p.reach,p.playKeys,p.scoop,p.point)
     const w=Math.max(0,1-active)
+    part.foot.rotation.y=.39*w
     wrist.rotation.y=0
     const bend=s<0
+    wrist.position.y=-.204-(bend ? .073 : .008)*w
     const mix=(x,y)=>x+(y-x)*w
-    arm.scale.y=mix(arm.scale.y,1.19)
+    arm.scale.y=mix(arm.scale.y,1.21)
     arm.rotation.x=mix(arm.rotation.x,bend ? -.69 : -.18)
-    arm.rotation.z=mix(arm.rotation.z,s*(bend ? .59 : .49))
-    elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .89+.19*p.blessing : .24))
+    arm.rotation.z=mix(arm.rotation.z,s*(bend ? .49 : .39))
+    elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .80+.17*p.blessing : .24))
     elbow.rotation.x=mix(elbow.rotation.x,-.18)
     wrist.rotation.y=mix(wrist.rotation.y,bend ? -.18 : 0)
-    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.04+.05*Math.sin(2*t) : .06)
+    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.42+.05*Math.sin(2*t) : .06)
     wrist.scale.set(.94,1+.16*w,.88)
     aya.poseArms(part,p,t)
     // Longer bell cuffs need more room in front of the waist clasp.

@@ -169,7 +169,8 @@ export function portrait({lock},head,{skin},face={}){
         dot(.002,.026,.016,.004,'#ffe2e4')
       }
     }else if(soft>.5&&!(bloom&&startled)){
-      if(rose)curve('M-.06 .006 Q.016 .04 .076 -.022 Q.081 -.017 .079 -.011','#983843',.011)
+      if(face.softSmile)curve('M-.054 0 Q-.012 .022 .057 -.007','#b74e61',.007)
+      else if(rose)curve('M-.06 .006 Q.016 .04 .076 -.022 Q.081 -.017 .079 -.011','#983843',.011)
       else if(fox){
         curve('M-.056 0 Q.002 .019 .053 -.004 Q.018 .065 -.056 0','#af5257')
         dot(.005,.02,.022,.007,'#ff9e98')

@@ -6,7 +6,7 @@ import {paintEye} from './eye.js'
 import {Color,TorusGeometry,OctahedronGeometry,BufferGeometry,Float32BufferAttribute} from 'three'
 import {defineCharacter} from '../../model.js'
 
-const pearl=0xfff0e3,royal=0x503064,velvet=0x321b49,gold=0xffce81
+const pearl=0xfff0e3,royal=0x503064,velvet=0x321b49,gold=0xffce88
 const jewel=new OctahedronGeometry(1)
 // Alternating facets keep the four-point stars crisp in silhouette.
 const rays=new BufferGeometry()
@@ -36,9 +36,9 @@ function star({mesh},parent,x,y,z,size,color=gold){
 }
 
 function halo(kit,{head}){
-  const ring=kit.group(head,0,.055,-.83)
+  const ring=kit.group(head,0,.055,-1.03)
   ring.name='celestialHalo'
-  ring.scale.set(1.14,1.055,1)
+  ring.scale.set(1.18,1.068,1)
   for(const [r,w,tint] of [[.795,.012,'#ffce82'],[.74,.005,'#f6cdff'],[.683,.004,'#ffe6ab']])
     kit.mesh(ring,new TorusGeometry(r,w,6,96),tint,0,0,0)
   for(let i=0;i<8;i++){
@@ -115,7 +115,7 @@ function outfit(kit,{body,sides,fit}){
   // front leaves clearance for both knees during a stride.
   function layer(color,start,end,top,edge,radius,pleats,phase,decorate){
     const at=(u,v)=>{
-      const flare=(color===0x50236a||color===0x6d3972) ? .39*v*v : 0
+      const flare=(color===0x562967||color===0x502663) ? .58*v*v : 0
       const raw=start+(end-start)*u+flare*Math.cos(u*Math.PI)
       const a=raw+.10*(1-v)*Math.cos(raw*.5)+.057*Math.sin(v*Math.PI)*Math.cos(2*raw)
       const fold=Math.cos(pleats*a+phase+v*.68)
@@ -124,7 +124,7 @@ function outfit(kit,{body,sides,fit}){
       const drop=Math.max(0,y-688)
       const spread=1-Math.exp(-drop/88)
       const r=84+Math.min(196,drop*.391)+
-        spread*(radius-231+fold*6)+9*Math.cos(11*a+drop*.004)*spread
+        spread*(radius-231+fold*8)+9*Math.cos(11*a+drop*.004)*spread
       return [Math.sin(a)*r,500-y,Math.cos(a)*r*.82]
     }
     panel(kit,cloth,color,(a,v)=>at(.5+a/tau,v),color===pearl?start<0:undefined)
@@ -133,26 +133,33 @@ function outfit(kit,{body,sides,fit}){
     }
     decorate?.(at)
   }
-  layer(0x6d3972,.64,tau-.64,699,a=>1165-141*Math.cos(a)+18*Math.sin(7*a),222,13,1)
-  layer(0x50236a,.32,tau-.32,706,a=>1156-104*Math.cos(a)-44*Math.sin(a)+16*Math.sin(5*a),240,10,0,at=>{
+  layer(0x502663,.64,tau-.64,699,a=>1165-141*Math.cos(a)+18*Math.sin(7*a),222,13,1)
+  layer(0x562967,.48,tau-.48,706,a=>1156-104*Math.cos(a)-44*Math.sin(a)+16*Math.sin(5*a),240,10,0,at=>{
     for(const u of [.055,.917]){
       const [x,y,z]=at(u,.88)
       star(kit,cloth,x,y,z+6,28)
       trim(cloth,t=>at(u+.052*t,.93-.12*Math.sin(Math.PI*t)),2)
     }
   })
-  layer(0xffebdf,-Math.PI,Math.PI,691,a=>989-48*Math.cos(a+.7)+21*Math.sin(6*a),258,11,1)
-  layer(royal,-.11,1.61,701,(a,u)=>879+205*u,274,5,2,at=>{
+  layer(0x764586,.34,tau-.34,712,(a,u)=>1027+180*Math.pow(Math.sin(Math.PI*u),.57)+43*Math.sin(4*a+.5),247,12,2,at=>{
+    for(const u of [.082,.912]){
+      const [x,y,z]=at(u,.88)
+      star(kit,cloth,x,y,z+7,24)
+      trim(cloth,t=>at(u+.042*t,.91-.08*Math.sin(Math.PI*t)),2)
+    }
+  })
+  layer(0xffeadd,-Math.PI,Math.PI,691,a=>1002-49*Math.cos(a+.95)+16*Math.sin(6*a),258,11,1)
+  layer(royal,-.16,1.61,701,(a,u)=>903+184*u,274,5,2,at=>{
     const [x,y,z]=at(.32,.74)
     star(kit,cloth,x,y,z+6,27)
     trim(cloth,t=>at(.15+.48*t,.74+.16*Math.sin(t*2.4)),1.9,0xf3c4e5)
   })
   for(const s of [-1,1]){
     const left=s<0
-    const start=left?-Math.PI:.29,end=left ? .211 : Math.PI
+    const start=left?-Math.PI:.29,end=left ? .39 : Math.PI
     layer(pearl,start,end,696,(a,u)=>{
       const side=left?1-u:u
-      return 800+295*Math.sin(Math.min(1,side*1.56)*Math.PI/2)+22*Math.sin(a*5)+30*Math.sin(8*a+.7)
+      return 857+220*Math.sin(Math.min(1,side*1.56)*Math.PI/2)+17*Math.sin(a*5)+13*Math.sin(8*a+.7)
     },291,8,left?0:2,at=>{
       const side=t=>left?1-t:t
       trim(cloth,t=>at(side(.04+.25*t),t),3.1)
@@ -201,6 +208,8 @@ function outfit(kit,{body,sides,fit}){
       [-.148,.095,.092],[-.131,.091,.088],[-.052,.114,.108],[.044,.069,.07]])
     kit.oval(elbow,pearl,0,0,0,.086,.078,.085)
     sleeve(kit,{elbow,sign:s},star)
+    foot.scale.x=.648
+    foot.scale.z=.75
     boots(kit,foot,star)
   }
   return (t,p)=>{
@@ -209,11 +218,11 @@ function outfit(kit,{body,sides,fit}){
 }
 export const aurelia={
   ...defineCharacter({
-    id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x65305a},
+    id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x734260},
     fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true},
-    face:{contour:'oval',jaw:.164,cheekWidth:.299,temple:.395,headWidth:.93,paintEye,eyeWidth:1.085,eyeHeight:.98,eyeAngle:-.115,eyeGap:.166,eyeY:.074,blushOpacity:.6,mouthY:.215,
+    face:{contour:'oval',jaw:.186,cheekWidth:.29,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.12,eyeHeight:1.045,eyeAngle:-.057,eyeGap:.166,eyeY:.062,blushOpacity:.73,mouthY:.207,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
-      browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.82},
+      browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.89},
     shapeHand,parts:{hair,outfit,headwear:halo},textures:[embroidery],
     motion,routine
   }),

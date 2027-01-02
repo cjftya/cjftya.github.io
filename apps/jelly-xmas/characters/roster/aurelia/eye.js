@@ -6,12 +6,16 @@ export function paintEye(c,curve,dot,style,h,gaze){
   c.clip(new Path2D(opening))
   c.translate(gaze,0)
   const iris=c.createLinearGradient(0,-.049,0,.055)
-  for(const [t,col] of [[0,'#250f35'],[.45,'#542076'],[.78,'#b664cd'],[1,'#ffcdaf']])iris.addColorStop(t,col)
+  for(const [t,col] of [[0,'#250f35'],[.36,'#4a1d66'],[.71,'#a74ec3'],[1,'#ffcdaf']])iris.addColorStop(t,col)
   dot(-.005,-.008,.069,.073,iris)
-  dot(-.005,-.009,.022,.033,'#2f113d')
-  dot(-.027,-.025,.013,.014,'#fff5ff')
+  dot(-.005,-.009,.019,.032,'#2f113d')
+  for(let i=0;i<15;i++){
+    const a=i*.17+.37
+    dot(.05*Math.cos(a)-.005,.046*Math.sin(a),.002,.004,'#fff9e975')
+  }
+  dot(-.015,-.024,.011,.012,'#fff5ff')
   dot(.034,.026,.008,.006,'#ffddeb')
-  dot(-.008,.042,.021,.006,'#ffeacc')
+  dot(-.008,.042,.016,.005,'#ffeacc')
   c.restore()
   curve('M-.113 .023 C-.087 -.05 .012 -.086 .113 -.072 L.163 -.083 Q.13 -.063 .085 .015 L.093 -.037 Q-.01 -.06 -.113 .023','#291124')
   curve('M.056 -.06 L.091 -.096 L.081 -.059 L.129 -.09 L.11 -.051','#311529')

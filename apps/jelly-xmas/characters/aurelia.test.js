@@ -56,3 +56,22 @@ test('All four outing motions match the dragon without its stage roar',()=>{
     }
   }
 })
+
+test('Blender export keeps the fringe and moving waves separate with a shared texture',async()=>{
+  const {readFile}=await import('node:fs/promises')
+  const file=await readFile(new URL('../../../projects/jelly-xmas/aurelia.glb',import.meta.url))
+  assert.equal(file.toString('ascii',0,4),'glTF')
+  assert.equal(file.readUInt32LE(8),file.length)
+  const doc=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)))
+  const materials=new Set()
+  for(const name of ['Aurelia_Fringe','Aurelia_Waves']){
+    const node=doc.nodes.find(n=>n.name===name)
+    const primitive=doc.meshes[node.mesh].primitives[0]
+    const attributes=primitive.attributes
+    assert.equal(doc.accessors[attributes.POSITION].count,doc.accessors[attributes.TEXCOORD_0].count)
+    materials.add(primitive.material)
+  }
+  assert.equal(materials.size,1)
+  const tex=doc.materials[[...materials][0]].pbrMetallicRoughness.baseColorTexture
+  assert.ok(Number.isInteger(doc.images[doc.textures[tex.index].source].bufferView))
+})

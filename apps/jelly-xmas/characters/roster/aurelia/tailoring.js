@@ -7,10 +7,10 @@ export function sleeve(kit,{elbow,sign:s},star){
   const n=32,rows=10,positions=[],indices=[],colors=[]
   const shadow=new Color(0xb78396),light=new Color(0xfff7e9),c=new Color()
   function at(a,t,pad=0){
-    const drop=.177-.047*Math.cos(a)
+    const drop=.185-.098*Math.cos(a)
     const fold=Math.sin(a*6+t)*.013*t*t
-    const r=.082+.102*t*t+fold+pad
-    return [s*(r*Math.cos(a)-t*t*.042),.034-(drop+.034)*t,r*.88*Math.sin(a)]
+    const r=.082+.107*t*t+fold+pad
+    return [s*(r*Math.cos(a)-t*t*.064),.034-(drop+.034)*t,r*.98*Math.sin(a)]
   }
   for(let i=0;i<=rows;i++)for(let j=0;j<n;j++){
     const a=Math.PI*2*j/n,t=i/rows
@@ -50,6 +50,9 @@ export function boots(kit,foot,star){
   const {lock,sweep}=kit
   // Rounded toe, tapered ankle, separate instep, heel and gilded sole.
   const pearl=0xffe9e3,gold=0xf6b561
+  // A continuous shaft joins the back of the heel to the flared cuff.
+  lock(foot,pearl,[[-.295,.079,.083,-.052],[-.25,.102,.109,-.031],
+    [-.19,.112,.114,-.017],[-.122,.11,.11,-.009],[-.062,.11,.111]],28)
   lock(foot,pearl,[[-.337,.126,.135,.117],[-.295,.131,.154,.107],[-.25,.127,.154,.101],
     [-.207,.113,.126,.042],[-.138,.099,.097,.004],[-.077,.091,.093]],28)
   lock(foot,gold,[[-.361,.103,.126,.126],[-.351,.123,.141,.119],[-.326,.13,.145,.116]],28)
