@@ -74,6 +74,8 @@ function bell({arm,elbow,sign}){
     // Use the actual animated forearm frame, including torso lean and scale.
     elbow.updateWorldMatrix(true,false)
     down.set(0,-1,0).transformDirection(inv.copy(elbow.matrixWorld).invert())
+    const drape=cuff.userData.drape??1
+    if(drape!==1)down.set(down.x*drape,(1+down.y)*drape-1,down.z*drape)
     const dx=x(t,down.x),dz=z(t,down.z)
     const pull=lift(t,1+down.y)
     const rx=edgeX(t,down.x),rz=edgeZ(t,down.z)

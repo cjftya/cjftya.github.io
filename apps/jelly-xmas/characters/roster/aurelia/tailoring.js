@@ -7,10 +7,10 @@ export function sleeve(kit,{elbow,sign:s},star,fire=false){
   const n=32,rows=10,positions=[],indices=[],colors=[]
   const shadow=new Color(fire?0x300d21:0xb78396),light=new Color(fire?0x9f2241:0xfff7e9),c=new Color()
   function at(a,t,pad=0){
-    const drop=.213-.056*Math.cos(a)-.068*Math.sin(a)
+    const drop=fire ? .204-.023*Math.cos(a)-.029*Math.sin(a) : .213-.056*Math.cos(a)-.068*Math.sin(a)
     const fold=Math.sin(a*6+t)*.013*t*t
-    const r=.082+(fire ? .064:.121)*t*t+fold+pad
-    return [s*(r*Math.cos(a)-t*t*.043),.034-(drop+.034)*t,r*.98*Math.sin(a)]
+    const r=.082+(fire ? .046:.121)*t*t+fold+pad
+    return [s*(r*Math.cos(a)-t*t*(fire ? .012:.043)),.034-(drop+.034)*t,r*.98*Math.sin(a)]
   }
   for(let i=0;i<=rows;i++)for(let j=0;j<n;j++){
     const a=Math.PI*2*j/n,t=i/rows

@@ -1,4 +1,4 @@
-import {flexibleTail} from '../../tail.js'
+import {dragonSway} from '../../tail.js'
 // Loose tufts move at their roots. The fringe and hat stay fixed to the skull.
 export function hairStyle({group,oval,sweep},head,color){
   const tufts=[]
@@ -47,11 +47,5 @@ export function dinosaurTail({group,sweep},tail,{leaf,gold}){
   for(const [x,y,z,r] of [[0,-.114,-.235,.085],[0,-.295,-.413,.088],[0,-.414,-.565,.078],[0,-.49,-.736,.068],[0,-.511,-.913,.052]]){
     sweep(joint,gold,[[x,y,z,r],[x,y+r*.64,z-r*.77,r*.73],[x,y+r*1.42,z-r*1.26,0]],14)
   }
-  const bend=flexibleTail(joint)
-  return (t,p)=>{
-    const beat=t*2.65+.55*Math.sin(1.8*t)+.64*p.step
-    const amplitude=(.84+.18*p.raise+.14*p.laugh)*(1-.48*p.facing)
-    joint.rotation.x=.042*Math.sin(beat*2)+.11*p.claw+.04*Math.abs(p.swing)
-    bend(beat,amplitude,0,.53*(p.tailSweep??0))
-  }
+  return dragonSway(joint)
 }

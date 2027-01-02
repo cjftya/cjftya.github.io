@@ -7,19 +7,27 @@ import {originalCharacters} from './registry.js'
 
 test('Igna keeps Aurelia proportions and an independently moving dragon tail',()=>{
   const design=originalCharacters.get('igna')
-  assert.deepEqual(design.proportions,originalCharacters.get('aurelia').proportions)
+  assert.deepEqual(design.proportions,{...originalCharacters.get('aurelia').proportions,fittedSleeves:true})
   const actor=createActor(kit,design,{x:0,y:0,z:0,scale:1,yaw:0})
   assert.equal(actor.root.getObjectsByProperty('name','dragonHorn').length,2)
   const tail=actor.root.getObjectByName('dragonTail')
-  const samples=[]
-  for(let i=0;i<60;i++){
-    actor.update(i/30,{position:[0,0,0],amount:1,stride:i/15,at:null,moving:true,weight:1,yaw:0,age:4})
-    const tip=tail.getObjectByName('dragonTail_8')
-    assert.ok(tip.position.length()<.4)
-    samples.push(tip.position.z)
+  const pos=tail.children[0].geometry.attributes.position
+  for(const amount of [0,1]){
+    const samples=[]
+    for(let i=0;i<144;i++){
+      actor.update(i/30,{position:[0,0,0],amount,stride:i/15,at:null,moving:!!amount,weight:1,yaw:0,age:4})
+      // Compare section centres, not the outside edge of the scales.
+      let root=0,tip=0
+      for(let j=0;j<48;j++){
+        root+=pos.getX(j)/48
+        tip+=pos.getX(pos.count-1-j)/48
+      }
+      assert.ok(Math.abs(root)<.01)
+      samples.push(tip)
+    }
+    const limit=amount ? .24:.53
+    assert.ok(Math.max(...samples)>limit && Math.min(...samples)<-limit)
   }
-  assert.ok(Math.max(...samples)-Math.min(...samples)>.04)
-  assert.equal(tail.children.find(m=>m.isSkinnedMesh).skeleton.bones.length,9)
   actor.root.removeFromParent()
 })
 
@@ -31,4 +39,30 @@ test('Igna hairstyle includes textured bangs and ponytail',()=>{
     assert.ok(Number.isInteger(part.attributes.TEXCOORD_0))
     assert.equal(asset.materials[part.material].pbrMetallicRoughness.baseColorTexture.index,0)
   }
+})
+
+test('Igna keeps both wrists seated while leaving the belt pose and has mirrored horns',()=>{
+  const design=originalCharacters.get('igna')
+  let sides
+  const actor=createActor(kit,{...design,dress(k,rig){
+    sides=rig.sides
+    return design.dress(k,rig)
+  }},{x:0,y:0,z:0,scale:1,yaw:0})
+  for(let frame=0;frame<=30;frame++){
+    const t=frame/30
+    actor.update(t,{position:[0,0,0],amount:t,stride:2*t,at:'stage',moving:t>0,weight:1-t,yaw:0,age:4})
+    for(const {wrist,elbow} of sides){
+      assert.equal(wrist.parent,elbow)
+      assert.ok(Math.abs(wrist.position.y+.211)<.01)
+      assert.ok(Number.isFinite(wrist.rotation.z))
+    }
+  }
+  const horns=actor.root.getObjectsByProperty('name','dragonHorn')
+  const [left,right]=horns.map(h=>h.geometry.attributes.position)
+  for(let i=0;i<left.count;i+=24){
+    let offset=0
+    for(let j=0;j<24;j++)offset+=left.getX(i+j)+right.getX(i+j)
+    assert.ok(Math.abs(offset/24)<.004)
+  }
+  actor.root.removeFromParent()
 })

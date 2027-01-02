@@ -9,6 +9,21 @@ export function createCanvasRenderer(canvas,resources){
   const ctx=canvas.getContext('2d')
   let w,h,img,depth,data,surfaceIds,background=null
 
+  // Keep the animated sleeves aligned with the hands on the software path.
+  const sleevePositions=new WeakMap(),vertex=new T.Vector3()
+  function skinSleeve(mesh,base){
+    let out=sleevePositions.get(mesh)
+    if(!out){
+      out=base.clone()
+      sleevePositions.set(mesh,out)
+    }
+    for(let i=0;i<base.count;i++){
+      mesh.applyBoneTransform(i,vertex.fromBufferAttribute(base,i))
+      out.setXYZ(i,vertex.x,vertex.y,vertex.z)
+    }
+    return out
+  }
+
   function setSize(width,height){
     background=null
     const scale=Math.min(1,1024/width,1100/height,Math.sqrt(540000/(width*height)))
@@ -72,6 +87,7 @@ export function createCanvasRenderer(canvas,resources){
     }
     function raster(m){
       let g=m.geometry,p=g.attributes.position,ix=g.index?.array,n=ix?ix.length:p.count,M=m.matrixWorld,mat=m.material
+      if(m.isSkinnedMesh&&['bell','upperSilk','mantle'].includes(m.parent.name))p=skinSleeve(m,p)
       const portrait=mat.userData.strands&&mat.map?strands(mat):mat.userData.portrait,texels=portrait?.read(),uv=g.attributes.uv
       // Static land has world-space vertices. Cache its camera-independent face
       // lighting and only shade triangles which can cover a pixel in this view.

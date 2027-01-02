@@ -12,7 +12,7 @@ function gem({mesh},parent,x,y,z,r){
   mesh(parent,jewel,0xffedd1,x-r*.1,y+r*.24,z+.55*r).scale.set(.085*r,.18*r,.055*r)
 }
 
-export function gown(kit,{body,sides,fit}){
+export function gown(kit,{body,sides,fit,palette}){
   const {group,sweep,lock}=kit,tau=Math.PI*2
   const dress=group(body,0,.855,0)
   dress.name='aureliaDress'
@@ -92,6 +92,14 @@ export function gown(kit,{body,sides,fit}){
     upper.userData.deforming=bell.userData.deforming=true
     lock(upper,plum,[[-.246,.075,.076],[-.2,.087,.085],[-.135,.092,.09],[-.06,.11,.104],[.043,.07,.07]])
     kit.oval(elbow,plum,0,0,0,.087,.08,.086)
+    // The sleeve is hollow. A tapered forearm overlaps the hand at the wrist.
+    lock(elbow,palette.skin,[[-.225,.041,.039],[-.195,.044,.042],
+      [-.143,.051,.048],[-.065,.058,.057],[-.018,.057,.055]])
+    kit.oval(elbow,palette.skin,0,-.211,0,.043,.041,.04)
+    // The fitted inner cuff stays on the arm while the outer silk swings.
+    lock(elbow,plum,[[-.194,.05,.048],[-.159,.061,.058],[-.069,.072,.069],[-.021,.064,.061]])
+    lock(elbow,gold,[[-.196,.05,.05],[-.19,.054,.052],[-.184,.053,.051]])
+    bell.userData.drape=.36
     sleeve(kit,{elbow:bell,sign},gem,true)
     foot.scale.x=.648;foot.scale.z=.75
     boots(kit,foot,gem,0x671932)
