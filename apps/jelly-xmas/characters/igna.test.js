@@ -7,7 +7,7 @@ import {originalCharacters} from './registry.js'
 
 test('Igna keeps Aurelia proportions and an independently moving dragon tail',()=>{
   const design=originalCharacters.get('igna')
-  assert.deepEqual(design.proportions,{...originalCharacters.get('aurelia').proportions,fittedSleeves:true})
+  assert.deepEqual(design.proportions,originalCharacters.get('aurelia').proportions)
   const actor=createActor(kit,design,{x:0,y:0,z:0,scale:1,yaw:0})
   assert.equal(actor.root.getObjectsByProperty('name','dragonHorn').length,2)
   const tail=actor.root.getObjectByName('dragonTail')
@@ -41,8 +41,9 @@ test('Igna hairstyle includes textured bangs and ponytail',()=>{
   }
 })
 
-test('Igna keeps both wrists seated while leaving the belt pose and has mirrored horns',()=>{
-  const design=originalCharacters.get('igna')
+for(const id of ['aurelia','igna'])test(id+' keeps both wrists seated through the transition to walking',()=>{
+  const design=originalCharacters.get(id)
+  assert.equal(design.proportions.fittedSleeves,true)
   let sides
   const actor=createActor(kit,{...design,dress(k,rig){
     sides=rig.sides
@@ -57,6 +58,11 @@ test('Igna keeps both wrists seated while leaving the belt pose and has mirrored
       assert.ok(Number.isFinite(wrist.rotation.z))
     }
   }
+  actor.root.removeFromParent()
+})
+
+test('Igna has mirrored horns',()=>{
+  const actor=createActor(kit,originalCharacters.get('igna'),{x:0,y:0,z:0,scale:1,yaw:0})
   const horns=actor.root.getObjectsByProperty('name','dragonHorn')
   const [left,right]=horns.map(h=>h.geometry.attributes.position)
   for(let i=0;i<left.count;i+=24){

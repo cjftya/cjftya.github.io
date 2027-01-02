@@ -1,5 +1,16 @@
 import {BufferGeometry,Float32BufferAttribute,Color} from 'three'
 
+export function fittedForearm(kit,elbow,bell,skin,lining,gold,drape){
+  // The sleeve is hollow. A tapered forearm overlaps the hand at the wrist.
+  kit.lock(elbow,skin,[[-.225,.041,.039],[-.195,.044,.042],
+    [-.143,.051,.048],[-.065,.058,.057],[-.018,.057,.055]])
+  kit.oval(elbow,skin,0,-.211,0,.043,.041,.04)
+  // The fitted inner cuff stays on the arm while the outer silk swings.
+  kit.lock(elbow,lining,[[-.194,.05,.048],[-.159,.061,.058],[-.069,.072,.069],[-.021,.064,.061]])
+  kit.lock(elbow,gold,[[-.196,.05,.05],[-.19,.054,.052],[-.184,.053,.051]])
+  bell.userData.drape=drape
+}
+
 // A lined, flared sleeve anchored at the elbow. The lower edge hangs past
 // the wrist, while the inside edge recedes to leave the palm free.
 export function sleeve(kit,{elbow,sign:s},star,fire=false){

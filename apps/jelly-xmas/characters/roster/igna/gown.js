@@ -1,6 +1,6 @@
 import {OctahedronGeometry} from 'three'
 import {panel} from '../aurelia/index.js'
-import {boots,sleeve} from '../aurelia/tailoring.js'
+import {boots,sleeve,fittedForearm} from '../aurelia/tailoring.js'
 import {garmentMotion} from '../aurelia/silk.js'
 
 const jewel=new OctahedronGeometry(1)
@@ -92,14 +92,7 @@ export function gown(kit,{body,sides,fit,palette}){
     upper.userData.deforming=bell.userData.deforming=true
     lock(upper,plum,[[-.246,.075,.076],[-.2,.087,.085],[-.135,.092,.09],[-.06,.11,.104],[.043,.07,.07]])
     kit.oval(elbow,plum,0,0,0,.087,.08,.086)
-    // The sleeve is hollow. A tapered forearm overlaps the hand at the wrist.
-    lock(elbow,palette.skin,[[-.225,.041,.039],[-.195,.044,.042],
-      [-.143,.051,.048],[-.065,.058,.057],[-.018,.057,.055]])
-    kit.oval(elbow,palette.skin,0,-.211,0,.043,.041,.04)
-    // The fitted inner cuff stays on the arm while the outer silk swings.
-    lock(elbow,plum,[[-.194,.05,.048],[-.159,.061,.058],[-.069,.072,.069],[-.021,.064,.061]])
-    lock(elbow,gold,[[-.196,.05,.05],[-.19,.054,.052],[-.184,.053,.051]])
-    bell.userData.drape=.36
+    fittedForearm(kit,elbow,bell,palette.skin,plum,gold,.36)
     sleeve(kit,{elbow:bell,sign},gem,true)
     foot.scale.x=.648;foot.scale.z=.75
     boots(kit,foot,gem,0x671932)

@@ -46,16 +46,17 @@ export const motion={
     part.foot.rotation.y=.39*w
     wrist.rotation.y=0
     const bend=s<0
-    wrist.position.y=-.204-(bend ? .073 : .008)*w
+    // Keep the wrist seated in the cuff even during the open palm gesture.
+    wrist.position.y=-.213
     const mix=(x,y)=>x+(y-x)*w
     arm.scale.y=mix(arm.scale.y,1.21)
     arm.rotation.x=mix(arm.rotation.x,bend ? -.59 : -.21)
     arm.rotation.z=mix(arm.rotation.z,s*(bend ? .50 : .45))
     elbow.rotation.z=mix(elbow.rotation.z,s*(bend ? .87+.17*p.blessing+.035*Math.sin(t*1.9) : .19))
     elbow.rotation.x=mix(elbow.rotation.x,-.18)
-    wrist.rotation.y=mix(wrist.rotation.y,bend ? -.18 : 0)
-    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.33+.05*Math.sin(2*t) : .06)
-    wrist.scale.set(.94,1+.16*w,.88)
+    wrist.rotation.y=mix(wrist.rotation.y,bend ? .44 : -.42)
+    wrist.rotation.z=mix(wrist.rotation.z,bend ? -.37+.035*Math.sin(2*t) : -.09)
+    wrist.scale.set(.97,.93,.9)
     aya.poseArms(part,p,t)
     // Longer bell cuffs need more room in front of the waist clasp.
     arm.position.z+=.021*p.signature

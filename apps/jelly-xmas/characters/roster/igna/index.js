@@ -50,18 +50,11 @@ const motion={
   },
   poseArms(part,p,t){
     base.poseArms(part,p,t)
+    if(part.sign>0)return
 
     const w=Math.max(0,1-Math.max(p.walk,p.wave,p.signature,p.laugh,p.surprise,p.reach,p.playKeys,p.scoop,p.point))
     const mix=(x,y)=>x+w*(y-x)
     const {arm,elbow,wrist}=part
-    // Keep the wrist inside the fitted forearm throughout a gesture.
-    wrist.position.y=-.213
-    wrist.scale.set(.97,.93,.9)
-    if(part.sign>0){
-      wrist.rotation.y=mix(wrist.rotation.y,-.42)
-      wrist.rotation.z=mix(wrist.rotation.z,-.09)
-      return
-    }
     arm.scale.x=mix(arm.scale.x,1.06)
     arm.scale.z=mix(arm.scale.z,1.06)
     elbow.scale.setScalar(1-.08*w)
@@ -79,7 +72,7 @@ const irisStops=[[0,'#29081e'],[.37,'#811232'],[.73,'#ec2756'],[1,'#ffb091']]
 export const igna={
   ...defineCharacter({
     id:'igna',name:'이그나',palette:{skin:0xffd3be,stockings:0x512238},
-    fit:{...aurelia.proportions,fittedSleeves:true},
+    fit:aurelia.proportions,
     face:{...aurelia.face,paintEye:(c,path,dot,style,h,gaze)=>paintEye(c,path,dot,{irisStops},h,gaze),
       eyeAngle:-.09,browColor:'#8d1230',ink:'#34101b',mouthWidth:.95,blushOpacity:.55},
     shapeHand,parts:{hair,headwear,tail,outfit:gown},textures:[dressFinish],

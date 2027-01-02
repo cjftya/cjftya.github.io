@@ -1,7 +1,7 @@
 import {dressFinish} from './finish.js'
 import {garmentMotion} from './silk.js'
 import {pattern,embroidery} from './embroidery.js'
-import {sleeve,boots,shapeHand} from './tailoring.js'
+import {sleeve,boots,shapeHand,fittedForearm} from './tailoring.js'
 import {motion,routine} from './motion.js'
 import {hair} from './hair.js'
 import {paintEye} from './eye.js'
@@ -94,7 +94,7 @@ export function panel(kit,parent,tint,point,mirror){
 }
 // Garment dimensions follow the concept sheet. Use a common neck anchor so
 // shoulder pieces stay attached as the torso twists and the skirt swings.
-function outfit(kit,{body,sides,fit}){
+function outfit(kit,{body,sides,fit,palette}){
   const {group,lock,sweep}=kit
   // The dress uses sheet units. Pick tessellation in scene units.
   function oval(parent,color,x,y,z,w,h=w,d=w){
@@ -234,6 +234,7 @@ function outfit(kit,{body,sides,fit}){
     lock(upper,pearl,[[-.247,.072,.073],[-.214,.086,.083],[-.188,.086,.084],
       [-.148,.095,.092],[-.131,.091,.088],[-.052,.114,.108],[.044,.069,.07]])
     kit.oval(elbow,pearl,0,0,0,.086,.078,.085)
+    fittedForearm(kit,elbow,bell,palette.skin,royal,gold,.68)
     sleeve(kit,{elbow:bell,sign:s},star)
     foot.scale.x=.648
     foot.scale.z=.75
@@ -249,7 +250,7 @@ function outfit(kit,{body,sides,fit}){
 export const aurelia={
   ...defineCharacter({
     id:'aurelia',name:'아우럴리아',palette:{skin:0xffd3be,stockings:0x734260},
-    fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true},
+    fit:{heads:3.37,headScale:.772,crown:.59,hemFraction:.416,grounded:true,fittedSleeves:true},
     face:{contour:'oval',jaw:.186,cheekWidth:.302,temple:.385,headWidth:.914,paintEye,softSmile:true,eyeWidth:1.115,eyeHeight:1.01,eyeAngle:-.039,eyeGap:.166,eyeY:.069,blushOpacity:.63,mouthY:.218,
       iris:'#8d4cb3',irisMid:'#4b236d',irisLight:'#ffc8ff',ink:'#341832',
       browColor:'#845779',skinMid:'#ffdbd3',skinLight:'#ffece9',cheek:'#ff939477',mouthWidth:.89},
